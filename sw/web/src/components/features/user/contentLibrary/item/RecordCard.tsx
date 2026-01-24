@@ -131,7 +131,7 @@ export default function RecordCard({
       {/* PC: 2열 구조 (이미지 + 리뷰) */}
       <div
         onClick={handlePCClick}
-        className="group hidden sm:flex bg-bg-card hover:bg-bg-secondary border-2 border-border/30 hover:border-accent/50 rounded-lg overflow-hidden cursor-pointer"
+        className="group hidden sm:flex bg-[#212121] hover:bg-bg-secondary border-2 border-border/60 hover:border-accent/50 rounded-lg overflow-hidden cursor-pointer"
       >
         <div className="flex gap-3 p-3 w-full h-[280px]">
           {/* 좌측: 이미지 + 하단 오버레이 (제목/작가) */}
@@ -191,7 +191,7 @@ export default function RecordCard({
                 onTouchStart={handleTouchStart}
               >
                 {canScroll && scrollY > 0 && (
-                  <div className="absolute top-0 inset-x-0 h-3 bg-gradient-to-b from-bg-card to-transparent pointer-events-none z-10" />
+                  <div className="absolute top-0 inset-x-0 h-3 bg-gradient-to-b from-[#212121] to-transparent pointer-events-none z-10" />
                 )}
                 <div style={scrollStyle}>
                   <p className="text-sm text-text-tertiary leading-relaxed whitespace-pre-line break-words">
@@ -210,7 +210,7 @@ export default function RecordCard({
                   )}
                 </div>
                 {canScroll && scrollY < maxScroll && (
-                  <div className="absolute bottom-0 inset-x-0 h-3 bg-gradient-to-t from-bg-card to-transparent pointer-events-none" />
+                  <div className="absolute bottom-0 inset-x-0 h-3 bg-gradient-to-t from-[#212121] to-transparent pointer-events-none" />
                 )}
               </div>
             )}
@@ -228,7 +228,7 @@ export default function RecordCard({
       <div className="sm:hidden">
         <div
           onClick={() => setShowModal(true)}
-          className="bg-bg-card border border-border/30 rounded-lg overflow-hidden cursor-pointer active:border-accent/50"
+          className="bg-[#212121] border border-border/60 rounded-lg overflow-hidden cursor-pointer active:border-accent/50"
         >
           {/* 이미지 영역 - 2:3 비율 */}
           <div className="aspect-[2/3] overflow-hidden relative bg-bg-secondary">
