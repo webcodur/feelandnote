@@ -10,28 +10,32 @@ import { FilterChipDropdown, type FilterOption } from "@/components/shared/filte
 import { CELEB_PROFESSION_FILTERS } from "@/constants/celebProfessions";
 import { CONTENT_TYPE_FILTERS } from "@/constants/categories";
 import { SORT_OPTIONS } from "./useCelebFilters";
-import type { ProfessionCounts, NationalityCounts, ContentTypeCounts, CelebSortBy } from "@/actions/home";
+import type { ProfessionCounts, NationalityCounts, ContentTypeCounts, CelebSortBy, TagCount } from "@/actions/home";
 
 interface CelebFiltersDesktopProps {
   profession: string;
   nationality: string;
   contentType: string;
   sortBy: CelebSortBy;
+  tagId: string;
   search: string;
   professionCounts: ProfessionCounts;
   nationalityCounts: NationalityCounts;
   contentTypeCounts: ContentTypeCounts;
+  tagCounts: TagCount[];
   isLoading: boolean;
   activeLabels: {
     profession?: { label: string };
     nationality?: { label: string };
     contentType?: { label: string };
     sort?: { label: string };
+    tag?: { name: string };
   };
   onProfessionChange: (value: string) => void;
   onNationalityChange: (value: string) => void;
   onContentTypeChange: (value: string) => void;
   onSortChange: (value: CelebSortBy) => void;
+  onTagChange: (value: string) => void;
   onSearchInput: (value: string) => void;
   onSearchSubmit: () => void;
   onSearchClear: () => void;
@@ -42,16 +46,19 @@ export default function CelebFiltersDesktop({
   nationality,
   contentType,
   sortBy,
+  tagId,
   search,
   professionCounts,
   nationalityCounts,
   contentTypeCounts,
+  tagCounts,
   isLoading,
   activeLabels,
   onProfessionChange,
   onNationalityChange,
   onContentTypeChange,
   onSortChange,
+  onTagChange,
   onSearchInput,
   onSearchSubmit,
   onSearchClear,
@@ -76,6 +83,11 @@ export default function CelebFiltersDesktop({
   }));
 
   const sortOptions: FilterOption[] = SORT_OPTIONS.map(({ value, label }) => ({ value, label }));
+
+  const tagOptions: FilterOption[] = [
+    { value: "", label: "전체" },
+    ...tagCounts.map(({ id, name, count }) => ({ value: id, label: name, count })),
+  ];
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Enter") onSearchSubmit();
@@ -151,6 +163,17 @@ export default function CelebFiltersDesktop({
         currentValue={sortBy}
         onSelect={(v) => onSortChange(v as CelebSortBy)}
       />
+      {tagCounts.length > 0 && (
+        <FilterChipDropdown
+          label="태그"
+          value={activeLabels.tag?.name ?? "전체"}
+          isActive={!!tagId}
+          isLoading={isLoading}
+          options={tagOptions}
+          currentValue={tagId}
+          onSelect={onTagChange}
+        />
+      )}
     </div>
   );
 }
