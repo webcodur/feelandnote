@@ -4,7 +4,7 @@ import { existsSync } from 'fs'
 import path from 'path'
 import { voiceDir } from '@/lib/server-utils'
 import { isValidSeries } from '@/lib/series-registry'
-import { applyAgeToFile } from '@/lib/voice-age'
+import { applyAgeToFile } from '@feelandnote/shared/bo/voice-age'
 
 // ── 북리커맨드 구간 음성 연령 변형 라우트 (세력도 faction-voice/age 와 대칭)
 //
