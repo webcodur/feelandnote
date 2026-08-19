@@ -147,4 +147,15 @@ sources로 증명해야 그 판정이 인정된다」를 넣고, 출처가 2개 
 
 - 실제 적용 사례: `docs/project/celeb/celeb-timeline-grok-relay.md` (인물 연표 조사·검증 릴레이)
 - 구현: `sw/web-bo/scripts/celeb/timeline/apply-grok.ts`, `resolve-places-grok.ts`
-- 같은 계열: `codex-gpt`(GPT), `agy-antigravity`(제미니)
+
+## 형제 스킬
+
+외부 CLI 에이전트는 함정이 같은 계열이다. 새로 붙이거나 막히면 나머지도 본다.
+
+| 스킬 | 대상 | 헬퍼 |
+|---|---|---|
+| `codex-gpt` | GPT (codex) | `scripts/codex-call.mjs` |
+| `agy-antigravity` | 제미니 (agy) | 없음 |
+| `grok-cli` | 그록 (grok) | `scripts/grok-call.mjs` |
+
+착수 규칙은 `docs/project/agent-rules.md` 「도구」 30~31번이다.

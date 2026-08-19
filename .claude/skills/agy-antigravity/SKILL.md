@@ -108,3 +108,15 @@ agy는 지시가 두루뭉술하면 엉뚱하게 움직인다. **저장 경로·
 
 - agy는 `~/.claude` 훅·스킬을 상속 실행할 수 있다(그록 사례와 유사). 배치 시 훅 소음이 나면 가드가 필요할 수 있다.
 - codex 이미지와 agy 이미지는 결과 톤이 다르다(모델이 다름). 같은 프롬프트라도 결과가 갈리니 용도에 맞게 고른다.
+
+## 형제 스킬
+
+외부 CLI 에이전트는 함정이 같은 계열이다. 새로 붙이거나 막히면 나머지도 본다.
+
+| 스킬 | 대상 | 헬퍼 |
+|---|---|---|
+| `codex-gpt` | GPT (codex) | `scripts/codex-call.mjs` |
+| `agy-antigravity` | 제미니 (agy) | 없음 |
+| `grok-cli` | 그록 (grok) | `scripts/grok-call.mjs` |
+
+착수 규칙은 `docs/project/agent-rules.md` 「도구」 30~31번이다.
