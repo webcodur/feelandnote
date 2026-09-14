@@ -5,7 +5,7 @@ description: 셀럽의 DB 대사 22종을 ElevenLabs 또는 Gemini로 합성하�
 
 # 셀럽 대사 음성 생성·등록
 
-셀럽 slug와 locale별로 `대사 22종 조회 → 직접 합성 → 검증 → R2 등록`을 수행한다. 기본 생성에서는 DB 대사를 그대로 보내며, 말줄임표·안전 문구·자동 절단을 넣지 않는다.
+셀럽 slug와 locale별로 `대사 22종 조회 → 직접 합성 → 검증 → R2 등록`을 수행한다. 기본 생성은 DB 대사를 그대로 보내고, 합성 직후 들숨 무음 처리와 쉼 정리만 자동으로 거친다. 말줄임표·안전 문구·후행 절단은 아래 복구 경로에서만 쓴다.
 
 ## 엔진 선택
 
@@ -49,6 +49,8 @@ D:\audios\interview-cleaner\.venv\Scripts\python.exe sw/audio-bo/scripts/celeb-d
 ```
 
 이 스크립트는 `D:\audios\interview-cleaner\celeb-dialogue-voices\<slug>\<locale>\<시각>`에 MP3 22개와 `manifest.json`을 남긴다. HTML은 만들지 않는다. 생성이 일부라도 실패하면 manifest를 `failed`로 남기며 업로드하지 않는다.
+
+들숨·쉼 정리의 규칙은 [`docs/project/production/voice-cleanup.md`](../../../docs/project/production/voice-cleanup.md), 기존 발행분 재정리(새 run 구성, R2 전용 인물)는 [`docs/continuous/celeb-tts-dialogue.md`](../../../docs/continuous/celeb-tts-dialogue.md)의 「들숨·쉼 정리」를 따른다.
 
 생성 뒤 같은 run을 Whisper로 검수한다. 결과는 run의 `whisper-qc.json`에 남는다.
 
