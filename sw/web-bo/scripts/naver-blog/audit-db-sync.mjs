@@ -43,7 +43,12 @@ for (const p of active) {
   // 감상 배경: 작품 링크가 있으면 작품별로, 예약 글 사본처럼 링크가 없으면 그 인물의 DB 감상 중 같은 것이 있는지 본다.
   const stale = [];
   try {
-    for (const s of reviewSections(texts, links)) { const r = review.get(c.id + ':' + s.contentId); if (r == null) stale.push(s.contentId + ' (DB 행 없음: 병합 id)'); else if (JSON.stringify(reviewParagraphs(r).map(norm)) !== JSON.stringify(s.paragraphs.map(norm))) stale.push(s.contentId); }
+    for (const s of reviewSections(texts, links)) {
+      let r = review.get(c.id + ':' + s.contentId);
+      // 병합된 작품의 옛 id는 서비스가 새 id로 영구 이동한다(replace-reviews와 같은 방식으로 따라간다).
+      if (r == null) { const res = await fetch(`https://feelandnote.com/content/${s.contentId}`, { redirect: 'manual' }); const moved = [301, 308].includes(res.status) ? res.headers.get('location')?.match(/\/content\/([^/?#]+)/)?.[1] : null; r = moved ? review.get(c.id + ':' + moved) : null; }
+      if (r == null) stale.push(s.contentId + ' (DB 감상 없음)'); else if (JSON.stringify(reviewParagraphs(r).map(norm)) !== JSON.stringify(s.paragraphs.map(norm))) stale.push(s.contentId);
+    }
   } catch (e) {
     if (!/work links differ/.test(e.message)) throw e;
     const mine = new Set(reviews.filter(r => r.celeb_id === c.id && r.review).map(r => JSON.stringify(reviewParagraphs(r.review).map(norm))));
