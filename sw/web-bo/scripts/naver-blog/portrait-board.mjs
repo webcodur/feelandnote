@@ -90,7 +90,7 @@ async function captureBodies() {
   const { getBrowser } = await import('./lib/browser.mjs'), { openRegistryTarget, isFutureReservation } = await import('./lib/open-registry-target.mjs');
   const { browser, launched } = await getBrowser({ background: true, protocolTimeout: 120000 });
   let page;
-  const fresh = async () => { await page?.close().catch(() => {}); page = await browser.newPage(); page.on('dialog', d => d.accept().catch(() => {})); await page.setViewport({ width: 900, height: 1200 }); };
+  const fresh = async () => { await page?.close().catch(() => {}); page = await browser.newPage(); page.on('dialog', d => d.accept().catch(() => {})); await page.setViewport({ width: 900, height: 1200 }); await page.setCacheEnabled(false); };
   try {
     await fresh();
     for (const r of targets) {

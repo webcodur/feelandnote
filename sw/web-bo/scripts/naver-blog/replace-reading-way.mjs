@@ -27,7 +27,8 @@ const hash=text=>crypto.createHash('sha256').update(text).digest('hex');
 export function readingWayRange(flowOps){
  const head=flowOps.map((o,i)=>o.kind==='text'&&o.text==='독서 방식'?i:-1).filter(i=>i>=0).at(-1);if(head===undefined)throw Error('독서 방식 구획이 없다');
  const stop=flowOps.findIndex((o,i)=>i>head&&o.kind!=='text');if(stop<0||flowOps[stop].kind!=='divider')throw Error('독서 방식 본문이 구분선으로 끝나지 않는다');
- const body=flowOps.slice(head+1,stop);if(!body.length)throw Error('독서 방식 본문이 비어 있다');
+ // 본문이 빈 구획도 받는다(26.11.29 DK 예약 글: 머리 줄 바로 뒤가 구분선). 이때는 머리 줄 끝에서 새 문단을 열어 넣는다.
+ const body=flowOps.slice(head+1,stop);
  const start=flowOps.slice(0,head+1).filter(o=>o.kind==='text').length;return{start,end:start+body.length,paragraphs:body.map(o=>o.text)};
 }
 
@@ -53,6 +54,14 @@ async function replaceOne(browser,db,post,dir,apply){
   const copied=async()=>{await page.evaluate(()=>navigator.clipboard.writeText(''));await page.keyboard.down('Control');await page.keyboard.press('KeyC');await page.keyboard.up('Control');await sleep(300);return(await page.evaluate(()=>navigator.clipboard.readText())).replace(/\u200b/g,'').trim();};
   // Bottom-up so earlier sections keep their positions.
   for(const s of [...plan].reverse()){
+   if(!s.paragraphs.length){
+    const end=await page.evaluate(selector=>{
+     const p=[...document.querySelectorAll(selector)].filter(p=>p.textContent.replace(/​/g,'').trim()==='독서 방식').at(-1);if(!p)throw Error('독서 방식 머리 줄이 없다');
+     p.scrollIntoView({block:'center',behavior:'instant'});const w=document.createTreeWalker(p,NodeFilter.SHOW_TEXT),ns=[];while(w.nextNode())if(w.currentNode.textContent.replace(/​/g,'').length)ns.push(w.currentNode);
+     const n=ns.at(-1);let at=n.length;while(n.textContent[at-1]==='​')at--;const r=document.createRange();r.setStart(n,at-1);r.setEnd(n,at);const b=r.getBoundingClientRect();return{x:b.right-1,y:b.top+b.height/2};
+    },EDITOR_SELECTOR);
+    await page.mouse.click(end.x,end.y);await page.keyboard.press('End');await page.keyboard.press('Enter');await sleep(300);
+   }else{
    await native.selectParagraph(s.paragraphs[0],{occurrence:nth(s.start,s.paragraphs[0])});
    if(s.paragraphs.length>1){
     const tail=await page.evaluate(({selector,text,occurrence})=>{
@@ -64,6 +73,7 @@ async function replaceOne(browser,db,post,dir,apply){
    }
    const selected=(await copied()).split(/\r?\n/).map(t=>t.trim()).filter(Boolean);
    if(!same(selected,s.paragraphs))throw Error('고른 범위가 옛 독서 방식 본문과 다르다');
+   }
    const html=fragment(s.ops.map((o,i)=>({...o,gapBefore:i>0})));await page.evaluate(async html=>{const text=new DOMParser().parseFromString(html,'text/html').body.textContent;await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([html],{type:'text/html'}),'text/plain':new Blob([text],{type:'text/plain'})})]);},html);
    await page.keyboard.down('Control');await page.keyboard.press('KeyV');await page.keyboard.up('Control');await sleep(500);
    for(const text of s.next){await native.alignLeft(text);const cur=(await page.evaluate(readParagraphPresentation,EDITOR_SELECTOR)).find(p=>p.text===text);if(cur&&!cur.weights.every(w=>w>=600)){await native.selectParagraph(text);await page.keyboard.down('Control');await page.keyboard.press('KeyB');await page.keyboard.up('Control');await sleep(150);}}
@@ -81,7 +91,11 @@ async function replaceOne(browser,db,post,dir,apply){
    for(const sec of plan)for(const [i,text] of sec.next.entries()){const p=style.find(x=>x.text===text);if(!p||p.align!=='left'||(i>0&&!p.separated))throw Error('독서 방식 문단 배치가 다르다: '+text.slice(0,40));}
    return style;
   };
-  await check();await page.screenshot({path:path.join(dir,'editor-ready.png')});
+  await check();
+  // 화면 검수용: 넣은 구획으로 옮겨 찍고, 새 문단과 첫 책 소개 문단의 글꼴을 함께 남긴다(대조 검사는 글꼴을 보지 않는다).
+  const fonts=await page.evaluate(({selector,first})=>{const ps=[...document.querySelectorAll(selector)],find=t=>ps.find(p=>p.textContent.replace(/​/g,'').trim()===t),font=p=>p&&getComputedStyle([...p.querySelectorAll('span')].find(s=>s.textContent.trim())??p).fontFamily;const added=find(first);added?.scrollIntoView({block:'center',behavior:'instant'});const intro=ps[ps.findIndex(p=>p.textContent.trim()==='책 소개')+1];return{added:font(added),body:font(intro)};},{selector:EDITOR_SELECTOR,first:plan[0].next[0]});
+  if(fonts.added!==fonts.body)throw Error('독서 방식 글꼴이 본문과 다르다: '+JSON.stringify(fonts));
+  await page.screenshot({path:path.join(dir,'editor-ready.png')});
   if(!apply)return{changed:false,dryRun:true,sections:plan.length};
   await editor.click('button[class*=publish_btn]');await assertPublishOptions(page,{preserve:opened.state});if(!same(await editor.settings(),opened.state))throw Error('Publication settings changed');
   await editor.click('button[class*=confirm_btn]');await page.waitForFunction(id=>location.href.includes('logNo='+id)&&location.href.includes('isAfterUpdateOnly=true'),{timeout:30000},post.logNo);saved=true;
