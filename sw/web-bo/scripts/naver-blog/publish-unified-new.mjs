@@ -4,7 +4,8 @@ import fs from 'node:fs';import path from 'node:path';import crypto from 'node:c
 import {ASSETS} from '../blog-assets.mjs';
 import {getBrowser} from './lib/browser.mjs';
 import {createExistingEditor} from './lib/existing-editor.mjs';
-import {validateNewUnifiedMaterial,finalizeNewUnifiedMaterial} from './lib/new-unified-post.mjs';
+import {validateNewUnifiedMaterial,finalizeNewUnifiedMaterial,materialDbDrift} from './lib/new-unified-post.mjs';
+import {createClient} from '../../../../packages/db/src/index.mjs';
 import {buildReservationSlots,DAILY_SLOT_TIMES} from './lib/reservation-slots.mjs';
 import {sameReservation} from './lib/same-reservation.mjs';
 import {sameSavedPublishSettings} from './lib/preserve-native-tags.mjs';
@@ -26,6 +27,11 @@ const read=f=>JSON.parse(fs.readFileSync(f,'utf8')),write=(f,v)=>fs.writeFileSyn
 const base=path.dirname(file),checkpoint=path.join(base,'new-post-saved.json'),registry=path.join(ASSETS,'naver-blog/posts.json'),draftFile=path.join(ASSETS,'naver-blog/celeb-drafts.json');
 if(fs.existsSync(checkpoint))throw Error('A saved new-post transaction already exists. Verify it instead of publishing again.');
 const material=read(file),article=validateNewUnifiedMaterial(material,{posts:read(registry),drafts:read(draftFile)}),config=material.newPost;
+{const db=createClient(process.env.NEXT_PUBLIC_DB_API_URL,process.env.DB_SECRET_KEY),id=material.subject.id;
+ const [c,g,r]=await Promise.all([db.from('celebs').select('reading_way').eq('id',id).single(),db.from('celeb_explanations').select('plain_text').eq('profile_id',id).maybeSingle(),db.from('celeb_contents').select('content_id,review').eq('celeb_id',id).in('content_id',material.books.map(b=>b.content_id))]);
+ for(const x of [c,g,r])if(x.error)throw x.error;
+ const drift=materialDbDrift(material,{guide:g.data?.plain_text,readingWay:c.data.reading_way,reviews:new Map(r.data.map(x=>[x.content_id,x.review]))});
+ if(drift.length)throw Error('Material is older than DB, prepare it again: '+drift.join(', '));}
 const dir=path.join(base,'new-native-'+Date.now());fs.mkdirSync(dir);write(path.join(base,'0-article.json'),article);
 const post={logNo:'0',title:article.title,kind:'celeb',slug:config.slug,url:article.serviceUrl,link:'check'};
 const prepared=await prepareImages({post,plan:{images:article.operations.filter(o=>o.kind==='image')}},dir);savePreparedPreview(article,prepared.images,base);
