@@ -346,6 +346,7 @@
 | `node scripts/naver-blog/restyle-body.mjs --logs=<글번호,…\|all> --work=<임시 작업 절대경로> --apply [--review] [--limit=N] [--blurbs=<conversions.json>]` | 기존 글의 인물 안내·책 소개·독서 방식·감상 단락에 현행 인라인 강조와 굵기를 제자리 적용한다. `--blurbs`는 책 소개 문단을 교정 결과로 바꾼다 | 이미 맞는 글은 저장하지 않는다. `all`은 `bodyStyle.version`이 현행과 다른 글만 고른다. 작업 폴더에 `stop` 파일을 두면 현재 글을 마치고 멈추고, 재실행하면 처리한 글을 건너뛴다. `--review`는 저장 직전 화면을 `<작업>/<글번호>/editor-ready.png`로 찍고 같은 폴더에 `screen-reviewed` 파일이 생길 때까지 6분 기다린다(없으면 미룬다) |
 | `node scripts/naver-blog/convert-blurbs-plain.mjs --intros=<절대경로 JSON> --out=<절대경로 작업 폴더> [--limit=N]` | 올라간 책 소개를 간결체로 바꾼 결과를 만든다 | AGY가 10건씩 바꾸고 별도 AGY 호출이 검수하며, 종결 어미·첫 문장·문장 수를 기계로 대조한다. 블로그는 고치지 않는다. 결과를 `restyle-body --blurbs=`로 반영한다 |
 | `node scripts/naver-blog/ai-blurbs-run.mjs --work=<절대경로 작업 폴더>` | 구글 AI 모드 책 소개 교체를 준비한다: 본문 사본에서 책 소개 추출 → ego w 계정으로 구글 AI 모드 수집 → AGY 판정 → `conversions.json`·`apply-logs.txt` | 블로그는 고치지 않는다. 재실행하면 받은 책·판정한 원문은 건너뛰므로 새 글이 늘면 같은 명령으로 잇는다. 판정은 출처를 가린 X·Y 한 쌍을 두 순서로 묻고, 두 순서 모두 후보가 이기고 같은 책이며 후보 쪽 사실 어긋남이 0건일 때만 바꾼다(앞자리 편향이 커서 한 순서로 묻지 않는다). 구글 제한은 IP에 걸리므로 작업자 1개·45~75초 간격이며 오래 돌아 별도 프로세스로 띄운다. 판정 AGY 할당량이 막히면 `AGY_ALLOW_SWITCH=1 node --env-file=.env scripts/naver-blog/ai-blurbs-judge.mjs --work=…`로 계정을 바꿔 가며 돈다(26.11.28 사용자 지시). 반영 전에 `judged.json`의 교체 표본을 읽고, `apply-logs.txt` 글번호로 `restyle-body --blurbs=<작업>/conversions.json --apply`를 돈 뒤 `verify-body`로 대조한다. 문장을 바꾼 글은 `restyle-body`가 원장의 `unified`를 지워 지문(`bodyStyle`)으로 검사받게 한다. 통합 원고를 다시 만들어 넣으면 소개가 옛 문장으로 돌아가므로 같은 `conversions.json`으로 반영을 다시 돈다. 26.11.28 270편 반영 |
+| `node --env-file=.env scripts/naver-blog/audit-db-sync.mjs [--json=<절대경로>]` | 인물 글(공개·예약)의 독서 방식·감상 배경·인물 안내를 현재 DB와 대조한다 | 읽기만 한다. 본문 사본이 기준이라 먼저 `portrait-board.mjs --bodies`를 돌린다. 블로그 표기 부호(『』→《》 등)와 공백은 비교에서 뺀다. 고칠 글번호를 종류별로 낸다(「12.3」 DB 동기화 점검) |
 | `pnpm naver:audit-book-counts [--ids=…] [--public-only] [--json]` | 제목·본문 권수를 서비스 감상 도서 수와 대조한다 | 읽기만 한다. 예약 글은 예약 목록에서 연다 |
 | `node scripts/naver-blog/fix-book-counts.mjs --counts=<audit JSON> --work=<임시 절대경로> [--only=글번호,…] [--apply]` | 권수가 어긋난 인물 글의 제목 「읽은 책 N권」과 하단 안내 문장을 서비스 권수로 고친다 | 입력은 `naver:audit-book-counts --json` 출력. 안내 문장이 없던 글(전권 소개)은 일반 안내 문장을 「이 글에서 소개한 N권 외에 M권…」으로 바꾼다. 전체 목록 표는 고치지 않으니 `apply-person-full-list --refresh`를 먼저 돌린다. 결과 `counts-results.jsonl` |
 | `pnpm naver:verify-body [logNo] [--all]` | 올라간 글을 검증 기준과 **순서까지** 대조한다 | 읽기만 한다. 현행 통합 원고가 있으면 원고·사진·서식을, 없으면 `bodyStyle`의 검증 단락 지문과 본문 강조·굵기를, 둘 다 없으면 옛 초안 본문을 대조한다 |
@@ -405,6 +406,8 @@ chrome.exe --remote-debugging-port=9222 --user-data-dir=C:\project\_chrome-naver
 ### 12.3 반복 정비 절차
 
 정비 자체는 끝이 없다. DB 감상·책장·기관 목록이 바뀔 때마다 아래 순서로 블로그를 다시 맞춘다. 각 단계는 읽기 전용 점검 → 계획(저장 없음) → `--apply` 순서로 돌리고, 끝나면 같은 점검을 다시 돌려 0건을 확인한다.
+
+**인물 글 DB 동기화 점검.** 다른 세션이 독서 방식·감상·인물 안내를 고쳐도 블로그는 저절로 따라가지 않는다(26.11.29 독서 방식 149편이 옛 본문으로 남았고 래리 엘리슨 글은 옛 본문으로 공개됐다). 새 글을 예약하는 날과 다른 세션의 DB 작업이 끝났다는 보고를 받은 때에는 `portrait-board.mjs --bodies`로 사본을 새로 받고 `audit-db-sync`를 돌린다. 나온 글번호를 독서 방식은 `replace-reading-way`, 감상은 `replace-reviews`, 인물 안내는 `capture-editorial-original` → `apply-editorial-changes`로 맞추고 다시 돌려 0건을 확인한다. DB 값 자체가 룰북을 어기면(독서와 무관한 문단, 주어 없는 첫 문장 등) DB를 먼저 고치고 블로그를 따라가게 한다. 새 글은 `publish-unified-new`가 예약 전에 재료와 DB를 대조해 다르면 멈추므로 재료를 새로 만든다.
 
 #### 12.3.1 감상이 바뀐 뒤 — 리뷰 작업 반영
 

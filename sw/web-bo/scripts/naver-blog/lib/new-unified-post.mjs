@@ -3,6 +3,15 @@ import {CELEB_CATEGORY} from './celeb-categories.mjs';
 import {compileUnifiedArticle,UNIFIED_ARTICLE} from './unified-article.mjs';
 import {blogReviewEligibility} from './blog-review-eligibility.mjs';
 
+// 재료를 만든 뒤 DB의 인물 안내·독서 방식·감상이 바뀌면 옛 문장이 예약된다(26.11.29 독서 방식이 옛 본문으로 공개된 사고). 공백만 다른 것은 같은 값으로 본다.
+export function materialDbDrift(material,{guide,readingWay,reviews}){
+  const t=s=>String(s??'').replace(/\s+/g,' ').trim(),drift=[];
+  if(t(material.subject?.introduction)!==t(guide))drift.push('인물 안내');
+  if(t(material.subject?.readingWay?.text)!==t(readingWay))drift.push('독서 방식');
+  for(const book of material.books??[])if(t(book.review)!==t(reviews.get(book.content_id)))drift.push('감상: '+book.title);
+  return drift;
+}
+
 export function validateNewUnifiedMaterial(material,{posts,drafts}){
   const config=material.newPost,slug=celebSlug(material.serviceUrl);
   if(material.kind!=='celeb'||material.logNo!=='0'||!slug||config?.slug!==slug||config.reviewed!==true)throw Error('Reviewed new person material required');
