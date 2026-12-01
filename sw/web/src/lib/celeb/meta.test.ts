@@ -10,32 +10,38 @@ test('books lead whenever present, the rest rank by count, then media order', ()
  assert.deepEqual(formatCelebRecordCounts(billGates.counts,'ko'), ['책 177권','음악 73곡','영상 13편','게임 5개']);
  assert.deepEqual(formatCelebRecordCounts({...emptyCounts,BOOK:1,MUSIC:1200},'en'), ['1 book','1,200 songs']);
 });
-test('record titles preserve identity, particles, counts and width', () => {
+test('book record titles preserve identity, counts and width while non-book-only records use headline', () => {
  assert.equal(buildCelebTitleKo(billGates),'빌 게이츠(MS 설립)의 추천도서·읽은 책 177권과 음악·영상 기록');
  assert.equal(buildCelebTitleKo({...billGates,nickname:'카리나',title:'에스파',counts:{...emptyCounts,BOOK:8,VIDEO:4,GAME:1}}),'카리나(에스파)의 추천도서·읽은 책 8권과 영상·게임 기록');
  assert.equal(buildCelebTitleKo({...billGates,nickname:'젠슨 황',title:'엔비디아 설립',counts:{...emptyCounts,BOOK:5}}),'젠슨 황(엔비디아 설립)의 추천도서·읽은 책 5권');
  assert.equal(buildCelebTitleKo({...billGates,nickname:'가수',title:'밴드 보컬',counts:{...emptyCounts,BOOK:3,MUSIC:200}}),'가수(밴드 보컬)의 추천도서·읽은 책 3권과 음악 기록');
- assert.equal(buildCelebTitleKo({...billGates,nickname:'배우',title:'영화배우',counts:{...emptyCounts,VIDEO:4,GAME:1}}),'배우(영화배우)가 감상한 영상 4편·게임 1개');
+ assert.equal(buildCelebTitleKo({...billGates,nickname:'배우',title:'영화배우',counts:{...emptyCounts,VIDEO:4,GAME:1}}),'배우, '+billGates.headline);
+ assert.equal(buildCelebTitleKo({...billGates,nickname:'가수',title:'밴드 보컬',counts:{...emptyCounts,MUSIC:20}}),'가수, '+billGates.headline);
  assert.equal(buildCelebTitleEn({...billGates,nickname:'Bill Gates',title:'Microsoft Founder'}),'Bill Gates (Microsoft Founder): 177 Books Read & Recommended');
  assert.equal(buildCelebTitleEn({...billGates,nickname:'Bill Gates',title:null}),'Bill Gates: 177 Books Read & Recommended plus Music & Videos');
- assert.equal(buildCelebTitleEn({...billGates,nickname:'Actor',title:null,counts:{...emptyCounts,VIDEO:4,GAME:1}}),'Actor: 4 Videos Watched & 1 Game Played');
+ assert.equal(buildCelebTitleEn({...billGates,nickname:'Actor',title:'Film Actor',counts:{...emptyCounts,VIDEO:4,GAME:1}}),'Actor: Film Actor');
+ assert.equal(buildCelebTitleEn({...billGates,nickname:'Actor',title:'Film Actor',headline_en:'Acclaimed film actor',counts:{...emptyCounts,VIDEO:4,GAME:1}}),'Actor: Acclaimed film actor');
  assert.equal(buildCelebTitleKo({...billGates,title:'아주 긴 수식어를 가진 인물의 칭호'}),'빌 게이츠(아주 긴 수식어를 가진 인물의 칭호)의 추천도서·읽은 책 177권');
  assert.ok(estimateTitleWidth(buildCelebTitleKo(billGates))<=30);
 });
-test('record presence alone decides titles across all tiers and realities', () => {
+test('book record presence alone decides titles across all tiers and realities', () => {
  for(const tier of ['light','full'] as const) for(const reality of ['REAL','BOTH','FICTION'] as const){
   const input={...billGates,tier,reality};
   assert.equal(buildCelebTitleKo(input),buildCelebTitleKo(billGates),tier+'/'+reality);
   assert.equal(buildCelebTitleEn(input),buildCelebTitleEn(billGates),tier+'/'+reality);
   assert.equal(buildCelebTitleKo({...input,counts:emptyCounts}),'빌 게이츠, '+billGates.headline);
+  assert.equal(buildCelebTitleKo({...input,counts:{...emptyCounts,VIDEO:5,MUSIC:3,GAME:2}}),'빌 게이츠, '+billGates.headline);
   assert.equal(buildCelebTitleEn({...input,counts:emptyCounts,nickname:'Bill Gates',title:null}),'Bill Gates: '+billGates.headline_en);
+  assert.equal(buildCelebTitleEn({...input,counts:{...emptyCounts,VIDEO:5,GAME:2},nickname:'Bill Gates',title:null}),'Bill Gates: '+billGates.headline_en);
  }
 });
-test('one or two records hide title numbers',()=>{
+test('one or two book records hide title numbers even with other media',()=>{
  const input={...billGates,counts:{...emptyCounts,BOOK:1,VIDEO:1}};
  assert.equal(buildCelebTitleKo(input),'빌 게이츠(MS 설립)의 추천도서·읽은 책과 영상 기록');
  assert.equal(buildCelebTitleEn({...input,nickname:'Bill Gates',title:'Microsoft Founder'}),'Bill Gates (Microsoft Founder): Books Read & Recommended');
- assert.equal(buildCelebTitleKo({...input,counts:{...emptyCounts,VIDEO:1,GAME:1}}),'빌 게이츠(MS 설립)의 영상·게임 감상 기록');
+ assert.equal(buildCelebTitleKo({...billGates,counts:{...emptyCounts,BOOK:2,VIDEO:10}}),'빌 게이츠(MS 설립)의 추천도서·읽은 책과 영상 기록');
+ assert.equal(buildCelebTitleEn({...billGates,counts:{...emptyCounts,BOOK:2,VIDEO:10},nickname:'Bill Gates',title:'Microsoft Founder'}),'Bill Gates (Microsoft Founder): Books Read & Recommended');
+ assert.equal(buildCelebTitleKo({...input,counts:{...emptyCounts,VIDEO:1,GAME:1}}),'빌 게이츠, '+billGates.headline);
 });
 test('all figures use the complete bio rather than headlines, guides or works',()=>{
  const bio='직장인 익명 커뮤니티 블라인드를 만든 팀블라인드 창업자 겸 CEO. 윙버스를 창업해 네이버에 매각했고, 네이버와 티몬을 거쳐 2013년 블라인드를 출시해 글로벌 서비스로 키웠다.';

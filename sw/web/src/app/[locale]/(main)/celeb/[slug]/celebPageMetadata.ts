@@ -12,6 +12,7 @@ import { getCelebRouteProfile } from "@/lib/profile-route";
 import {
   buildCelebDescription,
   buildCelebTitle,
+  hasBookRecords,
   rankSourceWork,
   type CelebMetaInput,
 } from "@/lib/celeb/meta";
@@ -51,9 +52,8 @@ export async function buildCelebPageMetadata(
 ): Promise<Metadata> {
   const profile = await getCelebRouteProfile(slug, locale);
   const tier = profile.celeb_tier ?? "full";
-  const hasRecords = Object.values(profile.contentTypeCounts).some((count) => count > 0);
-  // 등장 작품은 감상으로 세지 않는다. headline이 없는 무감상 인물의 제목 보완에만 조회한다.
-  const sources = !hasRecords && !profile.headline?.trim()
+  // 등장 작품은 감상으로 세지 않는다. 독서 감상 기록과 headline이 모두 없을 때만 제목 보완용으로 조회한다.
+  const sources = !hasBookRecords(profile.contentTypeCounts) && !profile.headline?.trim()
     ? await getFigureBooksForCeleb(profile.id, locale)
     : [];
   const metaInput = createCelebMetaInput(profile, { sources });
