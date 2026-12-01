@@ -69,10 +69,23 @@ test('localized fallback excludes Korean bio and preserves the complete English 
   assert.equal((await missing.build('en', 'figure')).description, 'Figure: Distinct identity.')
 })
 
-test('source books only supplement a missing no-record title and never become appreciation counts', async () => {
+test('source books only supplement a missing no-book-record title and never become appreciation counts', async () => {
   const { build, calls } = load({ ...fixture, headline: null })
   const metadata = await build('ko', 'figure')
   assert.deepEqual(calls, ['sources'])
   assert.deepEqual(metadata.title, { absolute: '인물, 《원전》의 등장인물' })
   assert.equal(metadata.description, fixture.bio)
+})
+
+test('non-book-only records use headline title and still supplement missing headline with source books', async () => {
+  const nonBookCounts = { ...emptyCounts, VIDEO: 4, GAME: 2, MUSIC: 3 }
+  const withHeadline = load({ ...fixture, contentTypeCounts: nonBookCounts })
+  const metadata = await withHeadline.build('ko', 'figure')
+  assert.deepEqual(metadata.title, { absolute: '인물, 인물을 구별하는 한 줄' })
+  assert.deepEqual(withHeadline.calls, [])
+
+  const withoutHeadline = load({ ...fixture, headline: null, contentTypeCounts: nonBookCounts })
+  const fallbackMetadata = await withoutHeadline.build('ko', 'figure')
+  assert.deepEqual(withoutHeadline.calls, ['sources'])
+  assert.deepEqual(fallbackMetadata.title, { absolute: '인물, 《원전》의 등장인물' })
 })

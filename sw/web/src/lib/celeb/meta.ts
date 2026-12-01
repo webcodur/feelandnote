@@ -1,13 +1,11 @@
-import { particleFor, type ParticleKind } from "../korean-particle";
-
 /* ─────────────────────────────────────────────
  * 인물 상세의 검색 제목·설명문
  *
  * Google은 <title>이 길거나 틀에 박혀 있으면 화면에서 크게 보이는 다른 문구로 제목을
  * 바꿔 쓴다. headline을 제목 앞에 두던 때 검색 결과에 headline만 떠 이름이 빠졌다.
  * 그래서 세 가지를 지킨다.
- * 1. 이름을 맨 앞에 둔다 — 뒤가 잘려도 남는다. 감상 기록 제목은 이름 뒤 괄호에 수식어를 붙여
- *    이름만으로 모를 인물이 누군지 알린다(「빌 게이츠(MS 설립)가 감상한 …」).
+ * 1. 이름을 맨 앞에 둔다 — 뒤가 잘려도 남는다. 독서 감상 기록 제목은 이름 뒤 괄호에 수식어를 붙여
+ *    이름만으로 모를 인물이 누군지 알린다(「빌 게이츠(MS 설립)의 추천도서·읽은 책 …」).
  * 2. 쉼표로 여러 토막을 내지 않는다 — 토막 하나만 골라 쓰기 쉬워진다.
  * 3. 제목의 말을 화면 머리에서도 보이게 한다 — 수식어·이름(h1)·headline·건수 줄(HeroIdentity).
  * 인물 상세 제목에는 브랜드 접미사를 붙이지 않는다(celebPageMetadata.ts의 title.absolute).
@@ -55,7 +53,7 @@ export interface CelebMetaInput {
   sourceWorks?: readonly CelebMetaSourceWork[];
 }
 
-// 합계가 이 이하이면 「책 1권」처럼 얇은 숫자를 앞세우지 않는다.
+// 책 권수가 이 이하이면 「책 1권」처럼 얇은 숫자를 앞세우지 않는다.
 const COUNT_HIDE_THRESHOLD = 2;
 // 검색 결과 제목 칸(PC 약 600px, 20px 글자)의 폭을 한글 한 자 = 1로 어림한 값.
 // 분야 건수는 이 폭 안에 들어가는 만큼만 싣는다 — 넘친 뒤는 「…」로 잘린다.
@@ -72,15 +70,14 @@ const RECORD_LABEL_KO: Record<RecordType, { noun: string; unit: string }> = {
   GAME: { noun: "게임", unit: "개" },
 };
 
-const RECORD_LABEL_EN: Record<RecordType, { one: string; many: string; bare: string; verb: string }> = {
-  BOOK: { one: "book", many: "books", bare: "books", verb: "read" },
-  VIDEO: { one: "video", many: "videos", bare: "videos", verb: "watched" },
-  MUSIC: { one: "song", many: "songs", bare: "music", verb: "heard" },
-  GAME: { one: "game", many: "games", bare: "games", verb: "played" },
+const RECORD_LABEL_EN: Record<RecordType, { one: string; many: string; bare: string }> = {
+  BOOK: { one: "book", many: "books", bare: "books" },
+  VIDEO: { one: "video", many: "videos", bare: "videos" },
+  MUSIC: { one: "song", many: "songs", bare: "music" },
+  GAME: { one: "game", many: "games", bare: "games" },
 };
 
-const totalCount = (counts: ContentCounts) => counts.BOOK + counts.VIDEO + counts.MUSIC + counts.GAME;
-const isNumbered = (counts: ContentCounts) => totalCount(counts) > COUNT_HIDE_THRESHOLD;
+const isBookNumbered = (counts: ContentCounts) => counts.BOOK > COUNT_HIDE_THRESHOLD;
 const formatNumber = (value: number) => value.toLocaleString("en-US");
 const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
@@ -117,9 +114,9 @@ export function formatCelebRecordCounts(counts: ContentCounts, locale: string): 
   );
 }
 
-/** 감상 기록 유무만 제목을 가른다. 티어·실존 분류는 사용하지 않는다. */
-function leadsWithRecords(input: CelebMetaInput): boolean {
-  return totalCount(input.counts) > 0;
+/** 독서(BOOK) 감상 기록 유무만 제목을 가른다. 영상·음악·게임만 있으면 headline 신원 제목을 쓴다. 티어·실존 분류는 사용하지 않는다. */
+export function hasBookRecords(counts: ContentCounts): boolean {
+  return counts.BOOK > 0;
 }
 
 function cleanSourceTitle(title: string): string {
@@ -152,17 +149,6 @@ export function estimateTitleWidth(text: string): number {
   return width;
 }
 
-/** 분야를 하나씩 늘려 가며 제목 폭 안에 드는 가장 긴 제목을 고른다. 첫 분야는 넘쳐도 싣는다. */
-function fitTitle(build: (typeCount: number) => string, typeTotal: number): string {
-  let fitted = build(1);
-  for (let typeCount = 2; typeCount <= typeTotal; typeCount++) {
-    const candidate = build(typeCount);
-    if (estimateTitleWidth(candidate) > TITLE_WIDTH_BUDGET) break;
-    fitted = candidate;
-  }
-  return fitted;
-}
-
 function endSentence(text: string): string {
   return /[.!?。…"”'’」』]$/.test(text) ? text : `${text}.`;
 }
@@ -188,34 +174,22 @@ function identityKo(input: CelebMetaInput): string {
 
 /**
  * 이름(수식어) — 수식어는 화면에서 이름 위에 얹는 딱지라 문장 속 꾸밈말로 두면 어색하거나
- * 뜻이 갈린다(「MS 설립 빌 게이츠가」, 「「레미제라블」 빅토르 위고가 감상한」). 괄호로 딱지임을
- * 드러내고 조사는 괄호 앞 이름에 맞춘다(빌 게이츠(MS 설립)가). 동명이인도 갈린다(레이(아이브)).
+ * 뜻이 갈린다(「MS 설립 빌 게이츠의」, 「「레미제라블」 빅토르 위고의」). 괄호로 딱지임을
+ * 드러내며 동명이인도 가른다(레이(아이브)).
  */
-function namedKo(input: CelebMetaInput, kind?: ParticleKind): string {
+function namedKo(input: CelebMetaInput): string {
   const title = input.title?.trim();
-  const particle = kind ? particleFor(input.nickname, kind) : "";
-  return title ? `${input.nickname}(${title})${particle}` : `${input.nickname}${particle}`;
+  return title ? `${input.nickname}(${title})` : input.nickname;
 }
 
 export function buildCelebTitleKo(input: CelebMetaInput): string {
-  if (!leadsWithRecords(input)) return identityKo(input);
+  if (!hasBookRecords(input.counts)) return identityKo(input);
   const types = rankRecordTypes(input.counts);
   // 책은 「추천도서·읽은 책」으로 앞세운다. 혹평한 책도 섞이므로 「추천한 책」 한 낱말로 묶지 않는다.
   // 다른 분야는 숫자 없이 꼬리에 붙인다(「…책 8권과 영상·게임 기록」). 「권」「책」 모두 받침이 있어 「과」다.
-  if (types[0] === "BOOK") {
-    const books = isNumbered(input.counts) ? ` ${formatNumber(input.counts.BOOK)}${RECORD_LABEL_KO.BOOK.unit}` : "";
-    return fitBookTitle((tail) => `${namedKo(input)}의 추천도서·읽은 책${books}${tail.length
-      ? `과 ${tail.map((type) => RECORD_LABEL_KO[type].noun).join("·")} 기록` : ""}`, types.slice(1));
-  }
-  // 이름만으로는 누군지 모를 인물이 대부분이다 — 수식어가 검색 결과에서 정체를 알린다.
-  if (!isNumbered(input.counts)) {
-    return `${namedKo(input)}의 ${types.map((type) => RECORD_LABEL_KO[type].noun).join("·")} 감상 기록`;
-  }
-  return fitTitle(
-    (typeCount) => `${namedKo(input, "subject")} 감상한 ${types.slice(0, typeCount)
-      .map((type) => countKo(type, input.counts[type])).join("·")}`,
-    types.length,
-  );
+  const books = isBookNumbered(input.counts) ? ` ${formatNumber(input.counts.BOOK)}${RECORD_LABEL_KO.BOOK.unit}` : "";
+  return fitBookTitle((tail) => `${namedKo(input)}의 추천도서·읽은 책${books}${tail.length
+    ? `과 ${tail.map((type) => RECORD_LABEL_KO[type].noun).join("·")} 기록` : ""}`, types.slice(1));
 }
 
 /** 분류·감상 유무와 관계없이 소개 전문을 제공한다. 표시 길이는 검색엔진이 정한다. */
@@ -247,7 +221,7 @@ const joinTitleEn = (parts: readonly string[]) => parts.length <= 2
   : `${parts.slice(0, -1).join(", ")} & ${parts[parts.length - 1]}`;
 
 export function buildCelebTitleEn(input: CelebMetaInput): string {
-  if (!leadsWithRecords(input)) {
+  if (!hasBookRecords(input.counts)) {
     // 영어 한 줄 정의는 한국어보다 길어 「Name: headline」이 검색 결과 한 줄을 넘기 쉽다
     // (「Sugar Ray Robinson: The boxer for whom the phrase pound-for-pound was coined」). 넘치면 짧은 수식어로 쓴다
     const identity = identityEn(input);
@@ -257,21 +231,10 @@ export function buildCelebTitleEn(input: CelebMetaInput): string {
   }
   const types = rankRecordTypes(input.counts);
   const subject = namedEn(input);
-  const numbered = isNumbered(input.counts);
-  if (types[0] === "BOOK") {
-    const count = input.counts.BOOK;
-    const books = numbered ? `${formatNumber(count)} ${count === 1 ? "Book" : "Books"}` : "Books";
-    return fitBookTitle((tail) => `${subject}: ${books} Read & Recommended${tail.length
-      ? ` plus ${joinTitleEn(tail.map((type) => capitalize(RECORD_LABEL_EN[type].bare)))}` : ""}`, types.slice(1));
-  }
-  // 얇은 기록은 숫자 없이 「Books Read」만 쓴다. 숫자형과 같은 틀이라 한 규칙으로 읽힌다.
-  const parts = types.map((type) => {
-    const count = input.counts[type];
-    const label = RECORD_LABEL_EN[type];
-    const noun = numbered ? `${formatNumber(count)} ${capitalize(count === 1 ? label.one : label.many)}` : capitalize(label.bare);
-    return `${noun} ${capitalize(label.verb)}`;
-  });
-  return fitTitle((typeCount) => `${subject}: ${joinTitleEn(parts.slice(0, typeCount))}`, parts.length);
+  const count = input.counts.BOOK;
+  const books = isBookNumbered(input.counts) ? `${formatNumber(count)} ${count === 1 ? "Book" : "Books"}` : "Books";
+  return fitBookTitle((tail) => `${subject}: ${books} Read & Recommended${tail.length
+    ? ` plus ${joinTitleEn(tail.map((type) => capitalize(RECORD_LABEL_EN[type].bare)))}` : ""}`, types.slice(1));
 }
 
 export function buildCelebDescriptionEn(input: CelebMetaInput): string {
