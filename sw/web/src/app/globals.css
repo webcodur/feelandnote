@@ -370,7 +370,7 @@
     순으로 쌓이므로, 이 값이 어긋나면 아래 층이 위 층 밑으로 파고들거나 틈이 벌어진다.
     붙는 자리를 계산하는 곳은 모두 이 변수를 쓴다 — 숫자를 각자 적으면 갈라진다.
   */
-  /* 화면 테마. 기본은 다크이고 html[data-theme="light"]일 때만 라이트다(constants/theme.ts).
+  /* 화면 테마. 기본은 라이트(SSR html[data-theme="light"])이고 다크를 고르면 html[data-theme="dark"]다(constants/theme.ts).
      .theme-dark는 라이트 화면 안에서도 다크로 남는 구역이다 — 게임판, 사진·영상 위 글자처럼
      어두운 바탕을 전제로 그린 곳에 단다. color는 상속된 라이트 글자색을 이 구역 기준으로 다시 고른다. */
   :root {

@@ -21,7 +21,7 @@ import ServiceWorkerRegistrar from "@/components/pwa/ServiceWorkerRegistrar";
 import DeploymentNotice from "@/components/layout/DeploymentNotice";
 import UiXray from "@/components/shared/ui-xray/UiXray";
 import { serializeJsonLd } from "@/lib/jsonLd";
-import { THEME_BOOT_SCRIPT } from "@/constants/theme";
+import { DEFAULT_THEME, THEME_BOOT_SCRIPT, THEME_BROWSER_COLOR } from "@/constants/theme";
 import ThemeSync from "@/components/shared/ThemeSync";
 import {
   getOrganizationJsonLd,
@@ -36,8 +36,8 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#0b0a09",
-  colorScheme: "dark",
+  themeColor: THEME_BROWSER_COLOR[DEFAULT_THEME],
+  colorScheme: DEFAULT_THEME,
 };
 
 export async function generateMetadata({
@@ -134,6 +134,7 @@ export default async function LocaleLayout({
   return (
     <html
       lang={locale}
+      data-theme={DEFAULT_THEME}
       data-scroll-behavior="smooth"
       // ?instant=1 스크립트가 하이드레이션 전에 이 태그의 data-scroll-behavior·style을
       // 직접 고쳐놓는다. 이게 없으면 React가 하이드레이션 때 그 값을 SSR값(smooth)으로

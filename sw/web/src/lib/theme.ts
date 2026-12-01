@@ -24,8 +24,7 @@ export function subscribeTheme(onChange: () => void) {
 /** html[data-theme]와 주소창 색을 맞춘다. save면 선택을 기억하고 구독자에게 알린다. */
 export function applyTheme(theme: Theme, { save = false } = {}) {
   const root = document.documentElement;
-  if (theme === DEFAULT_THEME) root.removeAttribute("data-theme");
-  else root.setAttribute("data-theme", theme);
+  root.setAttribute("data-theme", theme);
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", THEME_BROWSER_COLOR[theme]);
   if (!save) return;
   try {
