@@ -704,6 +704,8 @@ const CACHED_HTML_FILES = new Set([
   'sw/web/src/lib/scroll/useSectionNavigation.ts',
   // 공통 검색창·모달과 인물·작품 상세가 같은 스크롤 잠금 카운터를 쓴다.
   'sw/web/src/lib/scrollLock.ts',
+  // 공통 레이아웃(ThemeSync·ThemeToggle)이 html[data-theme]을 제어한다.
+  'sw/web/src/lib/theme.ts',
   // 인물 사진·아바타는 상세와 공통 HeaderSearch의 인물 모달에서도 소비한다.
   'sw/web/src/components/ui/CelebAvatarImage.tsx',
   'sw/web/src/components/ui/ResponsivePortraitImage.tsx',

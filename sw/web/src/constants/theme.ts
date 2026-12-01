@@ -6,8 +6,8 @@
 export const THEMES = ["dark", "light"] as const;
 export type Theme = (typeof THEMES)[number];
 
-/** 서비스는 다크로 설계되어 있어 처음 온 사람은 다크로 본다. 라이트는 고른 사람만 본다. */
-export const DEFAULT_THEME: Theme = "dark";
+/** 처음 온 사람은 라이트로 본다. 다크를 고른 사람만 다크로 본다. */
+export const DEFAULT_THEME: Theme = "light";
 
 export const THEME_STORAGE_KEY = "fn-theme";
 
@@ -22,7 +22,7 @@ export function isTheme(value: unknown): value is Theme {
 }
 
 /**
- * head 맨 앞에서 첫 그림 전에 html[data-theme]를 붙인다. 하이드레이션을 기다리면
- * 라이트를 고른 사람에게 다크 화면이 한 번 번쩍인다. 다크는 속성 없이 기본값이다.
+ * head 맨 앞에서 첫 그림 전에 html[data-theme]를 맞춘다. 서버 HTML은 기본값(light)으로
+ * 나오므로, 다크를 고른 사람에게 라이트 화면이 번쩍이지 않게 첫 그림 전에 다크로 바꾼다.
  */
-export const THEME_BOOT_SCRIPT = `(function(){try{if(localStorage.getItem(${JSON.stringify(THEME_STORAGE_KEY)})==="light")document.documentElement.setAttribute("data-theme","light");}catch(e){}})();`;
+export const THEME_BOOT_SCRIPT = `(function(){try{if(localStorage.getItem(${JSON.stringify(THEME_STORAGE_KEY)})==="dark")document.documentElement.setAttribute("data-theme","dark");}catch(e){}})();`;
