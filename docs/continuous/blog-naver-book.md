@@ -349,6 +349,7 @@
 | `node --env-file=.env scripts/naver-blog/audit-db-sync.mjs [--json=<절대경로>]` | 인물 글(공개·예약)의 독서 방식·감상 배경·인물 안내를 현재 DB와 대조한다 | 읽기만 한다. 본문 사본이 기준이라 먼저 `portrait-board.mjs --bodies`를 돌린다. 블로그 표기 부호(『』→《》 등)와 공백은 비교에서 뺀다. 고칠 글번호를 종류별로 낸다(「12.3」 DB 동기화 점검) |
 | `pnpm naver:audit-book-counts [--ids=…] [--public-only] [--json]` | 제목·본문 권수를 서비스 감상 도서 수와 대조한다 | 읽기만 한다. 예약 글은 예약 목록에서 연다 |
 | `node scripts/naver-blog/fix-book-counts.mjs --counts=<audit JSON> --work=<임시 절대경로> [--only=글번호,…] [--apply]` | 권수가 어긋난 인물 글의 제목 「읽은 책 N권」과 하단 안내 문장을 서비스 권수로 고친다 | 입력은 `naver:audit-book-counts --json` 출력. 안내 문장이 없던 글(전권 소개)은 일반 안내 문장을 「이 글에서 소개한 N권 외에 M권…」으로 바꾼다. 전체 목록 표는 고치지 않으니 `apply-person-full-list --refresh`를 먼저 돌린다. 결과 `counts-results.jsonl` |
+| `node --import tsx scripts/naver-blog/sync-book-counts.mjs --work=<임시 절대경로> [--counts=<audit JSON>] [--ids=…] [--accept=글번호,…] [--apply]` | 권수가 어긋난 인물 글의 전체 목록 표·제목·하단 권수를 한 번에 맞춘다 | 감사 → 변동 판별(진행·보류·급증 출처) → 표 교체 → 재감사 → 권수 수정 → 최종 감사. 설명 안 되는 감소는 `--accept` 없이는 건너뛴다. `--apply` 없으면 판별만 한다(「12.3.1」 3단계) |
 | `pnpm naver:verify-body [logNo] [--all]` | 올라간 글을 검증 기준과 **순서까지** 대조한다 | 읽기만 한다. 현행 통합 원고가 있으면 원고·사진·서식을, 없으면 `bodyStyle`의 검증 단락 지문과 본문 강조·굵기를, 둘 다 없으면 옛 초안 본문을 대조한다 |
 | `pnpm naver:audit-reservations` | 실제 「예약 발행」 목록을 읽어 원장과 대조한다 | 읽기만 한다. 남은 예약·요일별 수·마지막 예약일·불일치를 `_reservations.json`에 남긴다 |
 | `pnpm naver:audit-review-gaps [--json=<절대경로>]` | 공개 글의 감상 배경에서 빈 문단 없이 붙은 문단을 찾는다 | 읽기만 한다 |
@@ -381,7 +382,7 @@
 | 인물 글 제목·하단 권수 | `fix-book-counts` |
 | 기관 글 확인 일자 | `stamp-curated-date` |
 | 감상 배경(DB 감상을 고친 뒤) | 인물 글 `replace-reviews`, 기관 글 `patch-guide-reviews` |
-| 인물 전체 목록 표(관계 추가·삭제 뒤) | `apply-person-full-list --refresh` + 권수는 `fix-book-counts` |
+| 인물 전체 목록 표(관계 추가·삭제 뒤) | `sync-book-counts`(표 `apply-person-full-list --refresh` + 권수 `fix-book-counts`를 묶어 돌린다) |
 | 기관 전체 목록의 작품명·저자명 | `lib/korean-table-editor.mjs` 또는 `apply-editorial-changes`의 표 셀 수정 |
 | 독서 방식 | `apply-reading-way --replace` |
 | 서식·책 소개 문체 | `restyle-body` (`--blurbs`) |
@@ -415,7 +416,12 @@ chrome.exe --remote-debugging-port=9222 --user-data-dir=C:\project\_chrome-naver
 
 1. **대상 찾기.** 바뀐 `celeb_contents` 행 목록을 받아 본문 사본(`bodies/`)에서 그 감상이 실린 글과 구획을 찾는다. 문단 나눔만 바뀐 감상도 잡히도록 문단 단위로 비교한다(공백만 접어 비교하면 문단 분리를 놓친다).
 2. **인물 글 감상.** `replace-reviews --logs=<글번호> --work=<경로> --contents=<작품 번호,…>`로 바뀐 구획만 교체한다. 계획 단계 출력에서 교체할 구획 수가 예상과 같은지 본다.
-3. **인물 글 책장.** 관계가 늘거나 줄었으면 `apply-person-full-list --targets=<대상 JSON> --work=<경로> --refresh`로 표를 바꾼 뒤 `naver:audit-book-counts --json` → `fix-book-counts`로 제목·하단 권수를 맞춘다. 권수가 줄어든 글은 의도한 정리인지 리뷰 작업에 되묻는다.
+3. **인물 글 책장.** 관계가 늘거나 줄었으면 `sync-book-counts`로 표·제목·하단 권수를 한 번에 맞춘다.
+   - 먼저 `--apply` 없이 돌려 판별 결과를 본다. 본문 사본(`bodies/`)의 표와 현재 책장을 견준다.
+     - **진행:** 늘어난 글, 중복 행만 빠진 감소.
+     - **보류:** 중복이 아닌 책이 빠진 감소, 본문 사본에 표가 없는 감소. 빠진 책의 관계가 병합(`mergedFrom`)인지 삭제인지 확인하고, 의도한 정리면 `--accept=<글번호>`로 넘긴다.
+     - **급증(50권 초과):** 추가분 출처 도메인 분포가 나온다. 한 서점의 일괄 수집이고 감상이 채워져 있으면 정상이다.
+   - `--apply`는 표 교체(없으면 삽입) → 재감사 → `fix-book-counts` → 최종 감사까지 이어 돌린다.
 4. **기관 글 감상.** 작업 폴더에서 `node sync-readers.mjs`(문단 경계까지 비교) → `--write` → `build-guide.mjs <폴더>` → `patch-guide-reviews --article=<조립본> --apply` 순서다. 감상자가 사라진 짝은 `sync-gone.json` 후보를 읽고 골라 `pick-gone.mjs`에 적은 뒤 통째로 다시 저장한다(「7.1」의 다시 저장 전 확인).
 5. **재검.** 같은 대상 찾기를 다시 돌려 남은 차이가 0건인지, `naver:audit-book-counts`가 불일치 0건인지 확인한다.
 
