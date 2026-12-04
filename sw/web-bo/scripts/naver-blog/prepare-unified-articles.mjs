@@ -1,5 +1,6 @@
 // Read-only service extraction + deterministic composition. No model/browser calls.
 // node scripts/naver-blog/prepare-unified-articles.mjs --out=<OS temp dir> --ids=<logNo,...>
+// 신규 인물 글: --new=<slug> --out=<인물별 폴더>. 원장에 없는 인물을 글 번호 0으로 준비한다(0-material.json). 책 소개 요약·조립·발행은 기존 글과 같은 도구로 잇는다.
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -72,9 +73,10 @@ async function renderShelfCard(material,out){
  try{const file=path.join(out,material.logNo+'-shelf-card.png');await renderPersonShelfCard(page,material.shelfCard,file);Object.assign(material.shelfCard,{file,sha256:crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex')});}
  finally{await page.close();}
 }
-export async function prepareUnifiedArticles({out,ids,selections={},readingWay=false}){
+export async function prepareUnifiedArticles({out,ids,selections={},readingWay=false,newSlug=null}){
  if(!path.isAbsolute(out))throw Error('Absolute output directory required');fs.mkdirSync(out,{recursive:true});
- const all=read(path.join(assets,'posts.json')).filter(p=>['celeb','curated'].includes(p.kind)&&['ok','check'].includes(p.link)),posts=ids?all.filter(p=>ids.includes(String(p.logNo))):all;
+ const all=read(path.join(assets,'posts.json')).filter(p=>['celeb','curated'].includes(p.kind)&&['ok','check'].includes(p.link)),posts=newSlug?[{logNo:'0',kind:'celeb',slug:newSlug,title:'',url:'https://feelandnote.com/celeb/'+newSlug,readingWay:true}]:ids?all.filter(p=>ids.includes(String(p.logNo))):all;
+if(newSlug&&ids)throw Error('--new and --ids are exclusive');
  if(ids&&(posts.length!==ids.length||new Set(ids).size!==ids.length))throw Error('Active post IDs differ');
  const status={version:UNIFIED_ARTICLE.version,total:posts.length,ready:[],blocked:[],modelCalls:0};
  for(let start=0;start<posts.length;start+=4){const results=await Promise.allSettled(posts.slice(start,start+4).map(async post=>{const source=prepared(post),material=post.kind==='celeb'?await personMaterial(post,source,selections[post.logNo],{includeReadingWay:readingWay||Boolean(post.readingWay)}):await institutionMaterial(post,source);if(material.shelfCard)await renderShelfCard(material,out);fs.writeFileSync(path.join(out,post.logNo+'-material.json'),JSON.stringify(material,null,2));const article=compileUnifiedArticle(material);fs.writeFileSync(path.join(out,post.logNo+'-article.json'),JSON.stringify(article,null,2));fs.writeFileSync(path.join(out,post.logNo+'.html'),renderUnifiedArticle(article));return{logNo:post.logNo,articleHash:article.articleHash,books:material.books.length};}));
@@ -82,4 +84,4 @@ export async function prepareUnifiedArticles({out,ids,selections={},readingWay=f
  fs.writeFileSync(path.join(out,'prepare-state.json'),JSON.stringify(status,null,2));console.log(JSON.stringify({processed:status.ready.length+status.blocked.length,total:status.total,ready:status.ready.length,blocked:status.blocked.length,modelCalls:0}));
  }if(cardBrowser){const browser=await cardBrowser;cardBrowser=null;await browser.close();}return status;
 }
-if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){const args=process.argv.slice(2),out=args.find(a=>a.startsWith('--out='))?.slice(6),ids=args.find(a=>a.startsWith('--ids='))?.slice(6).split(','),selectionFile=args.find(a=>a.startsWith('--selections='))?.slice(13);if(!out||args.some(a=>!a.startsWith('--out=')&&!a.startsWith('--ids=')&&!a.startsWith('--selections=')&&a!=='--reading-way'))throw Error('--out=<absolute OS temp dir> [--ids=id,...] [--selections=file] [--reading-way]');await prepareUnifiedArticles({out:path.resolve(out),ids,selections:selectionFile?read(selectionFile):{},readingWay:args.includes('--reading-way')});}
+if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){const args=process.argv.slice(2),out=args.find(a=>a.startsWith('--out='))?.slice(6),ids=args.find(a=>a.startsWith('--ids='))?.slice(6).split(','),selectionFile=args.find(a=>a.startsWith('--selections='))?.slice(13),newSlug=args.find(a=>a.startsWith('--new='))?.slice(6);if(!out||args.some(a=>!a.startsWith('--out=')&&!a.startsWith('--ids=')&&!a.startsWith('--selections=')&&!a.startsWith('--new=')&&a!=='--reading-way'))throw Error('--out=<absolute OS temp dir> [--ids=id,...|--new=slug] [--selections=file] [--reading-way]');await prepareUnifiedArticles({out:path.resolve(out),ids,newSlug,selections:selectionFile?read(selectionFile):{},readingWay:args.includes('--reading-way')});}
