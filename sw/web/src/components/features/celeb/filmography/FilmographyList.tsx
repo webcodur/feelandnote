@@ -35,7 +35,7 @@ export default function FilmographyList({ works }: { works: FilmographyWork[] })
           <label htmlFor={`${listId}-search`} className="sr-only">{t('searchLabel')}</label>
           <Search size={16} aria-hidden className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-tertiary" />
           <input id={`${listId}-search`} type="search" value={filters.search} placeholder={t('searchPlaceholder')}
-            className={`${INPUT} w-full pl-9 pr-11 [&::-webkit-search-cancel-button]:appearance-none`} aria-controls={listId}
+            className={`${INPUT} w-full pl-9 ${filters.search ? 'pr-11' : 'pr-2'} [&::-webkit-search-cancel-button]:appearance-none`} aria-controls={listId}
             onChange={event => update({ search: event.target.value })} />
           {filters.search && <button type="button" aria-label={t('clearSearch')} className={`absolute right-0 top-0 flex size-11 items-center justify-center rounded text-text-secondary hover:text-accent ${FOCUS}`}
             onClick={() => update({ search: '' })}><X size={16} aria-hidden /></button>}
