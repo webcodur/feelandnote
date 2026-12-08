@@ -18,6 +18,12 @@ PRESSURE_AGE = 3600
 FETCH_AGE = 7 * 86400
 # Both slots link their FETCH cache here (SHARED_DATA_CACHE_ROOT in oracle-web-remote.mjs).
 SHARED_FETCH = Path('/opt/feelandnote/web/cache/data-v1/fetch-cache')
+TAG_LOG = SHARED_FETCH.with_name('tags.ndjson')
+TAG_LOG_LIMIT = 64 * 1024 ** 2
+# Present in shared-data-cache.cjs once it can reread a replaced log.
+TAG_LOG_MARKER = 'tag-log: replaceable'
+# disk-alert.py mails the operator when this stops being refreshed.
+HEARTBEAT = SHARED_FETCH.with_name('cleaner-ok')
 
 
 def render_files(root, segment_stem=None):
@@ -221,6 +227,50 @@ def prune(app, **kwargs):
     return prune_apps([app], **kwargs)
 
 
+def tag_log_replaceable(slots):
+    # Every slot can become the running process, including on rollback.
+    handlers = [slot / 'sw/web/scripts/shared-data-cache.cjs' for slot in slots]
+    present = [file for file in handlers if file.is_file()]
+    return bool(present) and all(TAG_LOG_MARKER in file.read_text(encoding='utf-8') for file in present)
+
+
+def compact_tag_log(path, *, settle=2.0):
+    # Keep the newest record of each kind per tag: replaying them gives the same cache state.
+    latest = {}
+    done = before = 0
+    with open(path, 'rb') as source:
+        for line in source:
+            if not line.endswith(b'\n'):
+                break  # An append still in progress is carried over below.
+            record = json.loads(line)
+            durations = record.get('durations')
+            key = (record['tag'], 0 if durations is None else 2 if 'expire' in durations else 1)
+            if key not in latest or record['at'] >= latest[key][0]:
+                latest[key] = (record['at'], line)
+            done += len(line)
+            before += 1
+        temporary = path.with_name(path.name + '.compact')
+        with open(os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), 'wb') as output:
+            output.writelines(line for _, line in sorted(latest.values(), key=lambda row: row[0]))
+            output.flush()
+            os.fsync(output.fileno())
+        os.replace(temporary, path)
+        # The web opens the log for each write: one opened just before the swap lands in the old file.
+        time.sleep(settle)
+        source.seek(done)
+        tail = source.read()
+    tail = tail[:tail.rfind(b'\n') + 1]
+    if tail:
+        target = os.open(path, os.O_WRONLY | os.O_APPEND)
+        try:
+            os.write(target, tail)
+            os.fsync(target)
+        finally:
+            os.close(target)
+    return dict(recordsBefore=before, recordsAfter=len(latest), bytesBefore=done,
+                bytesAfter=path.stat().st_size)
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--execute', action='store_true')
@@ -233,5 +283,11 @@ if __name__ == '__main__':
             if (slot / 'sw/web/.next-verify').is_dir()]
     # Both slots share the disk. Old inactive render caches must not escape the budget.
     result = prune_apps(apps, execute=args.execute)
+    if args.execute:
+        if (TAG_LOG.is_file() and TAG_LOG.stat().st_size > TAG_LOG_LIMIT
+                and tag_log_replaceable([slots / 'blue', slots / 'green'])):
+            result['tagLog'] = compact_tag_log(TAG_LOG)
+        if result['exitCode'] == 0:
+            HEARTBEAT.touch()
     print(json.dumps(result), flush=True)
     raise SystemExit(result['exitCode'])

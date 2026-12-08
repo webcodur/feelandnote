@@ -77,6 +77,21 @@ class DiskAlertTests(unittest.TestCase):
             self.assertEqual(send.call_count, 2)
             self.assertTrue(json.loads(state.read_text())['alerted'])
 
+    def test_stalled_cleaner_is_mailed_once_and_rearmed_after_success(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            state = Path(tmp) / 'state.json'
+            state.write_text('{"alerted": true}')
+            send = Mock(side_effect=[smtplib.SMTPException('rejected'), None, None])
+            late = alert.CLEANER_STALE_SECONDS
+            self.assertEqual(alert.check_cleaner({}, late - 1, state, send), 'ok')
+            with self.assertRaises(smtplib.SMTPException):
+                alert.check_cleaner({}, late, state, send)
+            self.assertEqual(alert.check_cleaner({}, late, state, send), 'sent')
+            self.assertEqual(alert.check_cleaner({}, late * 9, state, send), 'already-alerted')
+            self.assertEqual(alert.check_cleaner({}, 0, state, send), 'rearmed')
+            self.assertEqual(alert.check_cleaner({}, late, state, send), 'sent')
+            self.assertTrue(json.loads(state.read_text())['alerted'])
+
     def test_reserved_disk_blocks_match_df(self):
         measured = SimpleNamespace(total=110, used=80, free=20)
         self.assertEqual(alert.usage_percent(measured), 80)

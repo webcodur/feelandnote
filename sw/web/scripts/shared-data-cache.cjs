@@ -31,7 +31,10 @@ function refreshTags(logPath) {
   try {
     const state = states.get(logPath) ?? { offset: 0, events: new Map() }
     states.set(logPath, state)
-    const size = fs.fstatSync(fd).size
+    const { ino, birthtimeMs, size } = fs.fstatSync(fd)
+    // tag-log: replaceable. The cache cleaner swaps in a compacted copy; read it from the start.
+    const file = `${ino}:${birthtimeMs}`
+    if (state.file !== file) Object.assign(state, { file, offset: 0 })
     if (size < state.offset) throw new Error('Shared cache invalidation log was truncated')
     while (state.offset < size) {
       const buffer = Buffer.alloc(Math.min(64 * 1024, size - state.offset))

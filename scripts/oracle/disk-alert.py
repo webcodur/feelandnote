@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Send a disk-pressure email once per incident; --test-email does not alter alert state."""
+"""Mail disk pressure and a stalled cache cleaner once per incident; --test-email keeps alert state."""
 import argparse
 from datetime import datetime, timezone
 from email.message import EmailMessage
@@ -10,11 +10,15 @@ from pathlib import Path
 import shutil
 import smtplib
 import ssl
+import time
 
 ALERT_PERCENT = 80
 RESET_PERCENT = 75
 DISK_PATH = '/opt/feelandnote/web'
 STATE_PATH = Path('/var/lib/feelandnote-disk-alert/state.json')
+# Touched by prune-render-cache.py after each successful run.
+HEARTBEAT_PATH = Path('/opt/feelandnote/web/cache/data-v1/cleaner-ok')
+CLEANER_STALE_SECONDS = 3600
 
 
 def usage_percent(disk):
@@ -22,8 +26,7 @@ def usage_percent(disk):
     return disk.used * 100 / (disk.used + disk.free)
 
 
-def send_email(config, disk, test=False):
-    percent = usage_percent(disk)
+def deliver(config, subject, body):
     message = EmailMessage()
     sender = config['mailFrom']
     if isinstance(sender, dict):
@@ -34,18 +37,8 @@ def send_email(config, disk, test=False):
     message['From'] = sender
     message['To'] = config['to']
     message['Date'] = format_datetime(datetime.now(timezone.utc))
-    message['Subject'] = (f'[Feel&Note] 디스크 {ALERT_PERCENT}% 알림 설정 테스트' if test else
-                          f'[Feel&Note] 웹 서버 디스크 경고: {percent:.1f}% 사용')
-    message.set_content(
-        ('메일 발송 경로를 확인하는 테스트입니다. 실제 장애 알림이 아닙니다.\n\n' if test else
-         '웹 서버 디스크 사용률이 경고 기준에 도달했습니다.\n\n') +
-        f'서비스: https://feelandnote.com\n'
-        f'점검 경로: {DISK_PATH}\n'
-        f'사용률: {percent:.1f}%\n'
-        f'사용 가능 여유: {disk.free / 1024**3:.2f} GiB\n'
-        f'경고 기준: {ALERT_PERCENT}% 이상\n'
-        f'같은 경고는 반복 발송하지 않습니다. 사용률이 {RESET_PERCENT}% 미만으로 내려가면 다시 경고할 수 있습니다.\n'
-        '자동 캐시 정리는 별도로 계속 실행됩니다. 경고가 발생하면 청소 작업 실패와 디스크 증가 원인을 확인해 주세요.\n')
+    message['Subject'] = subject
+    message.set_content(body)
     smtp = config['smtp']
     context = ssl.create_default_context()
     if smtp.get('secure'):
@@ -61,6 +54,33 @@ def send_email(config, disk, test=False):
         refused = client.send_message(message, from_addr=envelope_sender, to_addrs=[config['to']])
         if refused:
             raise smtplib.SMTPRecipientsRefused(refused)
+
+
+def send_email(config, disk, test=False):
+    percent = usage_percent(disk)
+    deliver(
+        config,
+        f'[Feel&Note] 디스크 {ALERT_PERCENT}% 알림 설정 테스트' if test else
+        f'[Feel&Note] 웹 서버 디스크 경고: {percent:.1f}% 사용',
+        ('메일 발송 경로를 확인하는 테스트입니다. 실제 장애 알림이 아닙니다.\n\n' if test else
+         '웹 서버 디스크 사용률이 경고 기준에 도달했습니다.\n\n') +
+        f'서비스: https://feelandnote.com\n'
+        f'점검 경로: {DISK_PATH}\n'
+        f'사용률: {percent:.1f}%\n'
+        f'사용 가능 여유: {disk.free / 1024**3:.2f} GiB\n'
+        f'경고 기준: {ALERT_PERCENT}% 이상\n'
+        f'같은 경고는 반복 발송하지 않습니다. 사용률이 {RESET_PERCENT}% 미만으로 내려가면 다시 경고할 수 있습니다.\n'
+        '자동 캐시 정리는 별도로 계속 실행됩니다. 경고가 발생하면 청소 작업 실패와 디스크 증가 원인을 확인해 주세요.\n')
+
+
+def send_cleaner_email(config, age):
+    deliver(
+        config,
+        '[Feel&Note] 웹 서버 캐시 청소가 멈췄습니다',
+        '웹 서버의 자동 캐시 청소가 정해진 시간 동안 한 번도 성공하지 못했습니다.\n\n'
+        f'마지막 성공 이후: 약 {age / 3600:.1f}시간\n'
+        '확인 명령: journalctl -u feelandnote-rendercache-clean --since -2h\n'
+        '같은 경고는 반복 발송하지 않으며, 청소가 다시 성공한 뒤 멈추면 다시 알립니다.\n')
 
 
 def save_state(path, state):
@@ -91,6 +111,26 @@ def check(config, disk, state_path, send=send_email):
     return {'status': status, 'usedPercent': round(percent, 2), 'freeBytes': disk.free}
 
 
+def heartbeat_age(path):
+    try:
+        return time.time() - path.stat().st_mtime
+    except FileNotFoundError:
+        # A new server has no heartbeat until the first run.
+        return float(Path('/proc/uptime').read_text().split()[0])
+
+
+def check_cleaner(config, age, state_path, send=send_cleaner_email):
+    state = json.loads(state_path.read_text()) if state_path.exists() else {'alerted': False}
+    alerted = state.get('cleanerAlerted', False)
+    stale = age >= CLEANER_STALE_SECONDS
+    if stale == alerted:
+        return 'already-alerted' if alerted else 'ok'
+    if stale:
+        send(config, age)
+    save_state(state_path, {**state, 'cleanerAlerted': stale})
+    return 'sent' if stale else 'rearmed'
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--test-email', action='store_true')
@@ -105,6 +145,7 @@ def main():
         result = {'status': 'test-sent', 'usedPercent': round(usage_percent(disk), 2)}
     else:
         result = check(config, disk, STATE_PATH)
+        result['cleaner'] = check_cleaner(config, heartbeat_age(HEARTBEAT_PATH), STATE_PATH)
     print(json.dumps(result), flush=True)
 
 
