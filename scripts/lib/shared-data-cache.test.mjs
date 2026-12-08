@@ -144,6 +144,22 @@ test('parallel slot invalidations append without losing tags, and a corrupt log 
   await assert.rejects(() => blue.get(KEY, getContext([])), /JSON|Unexpected/)
 })
 
+test('a running process rereads a compacted invalidation log, while truncation still fails', async t => {
+  const { shared, context } = fixture(t)
+  const log = path.join(shared, 'tags.ndjson')
+  const blue = new Handler(context('blue'))
+  const stamp = Date.now()
+  for (let i = 0; i < 5; i++) await blue.revalidateTag(`compact-${stamp}`, { expire: 0 })
+  const last = fs.readFileSync(log, 'utf8').trim().split('\n').at(-1)
+  const added = JSON.stringify({ tag: `after-${stamp}`, at: Date.now() })
+  fs.writeFileSync(`${log}.compact`, `${last}\n${added}\n`)
+  fs.renameSync(`${log}.compact`, log)
+  await blue.get(KEY, getContext([]))
+  assert.equal(tagsManifest.get(`after-${stamp}`).expired, JSON.parse(added).at)
+  fs.truncateSync(log, 0)
+  await assert.rejects(() => blue.get(KEY, getContext([])), /truncated/)
+})
+
 test('local build and development retain native cache behavior without a shared invalidation log', async t => {
   const { root } = fixture(t)
   const local = new Handler({ serverDistDir: path.join(root, '.next/server'), fs: nextFs, flushToDisk: true, revalidatedTags: [], maxMemoryCacheSize: 0, dev: false })

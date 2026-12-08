@@ -164,6 +164,42 @@ class CacheTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 prune.prune_apps(apps, **{**options, 'shared_fetch': root / 'elsewhere'})
 
+    @unittest.skipIf(os.name == 'nt', 'Replacing an open file is POSIX behavior')
+    def test_tag_log_compaction_keeps_newest_of_each_kind_and_late_appends(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            log = Path(tmp) / 'tags.ndjson'
+            records = [{'tag': 'a', 'at': 1}, {'tag': 'a', 'at': 2, 'durations': {'expire': 9}},
+                       {'tag': 'a', 'at': 3}, {'tag': 'b', 'at': 4},
+                       {'tag': 'a', 'at': 5, 'durations': {'expire': 9}}, {'tag': 'b', 'at': 6}]
+            log.write_text(''.join(json.dumps(row) + '\n' for row in records))
+            old = open(log, 'ab')  # A writer that opened the log before the swap.
+            late = json.dumps({'tag': 'c', 'at': 7}).encode() + b'\n'
+
+            def write_late(_seconds):
+                old.write(late)
+                old.close()
+
+            with patch.object(prune.time, 'sleep', write_late):
+                result = prune.compact_tag_log(log)
+            kept = [(row['tag'], row['at']) for row in map(json.loads, log.read_text().splitlines())]
+            self.assertEqual(kept, [('a', 3), ('a', 5), ('b', 6), ('c', 7)])
+            self.assertEqual((result['recordsBefore'], result['recordsAfter']), (6, 3))
+
+    def test_tag_log_is_replaced_only_when_every_slot_can_reread_it(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            slots = [Path(tmp) / slot for slot in ('blue', 'green')]
+            handlers = [slot / 'sw/web/scripts/shared-data-cache.cjs' for slot in slots]
+            self.assertFalse(prune.tag_log_replaceable(slots))
+            for handler, text in zip(handlers, ('// ' + prune.TAG_LOG_MARKER, '// old')):
+                handler.parent.mkdir(parents=True)
+                handler.write_text(text)
+            self.assertFalse(prune.tag_log_replaceable(slots))
+            handlers[1].write_text('// ' + prune.TAG_LOG_MARKER)
+            self.assertTrue(prune.tag_log_replaceable(slots))
+        source = Path(__file__).parents[2] / 'sw/web/scripts/shared-data-cache.cjs'
+        if source.is_file():
+            self.assertIn(prune.TAG_LOG_MARKER, source.read_text(encoding='utf-8'))
+
     def test_old_page_evicted_as_group_recent_and_compiled_files_survive(self):
         with tempfile.TemporaryDirectory() as tmp:
             app = Path(tmp)
