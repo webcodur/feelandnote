@@ -12,6 +12,7 @@
     "./openlibrary-search": "./src/openlibrary-search.ts",
     "./book-isbn": "./src/book-isbn.ts",
     "./kakao-books": "./src/kakao-books.ts",
+    "./yes24-books": "./src/yes24-books.ts",
     "./book-introduction": "./src/book-introduction.ts",
     "./book-introduction-contract": "./src/book-introduction-contract.ts",
     "./itunes-music": "./src/itunes-music.ts",

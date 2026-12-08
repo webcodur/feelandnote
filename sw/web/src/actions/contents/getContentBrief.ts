@@ -104,7 +104,7 @@ function normalizeMetadata(raw: Record<string, unknown> | null): ContentMetadata
 /** 외부 메타의 소개문은 출처에 따라 원어(영문)일 수 있다. 국문 화면에서는 믿을 수 있는 출처만 쓴다. */
 function isMetaDescUsable(locale: string, source?: string | null): boolean {
   return locale === 'ko'
-    ? source === 'kakao_book' || source === 'tmdb'
+    ? source === 'kakao_book' || source === 'yes24_book' || source === 'tmdb'
     : source === 'google_books' || source === 'igdb' || source === 'itunes' || source === 'tmdb'
 }
 

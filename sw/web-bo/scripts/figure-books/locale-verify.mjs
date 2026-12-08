@@ -3,6 +3,7 @@
  * node --env-file=.env scripts/figure-books/locale-verify.mjs
  */
 import { bareIsbn, dbClient } from './lib/figure-work.mjs'
+import { isBookIntroductionSource } from '../../../../packages/content-search/src/book-introduction-contract.ts'
 
 const GATES = '1ab7e089-040f-4aa1-b0a1-81dc1dd510d7'
 // 표시용 제목 행 표식. sources.title은 옛 등록 경로에서 제목 출처 URL로도 쓰이므로 값으로 가른다.
@@ -42,7 +43,7 @@ async function main() {
     const ko = locs.filter((r) => r.locale === 'ko')
     const en = locs.filter((r) => r.locale === 'en')
     const koT = ko.filter((r) => noHangul(r.title))
-    const koD = ko.filter((r) => r.description && !['KAKAO', 'DAUM', 'OPEN'].includes(r.description) && noHangul(r.description))
+    const koD = ko.filter((r) => r.description && !isBookIntroductionSource(r.description) && noHangul(r.description))
     // 대표 ISBN 정합: external_id가 자국 locale ISBN 어디에도 없으면 기록
     const byId = new Map()
     locs.forEach((r) => {

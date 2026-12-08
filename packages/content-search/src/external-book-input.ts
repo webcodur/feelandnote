@@ -1,6 +1,7 @@
 import { excludedBookEditionReason } from '@feelandnote/content-search/book-edition-policy'
 import { toIsbn13 } from '@feelandnote/content-search/book-isbn'
-import { getKakaoBookByIsbn } from '@feelandnote/content-search/kakao-books'
+import { getKoBookByIsbn } from '@feelandnote/content-search/book-search'
+import { isKoBookSource } from '@feelandnote/content-search/book-search-language'
 import { getOpenLibraryBookMetadata } from '@feelandnote/content-search/openlibrary'
 
 export interface ExternalBookInput {
@@ -41,26 +42,27 @@ export async function resolveExternalBookInput(
   input: ExternalBookInput,
   options: { getEnglishBookMetadata?: typeof getOpenLibraryBookMetadata } = {},
 ): Promise<ExternalBookInput & { locale: 'ko' | 'en' }> {
-  if (!['kakao_book', 'openlibrary'].includes(input.externalSource)) throw new Error('도서 메타는 카카오 또는 OpenLibrary에서 확인해야 합니다')
+  if (!isKoBookSource(input.externalSource) && input.externalSource !== 'openlibrary') throw new Error('도서 메타는 카카오·YES24 또는 OpenLibrary에서 확인해야 합니다')
   const isbn = toIsbn13(typeof input.metadata.isbn === 'string' ? input.metadata.isbn : input.externalId)
   if (!isbn) throw new Error('유효한 판본 ISBN이 필요합니다. 공급처 상품 코드는 ISBN으로 등록할 수 없습니다')
   const externalIsbn = toIsbn13(input.externalId)
   if (externalIsbn && externalIsbn !== isbn) throw new Error('선택한 외부 ID와 메타데이터 ISBN이 서로 다릅니다')
   let resolved: ExternalBookInput & { locale: 'ko' | 'en' }
   const lookupEnglishBook = options.getEnglishBookMetadata ?? getOpenLibraryBookMetadata
-  if (input.externalSource === 'kakao_book') {
-    const book = await getKakaoBookByIsbn(isbn)
-    if (!book) throw new Error('해당 ISBN의 카카오 판본을 찾을 수 없습니다')
+  if (isKoBookSource(input.externalSource)) {
+    const provider = input.externalSource
+    const book = await getKoBookByIsbn(isbn, provider)
+    if (!book) throw new Error(`해당 ISBN의 ${provider === 'yes24_book' ? 'YES24' : '카카오'} 판본을 찾을 수 없습니다`)
     const language = explicitEditionLanguage(book.title)
     if (language === 'other') {
       throw new Error('공식 제목에 명시된 외국어판을 한국어 또는 영어 판본으로 등록할 수 없습니다',
-        { cause: { provider: 'kakao_book', isbn, officialBook: book } })
+        { cause: { provider, isbn, officialBook: book } })
     }
     if (language === 'en') {
       try { resolved = await resolveEnglishBook(isbn, lookupEnglishBook) }
       catch (error) {
         throw new Error(`공식 제목에 명시된 영문판을 OpenLibrary의 영어 판본으로 확인할 수 없습니다: ${error instanceof Error ? error.message : '확인 실패'}`,
-          { cause: { provider: 'kakao_book', isbn, officialBook: book, verificationError: error } })
+          { cause: { provider, isbn, officialBook: book, verificationError: error } })
       }
     } else if (/[가-힣]/.test(book.title) || /^(97889|97911)/.test(isbn)) {
       resolved = { ...book, metadata: { ...book.metadata }, locale: 'ko' }

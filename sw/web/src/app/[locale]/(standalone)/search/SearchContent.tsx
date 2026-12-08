@@ -25,7 +25,7 @@ import {
 import { useSearch } from "./useSearch";
 import FactionSearchResult from "@/components/shared/search/FactionSearchResult";
 import BookSearchLanguageSelect from "@/components/shared/search/BookSearchLanguageSelect";
-import { BOOK_SEARCH_PROVIDERS } from "@feelandnote/content-search/book-search-language";
+import { bookSearchProvider } from "@feelandnote/content-search/book-search-language";
 import { RetryBlock } from "@/components/ui/pending";
 import { PendingBlock } from "@/components/ui/pending";
 
@@ -112,10 +112,10 @@ export default function SearchContent() {
                   <span>
                     {t("poweredBy")}{" "}
                     <a
-                      href={category === "book" ? BOOK_SEARCH_PROVIDERS[bookLanguage].url : API_SOURCE_URL[category as Exclude<CategoryId, "all">]}
+                      href={category === "book" ? bookSearchProvider(bookLanguage).url : API_SOURCE_URL[category as Exclude<CategoryId, "all">]}
                       className="text-accent hover:text-accent-hover underline underline-offset-2"
                      target="_blank" rel="noopener noreferrer">
-                      {category === "book" ? BOOK_SEARCH_PROVIDERS[bookLanguage].label : t(`apiSource.${category}`)}
+                      {category === "book" ? bookSearchProvider(bookLanguage).label : t(`apiSource.${category}`)}
                     </a>
                   </span>
                 </div>

@@ -4,6 +4,7 @@
  */
 import { writeFileSync } from 'node:fs'
 import { allRows, argumentValue, bareIsbn, dbClient } from './lib/figure-work.mjs'
+import { isBookIntroductionSource } from '../../../../packages/content-search/src/book-introduction-contract.ts'
 
 const noHangul = (s) => !/[가-힣]/.test(String(s ?? ''))
 const isEngGroup = (isbn) => /^(9780|9781|9798)/.test(bareIsbn(isbn ?? '').slice(0, 4))
@@ -32,7 +33,7 @@ async function main() {
   const ko = locales.filter((r) => r.locale === 'ko')
   const en = locales.filter((r) => r.locale === 'en')
   const koEnTitle = ko.filter((r) => noHangul(r.title))
-  const koStoredDesc = ko.filter((r) => r.description && !['KAKAO', 'DAUM', 'OPEN'].includes(r.description) && noHangul(r.description))
+  const koStoredDesc = ko.filter((r) => r.description && !isBookIntroductionSource(r.description) && noHangul(r.description))
   const enNonEng = en.filter((r) => r.isbn && !isEngGroup(r.isbn))
   const enNullIsbn = en.filter((r) => !r.isbn)
   const koNullIsbn = ko.filter((r) => !r.isbn && !['translated', 'romanized', 'original'].includes(String(r.sources?.title ?? ''))) // 표시용 제목 행은 정상. sources.title이 URL인 옛 행은 표식이 아니다

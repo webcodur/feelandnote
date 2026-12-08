@@ -10,6 +10,7 @@ import { createAdminClient } from '@/lib/db/admin'
 import { resolveBookIntroductionEdit } from '@/lib/book-introduction-edit'
 import { validateProductInput } from '@/lib/figure-book-product-validation'
 import { toIsbn13 } from '@feelandnote/content-search/book-isbn'
+import { koBookSource } from '@feelandnote/content-search/book-search-language'
 import { resolveExternalBookInput } from '@/lib/external-book-input'
 import { verifyEditionWork } from '@/lib/book-edition-work'
 
@@ -702,7 +703,7 @@ export async function saveFigureBookEdition(input: {
   const isbn = validateEditionInput({ ...input, contentId })
   const admin = createAdminClient()
   const book = await resolveExternalBookInput({
-    externalId: isbn, externalSource: input.locale === 'en' ? 'openlibrary' : 'kakao_book',
+    externalId: isbn, externalSource: input.locale === 'en' ? 'openlibrary' : koBookSource(),
     title: input.title, creator: input.creator, coverImageUrl: input.thumbnailUrl, metadata: { isbn },
   })
   if (book.locale !== input.locale) throw new Error('선택한 판본 언어와 공식 응답이 다릅니다')

@@ -2,6 +2,7 @@
 
 import { searchExternal, type ExternalSearchResult } from '@feelandnote/content-search/unified-search'
 import type { ContentType } from '@feelandnote/content-search/types'
+import { isKoBookSource } from '@feelandnote/content-search/book-search-language'
 import { createClient } from '@/lib/db/server'
 import { revalidateWebContent, revalidateWebLists } from '@/lib/revalidate-web'
 import { CACHE_TAGS } from '@feelandnote/shared/constants/cache-tags'
@@ -143,7 +144,7 @@ export async function createContentFromExternal(
 
     // content_locales에 로케일 데이터 저장
     // 카카오·알라딘은 수입 원서(영문 제목)도 돌려준다. ko 행에 넣으면 한국어 화면에 영문 제목이 나가고 언어 카드 정비가 지운다(26.09.10 실측) — 제목에 한글이 없는 BOOK 은 en 으로 담는다.
-    const koreanSource = ['kakao_book', 'aladin', 'tmdb'].includes(input.externalSource || '')
+    const koreanSource = isKoBookSource(input.externalSource) || ['aladin', 'tmdb'].includes(input.externalSource || '')
     const locale = resolvedBook?.locale ?? (koreanSource ? 'ko' : 'en')
     const bookIsbn = contentType === 'BOOK'
       ? (typeof input.metadata?.isbn === 'string' ? input.metadata.isbn : input.externalId)
