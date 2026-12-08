@@ -23,6 +23,14 @@ export default async function SupportShopPage({ locale, page }: { locale: 'ko' |
   return (
     <AsyncIntlProvider>
       <PageContainer width="detail" className={`text-text-primary ${hubStyles.page}`}>
+        {/* 쿠팡 파트너스 심사 기준: 대가성 고지는 링크·탭보다 앞선 첫 줄에 본문보다 크고 눈에 띄게 둔다 */}
+        {hasAffiliate && (
+          <p id="how-it-works" className="mx-auto mb-6 max-w-3xl scroll-mt-24 rounded-card border-2 border-store-coupang bg-store-coupang/10 px-4 py-3 text-center text-base font-bold leading-7 break-keep text-[light-dark(#b91c1c,#fca5a5)] md:mb-8 md:text-lg">
+            <span className="mr-2 inline-block rounded-control bg-store-coupang px-2 align-[1px] text-sm text-[#fff]">{t('adLabel')}</span>
+            {locale === 'en' ? AFFILIATE_PLATFORMS.amazon.notice : t('affiliateNotice')}
+          </p>
+        )}
+
         <div className="mb-9 md:mb-12">
           <SupportShopNavigation active={page} />
         </div>
@@ -44,11 +52,6 @@ export default async function SupportShopPage({ locale, page }: { locale: 'ko' |
                   <Coins className="size-4 shrink-0 text-accent" strokeWidth={1.5} aria-hidden="true" />
                   <span className="break-keep">{t('purchaseBenefit')}</span>
                 </p>
-                {hasAffiliate && (
-                  <p id="how-it-works" className="mt-2 scroll-mt-24 break-keep text-xs leading-6 text-text-secondary">
-                    {locale === 'en' ? AFFILIATE_PLATFORMS.amazon.notice : t('affiliateNotice')}
-                  </p>
-                )}
               </div>
             </div>
           )} />
