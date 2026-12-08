@@ -442,7 +442,6 @@
     "heroPhoto": "대표 사진",
     "filmography": {
       "title": "참여 작품",
-      "description": "출연·연출·각본·제작으로 참여한 영화와 TV 작품입니다.",
       "loading": "참여 작품을 불러오는 중입니다.",
       "error": "참여 작품을 불러오지 못했습니다.",
       "mediaFilter": "작품 분야",
@@ -497,8 +496,7 @@
       "shownCount": "{count}편 중 {shown}편 표시",
       "loadMore": "더 보기",
       "showAll": "전체 보기",
-      "sortHelp": "주 활동 분야와 출연진 순서를 우선하고, TMDB 평가 참여 수와 인기도를 반영합니다.",
-      "expand": "참여 작품 펼치기"
+      "sortHelp": "주 활동 분야와 출연진 순서를 우선하고, TMDB 평가 참여 수와 인기도를 반영합니다."
     },
     "enlargePortrait": "대표사진 크게 보기",
     "bookshelfTitle": "책장",
@@ -509,6 +507,9 @@
       "open": "책장에서 「{title}」 보기",
       "loadMore": "더 보기",
       "showAll": "전체 보기"
+    },
+    "extras": {
+      "title": "더 살펴보기"
     }
   }
 }

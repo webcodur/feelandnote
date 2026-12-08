@@ -442,7 +442,6 @@
     "heroPhoto": "Main photo",
     "filmography": {
       "title": "Film & TV Credits",
-      "description": "Films and TV shows featuring their work in acting, directing, writing, and production.",
       "loading": "Loading film and TV credits.",
       "error": "Could not load film and TV credits.",
       "mediaFilter": "Media type",
@@ -482,8 +481,7 @@
       "shownCount": "Showing {shown} of {count} works",
       "loadMore": "Show more",
       "showAll": "View all",
-      "sortHelp": "Prioritizes their main creative role and cast billing, then TMDB rating counts and popularity.",
-      "expand": "Show film & TV credits"
+      "sortHelp": "Prioritizes their main creative role and cast billing, then TMDB rating counts and popularity."
     },
     "enlargePortrait": "View full portrait",
     "bookshelfTitle": "Bookshelf",
@@ -494,6 +492,9 @@
       "open": "Show “{title}” on the shelf",
       "loadMore": "Show more",
       "showAll": "View all"
+    },
+    "extras": {
+      "title": "Explore More"
     }
   }
 }

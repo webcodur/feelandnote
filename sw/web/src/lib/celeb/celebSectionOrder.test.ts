@@ -3,13 +3,13 @@ import test from "node:test";
 
 import { getCelebSectionOrder } from "../../app/[locale]/(main)/celeb/[slug]/celebSectionChapters";
 
-test("FICTION reality uses story-first section order without analysis", () => {
+test("FICTION reality uses story-first section order", () => {
   assert.deepEqual(getCelebSectionOrder("FICTION"), [
     "introduction",
     "personGuide",
-    "virtualMonologue",
     "connections",
     "library",
+    "extras",
     "relatedFigures",
     "relatedFactions",
     "guestbook",
@@ -21,11 +21,9 @@ test("REAL and BOTH reality use one shelf for reviews and reference books", () =
     "introduction",
     "personGuide",
     "readingWay",
-    "virtualMonologue",
     "library",
-    "filmography",
-    "analysis",
     "connections",
+    "extras",
     "relatedFigures",
     "relatedFactions",
     "guestbook",

@@ -64,6 +64,7 @@ try {
     for (const viewport of sizes) {
       await page.setViewport(viewport);
       await page.goto(`${baseUrl}/${locale}/celeb/steve-jobs`, { waitUntil: 'networkidle2', timeout: 90_000 });
+      await page.click('button[aria-controls="analysis"]');
       await page.$eval('#analysis', section => section.scrollIntoView({ block: 'center' }));
       await page.waitForFunction(label => Array.from(document.querySelectorAll('button'))
         .some(button => button.textContent?.trim() === label), { timeout: 60_000 }, messages.ability);

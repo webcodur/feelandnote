@@ -58,8 +58,11 @@ export function useCelebServiceItems({
   const t = useTranslations("celebPage");
 
   return useMemo(() => {
+    // 순수 전승(FICTION)에는 평가·참여 작품이 없다
+    const hasAnalysis = reality !== "FICTION" && (availability.spectrum || availability.influence);
+    const hasFilmography = reality !== "FICTION" && Boolean(availability.filmography);
     const items = [
-      /* ── 1. 머리말·인물 안내·독서 방식·가상독백 ── */
+      /* ── 1. 머리말·인물 안내·독서 방식 ── */
       {
         key: "introduction",
         chapter: CELEB_SERVICE_CHAPTERS.introduction,
@@ -84,23 +87,7 @@ export function useCelebServiceItems({
         ready: reality !== "FICTION" && availability.readingWay,
         target: { sectionId: "reading-way" },
       },
-      {
-        key: "virtualMonologue",
-        chapter: CELEB_SERVICE_CHAPTERS.virtualMonologue,
-        label: t("virtualMonologue"),
-        icon: CELEB_SERVICE_ICONS.virtualMonologue,
-        ready: availability.virtualMonologue,
-        target: { sectionId: "virtual-monologue" },
-      },
-      /* ── 2. 참여 작품·리뷰 ── */
-      {
-        key: "filmography",
-        chapter: "",
-        label: t("filmography.title"),
-        icon: CELEB_SERVICE_ICONS.filmography,
-        ready: Boolean(availability.filmography),
-        target: { sectionId: "filmography" },
-      },
+      /* ── 2. 책장 ── */
       {
         key: "library",
         chapter: CELEB_SERVICE_CHAPTERS.library,
@@ -109,34 +96,61 @@ export function useCelebServiceItems({
         ready: showLibrary && availability.library,
         target: { sectionId: "library" },
       },
-      /* ── 3. 분석·관계 ── */
+      /* ── 3. 접어 두는 구획(가상독백·평가·참여 작품) ── */
       {
-        key: "analysis",
-        chapter: CELEB_SERVICE_CHAPTERS.analysis,
-        label: reality !== "REAL" ? t("fictionAnalysis") : t("analysis"),
-        icon: CELEB_SERVICE_ICONS.analysis,
-        // 가상 인물도 자료가 있을 때만 그린다. 예전에는 무조건 열려 빈 상자가 남았다
-        ready: availability.spectrum || availability.influence,
-        target: { sectionId: "analysis" },
+        key: "extras",
+        chapter: CELEB_SERVICE_CHAPTERS.extras,
+        label: t("extras.title"),
+        icon: CELEB_SERVICE_ICONS.extras,
+        ready: availability.virtualMonologue || hasAnalysis || hasFilmography,
+        target: { sectionId: "extras" },
         children: [
           {
-            key: "spectrum",
-            chapter: "06-A",
-            label: t("profileAxes"),
-            icon: CELEB_SERVICE_ICONS.spectrum,
-            ready: availability.spectrum,
-            target: { sectionId: "analysis" },
+            key: "virtualMonologue",
+            chapter: "",
+            label: t("virtualMonologue"),
+            icon: CELEB_SERVICE_ICONS.virtualMonologue,
+            ready: availability.virtualMonologue,
+            target: { sectionId: "virtual-monologue" },
           },
           {
-            key: "influence",
-            chapter: "06-B",
-            label: t("influence"),
-            icon: CELEB_SERVICE_ICONS.influence,
-            ready: availability.influence,
+            key: "analysis",
+            chapter: "",
+            label: reality !== "REAL" ? t("fictionAnalysis") : t("analysis"),
+            icon: CELEB_SERVICE_ICONS.analysis,
+            // 가상 인물도 자료가 있을 때만 그린다. 예전에는 무조건 열려 빈 상자가 남았다
+            ready: hasAnalysis,
             target: { sectionId: "analysis" },
+            children: [
+              {
+                key: "spectrum",
+                chapter: "",
+                label: t("profileAxes"),
+                icon: CELEB_SERVICE_ICONS.spectrum,
+                ready: availability.spectrum,
+                target: { sectionId: "analysis" },
+              },
+              {
+                key: "influence",
+                chapter: "",
+                label: t("influence"),
+                icon: CELEB_SERVICE_ICONS.influence,
+                ready: availability.influence,
+                target: { sectionId: "analysis" },
+              },
+            ].filter((child) => child.ready),
+          },
+          {
+            key: "filmography",
+            chapter: "",
+            label: t("filmography.title"),
+            icon: CELEB_SERVICE_ICONS.filmography,
+            ready: hasFilmography,
+            target: { sectionId: "filmography" },
           },
         ],
       },
+      /* ── 4. 관계 ── */
       {
         key: "connections",
         chapter: CELEB_SERVICE_CHAPTERS.connections,
@@ -145,7 +159,7 @@ export function useCelebServiceItems({
         ready: availability.relations,
         target: { sectionId: "connections" },
       },
-      /* ── 4. 방명록 ── */
+      /* ── 5. 방명록 ── */
       {
         key: "guestbook",
         chapter: CELEB_SERVICE_CHAPTERS.guestbook,
@@ -155,7 +169,7 @@ export function useCelebServiceItems({
         target: { sectionId: "guestbook" },
       },
     ] satisfies ServiceItem[];
-      /* ── 5. 순서 정렬·번호 재부여 ── */
+      /* ── 6. 순서 정렬·번호 재부여 ── */
       const sectionOrder = getCelebSectionOrder(reality);
     const positionByKey = new Map(
       sectionOrder.map((key, index) => [key, index]),

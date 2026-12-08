@@ -10,25 +10,23 @@ export const CELEB_SERVICE_CHAPTERS = {
   introduction: "01",
   personGuide: "02",
   readingWay: "03",
-  virtualMonologue: "04",
-  library: "05",
-  analysis: "06",
-  connections: "07",
-  guestbook: "08",
+  library: "04",
+  connections: "05",
+  extras: "06",
+  guestbook: "07",
 } as const;
 
 /* 책장(library)은 감상 기록과 참고도서를 함께 담는다.
+   extras는 기본으로 접어 두는 가상독백·평가·참여 작품 묶음이며 펼쳐 읽는 본문 뒤, 다른 곳으로 넘어가는 구획 앞에 둔다.
    꼬리는 관련 인물→연결된 세력→방명록 순이고 방명록이 맨 끝이다.
    본문 구획 순서(CelebRecordSections)와 반드시 같게 둔다 */
 const STANDARD_SECTION_ORDER = [
   "introduction",
   "personGuide",
   "readingWay",
-  "virtualMonologue",
   "library",
-  "filmography",
-  "analysis",
   "connections",
+  "extras",
   "relatedFigures",
   "relatedFactions",
   "guestbook",
@@ -37,9 +35,9 @@ const STANDARD_SECTION_ORDER = [
 const FICTION_SECTION_ORDER = [
   "introduction",
   "personGuide",
-  "virtualMonologue",
   "connections",
   "library",
+  "extras",
   "relatedFigures",
   "relatedFactions",
   "guestbook",

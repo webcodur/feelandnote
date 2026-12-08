@@ -1,6 +1,6 @@
 /* ─────────────────────────────────────────────
  * [celeb 상세] 공통 — 목차 모델(서비스 아이템 조립)
- * - 목차 위치: 공통 (전 구획: introduction/personGuide/virtualMonologue/library/analysis/connections/guestbook)
+ * - 목차 위치: 공통 (전 구획: introduction/personGuide/readingWay/library/extras/connections/guestbook)
  * - 데이터: profile/sideAvailability props
  * - 함께 보기: celebServiceItems.ts
  * ───────────────────────────────────────────── */
