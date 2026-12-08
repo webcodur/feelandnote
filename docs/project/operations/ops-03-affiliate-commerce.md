@@ -127,6 +127,10 @@ API가 열렸다고 다른 종류의 쿠팡 API를 파트너스 API로 혼동하
 
 코드는 승인대기 중에도 쿠팡 단추를 세운다 — `coupangBookLink`가 만드는 ISBN·제목 검색 링크는 `bookPurchaseRedirect.ts`의 `LINKPRICE_COUPANG_APPROVED`가 `false`인 동안 수수료 없는 일반 `coupang.com/np/search` 주소로 나가고, `true`로 바꾸면 같은 경로가 `linkmoa.kr` 딥링크로 자동 전환된다. 대가성 고지와 `sponsored` 표시는 `isAffiliatePurchaseLink`가 실제 수수료 여부로 판별하므로 무수익 링크에는 붙지 않는다. 미승인 상태의 linkmoa 링크는 게이트웨이가 에러로 내기 때문에 플래그를 켜기 전에는 절대 `linkmoa.kr` 주소를 만들지 않는다.
 
+### 대가성 고지 위치
+
+파트너스 링크를 싣는 페이지는 고지를 첫 부분에 둔다. 링크·탭·이미지보다 뒤에 두거나 본문보다 작게 쓰면 최종 승인이 반려된다(`/support`가 2026-12-08 이 사유로 반려됐다). 글자는 본문보다 크고 눈에 띄는 색으로 쓰며, 「받을 수 있음」 같은 조건부 표현 없이 수수료를 받는다고 단정한다. 재승인은 수정본을 배포한 뒤 파트너스 홈 상단 알림의 「다시 신청하기」로 낸다.
+
 ### 도서 상품 선정과 반영
 
 - **상품 선정·교체·감사의 기준은 [coupang-book-affiliate 스킬](../../../.agents/skills/coupang-book-affiliate/SKILL.md)이 쥔다.**
