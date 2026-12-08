@@ -19,7 +19,6 @@ export default function CelebFilmography({ data, loading, error, retry }: Return
   const works = data.works
 
   return <div className="space-y-6">
-    <p className="text-center text-sm leading-relaxed text-text-secondary">{t('description')}</p>
     <FilmographyList works={works} />
     <div className="flex flex-wrap items-center justify-center gap-x-4 border-t border-line pt-3">
       <a href={`https://www.themoviedb.org/person/${data.personId}`} target="_blank" rel="noopener noreferrer" className={EXTERNAL}>

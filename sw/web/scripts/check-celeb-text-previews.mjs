@@ -17,6 +17,8 @@ try {
         && document.querySelector('[data-testid="expand-detail-body"]')?.getAttribute('aria-busy') === 'false'
       ))
       await page.evaluate(() => document.fonts.ready)
+      // 가상독백은 접힌 채로 시작한다
+      await page.click('button[aria-controls="virtual-monologue"]')
 
       assert.equal(await page.$('#reading'), null, '읽어보기 통합 구획은 없어야 한다')
       assert.equal(await page.$('#archive-tab-guide, #archive-tab-monologue'), null, '인물 안내·가상독백 모드 탭은 없어야 한다')
