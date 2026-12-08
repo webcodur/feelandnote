@@ -3,6 +3,7 @@ import type { BookIntroductionReference, BookIntroductionAttribution } from '@/l
 import { normalizePurchaseIsbn } from '@/lib/books/yes24Purchase'
 import { AFFILIATE_PLATFORMS, toAffiliateLinks, type AffiliateLink } from '@/constants/affiliatePlatforms'
 import { toIsbn13 } from '@feelandnote/content-search/book-isbn'
+import { KO_BOOK_SOURCES } from '@feelandnote/content-search/book-search-language'
 import { decodeHtmlEntities } from '@feelandnote/content-search/html-entities'
 import { selectSeriesRepresentatives } from '@feelandnote/content-search/book-series'
 
@@ -182,8 +183,8 @@ export function attachFigureBookLocaleLinks<T extends FigureBookEdition>(edition
   const sources = row.sources && typeof row.sources === 'object' && !Array.isArray(row.sources)
     ? row.sources as Record<string, unknown> : {}
   const isbn = typeof edition.isbn === 'string' ? toIsbn13(edition.isbn) : null
-  const provider = edition.locale === 'ko' ? 'kakao_book' : edition.locale === 'en' ? 'openlibrary' : null
-  const links = provider && row.locale === edition.locale && isbn && typeof row.isbn === 'string' && toIsbn13(row.isbn) === isbn && sources.primary === provider
+  const providers: readonly string[] = edition.locale === 'ko' ? KO_BOOK_SOURCES : edition.locale === 'en' ? ['openlibrary'] : []
+  const links = row.locale === edition.locale && isbn && typeof row.isbn === 'string' && toIsbn13(row.isbn) === isbn && providers.includes(String(sources.primary))
     ? toAffiliateLinks(row.affiliate_url).filter(link => {
       if (AFFILIATE_PLATFORMS[link.platform].locale !== edition.locale) return false
       try { const url = new URL(link.url); return ['http:', 'https:'].includes(url.protocol) && !url.username && !url.password }

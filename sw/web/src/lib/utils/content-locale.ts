@@ -128,7 +128,7 @@ export function flattenLocales(locales: ContentLocaleRow[] | null | undefined, l
 /** external_source → 기본 locale */
 export function sourceToLocale(source: string | null | undefined): string {
   switch (source) {
-    case 'kakao_book': case 'aladin': case 'tmdb': return 'ko'
+    case 'kakao_book': case 'yes24_book': case 'aladin': case 'tmdb': return 'ko'
     case 'google_books': case 'openlibrary': case 'igdb': case 'itunes': return 'en'
     default: return 'ko'
   }

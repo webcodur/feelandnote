@@ -37,5 +37,5 @@ test('unanchored inputs still require title and original author agreement', asyn
 test('mismatched ISBN and forbidden suppliers never reach the lookup', async () => {
   const noLookup = { getEnglishBookMetadata: async () => { throw new Error('Should not lookup') } }
   await assert.rejects(resolveExternalBookInput({ ...selected, externalId: '9780553448191' }, noLookup), /외부 ID/)
-  await assert.rejects(resolveExternalBookInput({ ...selected, externalSource: 'amazon' }, noLookup), /카카오 또는 OpenLibrary/)
+  await assert.rejects(resolveExternalBookInput({ ...selected, externalSource: 'amazon' }, noLookup), /카카오·YES24 또는 OpenLibrary/)
 })

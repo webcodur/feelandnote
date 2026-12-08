@@ -93,7 +93,7 @@ Oracle VM에서 PostgreSQL·Auth·PostgREST를 직접 운영한다. 앱은 `pack
 
 | 유형 | 제공처 | 상태 |
 |------|--------|------|
-| BOOK (한국어판) | **카카오(다음) 도서 검색** | 정상 (`kakao-books.ts`). ~~네이버 도서 검색~~은 26.07.31 종료 |
+| BOOK (한국어판) | **카카오(다음) 도서 검색** → 27.04.02부터 **YES24** | 정상 (`kakao-books.ts`). 카카오는 27.04.02 제공 종료. 전환은 자동이다(아래 「YES24 전환」). ~~네이버 도서 검색~~은 26.07.31 종료 |
 | BOOK (영문 원서) | OpenLibrary | 정상 |
 | BOOK 소개문 | Google Books | 소개문(`description`) 수집에만 예외로 허용한다. 무료 키의 일일 한도 안에서만 부른다. 대량 수집 배치는 사용자가 승인한 예외로 키 풀(`sw/web-bo/scripts/contents/gbooks-keypool.ts`, 키당 일일 상한과 사용량 기록)을 돈다. 메타·표지 원천으로는 계속 금지한다 |
 | VIDEO | TMDB | 메타 검색 연동. 상업 라이선스는 별도 확인 필요 |
@@ -129,6 +129,43 @@ TMDB·IGDB의 API 키 발급과 상업 이용 절차는 별개다. feelandnote�
 - **개인 연구·조사에는 `KAKAO_RESEARCH_REST_API_KEY`를 쓴다.** 앱에 붙이지 않는 자료 조사·검색용이며, 로컬 보관 위치는 [환경변수 문서](platform-04-env-vars.md#3-3-외부-콘텐츠-검색-api)를 따른다. 서비스 연동과 앱·DB 등록용 수집은 `KAKAO_REST_API_KEY`를 쓴다. 연구용 호출은 연구 키를 명시적으로 읽고, `kakao-books.ts`를 재사용할 때는 해당 조사 프로세스에서만 모듈을 불러오기 전에 `process.env.KAKAO_REST_API_KEY = process.env.KAKAO_RESEARCH_REST_API_KEY`로 지정한다. 연구 키가 없으면 설정 오류로 멈춘다.
 - BOOK 신규 메타는 한국어판 카카오와 영문 원서 OpenLibrary에서만 수집한다. 영문판 표지가 OpenLibrary에 없으면 같은 ISBN의 카카오 표지를, 그것도 없으면 작업자가 같은 판본임을 눈으로 확인한 서점·출판사 표지를 쓴다. `contents.external_source`와 locale `sources`의 과거 `aladin`·`naver_book` 표기는 기존 데이터의 출처이며 신규 수집 허용 목록이 아니다. 출판사·도서관·서점의 독립 서지는 작품과 판본의 정체성을 확인하는 근거로 사용한다. 등록 경계는 [콘텐츠 등록](../celeb/celeb-02-02-content-registration.md)을 따른다.
 - 네이버 검색 API의 「쇼핑·책·전문자료」는 2026-07-31에 종료됐고(HTTP 404 `SE05`), API 문서 페이지는 종료 문구 없이 남아 있다. 문서가 아니라 실제 호출을 믿는다. 도서 관련 네이버 코드는 전량 제거했으며 되살리지 않는다. 같은 키의 **뉴스·블로그·이미지 검색**은 정상이라 계속 쓴다(블로그는 기록 참고 자료, 이미지는 인물 사진 찾기, 뉴스는 오늘의 인물).
+
+**종료 일정과 대체 후보** (26.12.09 조사)
+
+- 카카오 책 검색은 카카오디벨로퍼스의 「Daum 검색 API」다. 다른 제품이 아니다. [공식 공지](https://devtalk.kakao.com/t/daum-api-daum-search-api-new-usage-suspension-and-end-of-service/152877) 일정(KST):
+  - 27.01.02 신규 이용 중단
+  - 27.04.02 제공 종료
+- 26.07.02~27.01.01에 호출 이력이 있는 앱만 종료 전까지 쓸 수 있다. 26.12.09에 서비스 키와 연구 키 모두 호출해 이력을 남겼다.
+- 카카오는 종료 뒤 「다음 디벨로퍼스」 이관을 검토 중이다(미확정, 문의 `datamarket@daumcorp.com`).
+- 대체 후보:
+
+| 후보 | 검색 | 저장 | 표지 | 판정 |
+|---|---|---|---|---|
+| [YES24 Open API](https://developers.yes24.com/support/faq) | 키워드·ISBN | **상품 정보·이미지 저장 금지.** 식별값(ISBN·상품번호)만 계속 보관하고 필요할 때 다시 조회한다. 자체 도서 DB 구축·대량 수집 금지 | 상품번호로 만든 YES24 이미지 주소 | **전환 공급처로 채택.** 아래 「YES24 전환」 |
+| [국립중앙도서관 ISBN 서지](https://www.nl.go.kr/NL/contents/N31101030500.do) | 제목·저자·ISBN | [공공데이터포털](https://www.data.go.kr/data/3078982/openapi.do) 이용허락범위 제한 없음, 무료, 자동승인 | `TITLE_URL`(출판사가 등록한 책만) | 1순위 후보. 인증키를 아직 발급받지 않았다 |
+| [도서관 정보나루](https://www.data4library.kr/) | 제목·저자(`keyword`는 엉뚱한 결과) | 승인 범위 안 | 알라딘·네이버 이미지 서버 주소라 쓰지 않는다 | 서지·소개 보조. 표지는 받지 않는다 |
+| [출판유통통합전산망](https://bnk.kpipa.or.kr/home/v3/center/centerGuideOpenApi) | 메타데이터 | 상업 이용은 신청한 활용 범위 안에서만, 운영위원회 승인 필요 | 확인 필요 | 승인 절차가 무겁다 |
+
+**YES24 전환** (26.12.09 구현)
+
+- SSOT: `packages/content-search/src/book-search-language.ts`의 `KAKAO_BOOK_API_END_AT`·`koBookSource()`. 기한이 바뀌거나 다음 디벨로퍼스 이관이 확정되면 이 값만 고친다.
+- 기한 전에도 카카오 검색이 실패하면 YES24로 답한다(`book-search.ts`의 `searchKoBooks`).
+- 등록 확인은 고른 결과의 공급처(`kakao_book`·`yes24_book`)에서만 다시 조회한다. 공급처를 섞으면 제목·저자 표기가 달라 대조가 어긋난다.
+- YES24 책의 저장값:
+
+| 칸 | 값 |
+|---|---|
+| `isbn`·제목·원저자·출판사 | 등록한 책을 식별하는 서지값으로 저장한다 |
+| `thumbnail_url` | `https://image.yes24.com/goods/{상품번호}/XL`. 이미지는 받지 않고 YES24에서 바로 불러온다(`images.unoptimized`) |
+| `description` | 표식 `YES24`만 저장하고 화면에서 같은 ISBN 상품의 소개를 다시 읽는다 |
+| `sources.primary` | `yes24_book` |
+
+- 기존 `KAKAO` 표식 소개는 전환 뒤 같은 ISBN의 YES24 소개로 읽고 출처도 YES24로 적는다. `DAUM` 표식은 다음 웹 상세라 그대로 둔다.
+- 운영 키는 `YES24_API_KEY`다(기본 키 하루 2만 회·초당 10회). 소개는 서버 캐시에 최대 7일(`STATIC_REVALIDATE`) 둔다.
+- 전환 뒤 남은 일:
+  - `sw/web-bo/.env`에는 `YES24_API_KEY`가 없다. 백오피스 검색·등록을 쓰려면 넣는다.
+  - 블로그는 표지를 네이버에 올린다. `image.yes24.com` 표지는 재배포라 블로그 글에 올리지 않는다.
+  - `sw/web-bo/scripts`의 카카오 직접 호출(연구·정비 스크립트)은 전환 대상이 아니다. 종료 뒤 쓰는 스크립트만 그때 `book-search.ts`로 옮긴다.
 
 **네이버와 다른 점 (구현 시 주의)**
 

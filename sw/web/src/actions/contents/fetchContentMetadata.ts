@@ -12,7 +12,7 @@ export interface ContentMetadata {
   metadata: Record<string, unknown> | null
   subtype?: string
   /** 실제로 응답을 돌려준 외부 출처. 요청 당시 DB 출처와 다를 수 있다. */
-  source?: 'kakao_book' | 'google_books' | 'openlibrary' | 'tmdb' | 'igdb' | 'itunes'
+  source?: 'kakao_book' | 'yes24_book' | 'google_books' | 'openlibrary' | 'tmdb' | 'igdb' | 'itunes'
 }
 
 // 외부 API에서 메타데이터 조회 (내부 함수)

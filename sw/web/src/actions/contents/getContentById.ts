@@ -1,7 +1,7 @@
 'use server'
 
 import { unstable_cache } from 'next/cache'
-import { searchBooks } from '@feelandnote/content-search/kakao-books'
+import { searchKoBooks } from '@feelandnote/content-search/book-search'
 import { getVideoById } from '@feelandnote/content-search/tmdb'
 import { getGameById } from '@feelandnote/content-search/igdb'
 import { getTrackById } from '@feelandnote/content-search/itunes-music'
@@ -34,7 +34,7 @@ async function fetchContentFromApi(
     case 'book': {
       const book = bookLanguage === 'en'
         ? await getEnglishBookResult(externalId)
-        : (await searchBooks(externalId, 1)).items.find(b => b.externalId === externalId)
+        : (await searchKoBooks(externalId, 1)).items.find(b => b.externalId === externalId)
       if (!book) return null
       return {
         id: book.externalId,

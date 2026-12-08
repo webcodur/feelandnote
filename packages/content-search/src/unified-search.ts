@@ -1,6 +1,8 @@
 // 통합 외부 API 검색 모듈
 
-import { searchBooks as searchKakaoBooks, type KakaoBookSearchResult } from './kakao-books'
+import type { KakaoBookSearchResult } from './kakao-books'
+import type { Yes24BookSearchResult } from './yes24-books'
+import { searchKoBooks } from './book-search'
 import type { GoogleBookSearchResult } from './google-books'
 import { searchVideo, type VideoSearchResult } from './tmdb'
 import { searchGames, type GameSearchResult } from './igdb'
@@ -8,32 +10,26 @@ import { searchMusic, type MusicSearchResult } from './itunes-music'
 import type { ContentType, SearchResponse } from './types'
 
 // 통합 도서 검색 결과 타입 (카카오 + Google Books)
-export type UnifiedBookSearchResult = KakaoBookSearchResult | GoogleBookSearchResult
+export type UnifiedBookSearchResult = KakaoBookSearchResult | Yes24BookSearchResult | GoogleBookSearchResult
 
 // 통합 검색 결과 타입
 export type ExternalSearchResult =
   | KakaoBookSearchResult
+  | Yes24BookSearchResult
   | GoogleBookSearchResult
   | VideoSearchResult
   | GameSearchResult
   | MusicSearchResult
 
-// 도서 검색 (카카오 - 사용자용 기본)
-// 네이버 도서 API가 26.07.31 종료되어 카카오가 그 자리를 대신한다.
+// 도서 검색 — 한국어판 공급처는 book-search-language.ts의 koBookSource()가 정한다(카카오 종료 뒤 YES24).
 // Google Books는 일일 한도 1,000건이라 폴백으로도 쓰지 않는다(docs/project/platform/platform-05-external-services.md).
-async function searchBooksKakaoFirst(query: string, page: number): Promise<SearchResponse<ExternalSearchResult>> {
-  const kakaoResult = await searchKakaoBooks(query, page)
-
-  return {
-    items: kakaoResult.items,
-    total: kakaoResult.total,
-    hasMore: kakaoResult.hasMore,
-  }
+async function searchKoBookCatalog(query: string, page: number): Promise<SearchResponse<ExternalSearchResult>> {
+  return searchKoBooks(query, page)
 }
 
 // 콘텐츠 타입별 검색 함수 매핑
 const searchFunctions: Record<ContentType, (query: string, page?: number) => Promise<SearchResponse<ExternalSearchResult>>> = {
-  BOOK: (query, page = 1) => searchBooksKakaoFirst(query, page),
+  BOOK: (query, page = 1) => searchKoBookCatalog(query, page),
   VIDEO: async (query, page = 1) => {
     const result = await searchVideo(query, page)
     return {
@@ -74,7 +70,7 @@ export async function searchExternal(
   void _options // 이전 Google 옵션을 받아도 BOOK 신규 메타 경로는 바꾸지 않는다.
   // 도서 검색은 옵션에 따라 분기
   if (contentType === 'BOOK') {
-    return searchBooksKakaoFirst(query, page)
+    return searchKoBookCatalog(query, page)
   }
 
   const searchFn = searchFunctions[contentType]
@@ -106,6 +102,7 @@ export function toContentRecord(result: ExternalSearchResult): {
 // Re-export types for convenience
 export type { ContentType, SearchResponse } from './types'
 export type { KakaoBookSearchResult } from './kakao-books'
+export type { Yes24BookSearchResult } from './yes24-books'
 export type { GoogleBookSearchResult } from './google-books'
 export type { VideoSearchResult, VideoSubtype, VideoEnLocale } from './tmdb'
 export { getVideoEnLocale } from './tmdb'

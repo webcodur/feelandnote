@@ -9,6 +9,7 @@ import path from 'node:path'
 import { createClient } from '@feelandnote/db'
 import { toIsbn13 } from '@feelandnote/content-search/kakao-books'
 import { forLocale } from '@feelandnote/content-search/book-introduction'
+import { BOOK_INTRODUCTION_SOURCES } from '@feelandnote/content-search/book-introduction-contract'
 import { normalizeIntroductionCopy } from './book-description-sources-contract'
 
 const dir = path.resolve('../../data/celeb/book-introductions/en-ko')
@@ -16,7 +17,7 @@ const cacheDir = path.resolve('../../data/celeb/book-introductions/en-markers/ca
 fs.mkdirSync(dir, { recursive: true })
 const outFile = path.join(dir, 'en-ko-waiting.json')
 const holdFile = path.join(dir, 'en-ko-holds.json')
-const MARKERS = new Set(['KAKAO', 'DAUM', 'OPEN'])
+const MARKERS = new Set<string>(BOOK_INTRODUCTION_SOURCES)
 
 let nextAt = 0
 async function get(key: string): Promise<any> {

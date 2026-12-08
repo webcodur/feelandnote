@@ -6,6 +6,8 @@ import {
   toIsbn13,
 } from '@feelandnote/content-search/kakao-books'
 import { getOpenLibraryBookIntroduction, getOpenLibraryBookUrl } from '@feelandnote/content-search/openlibrary'
+import { getYes24BookByIsbn } from '@feelandnote/content-search/yes24-books'
+import { koBookSource } from '@feelandnote/content-search/book-search-language'
 import { isBookIntroductionSource, type BookIntroductionSource } from '@feelandnote/content-search/book-introduction-contract'
 
 export interface BookIntroduction {
@@ -58,6 +60,12 @@ function isbnFromKakaoUrl(raw: string): string | null {
   return toIsbn13(url.searchParams.get('query') ?? '')
 }
 
+/** YES24 소개는 저장하지 않고 같은 ISBN 상품에서 매번 다시 읽는다(약관: 상품 정보 저장 금지). */
+async function yes24Introduction(isbn: string | null, locale: 'ko'): Promise<BookIntroduction> {
+  const book = isbn ? await getYes24BookByIsbn(isbn) : null
+  return { source: 'YES24', sourceUrl: book?.metadata.link ?? null, description: forLocale(book?.metadata.description, locale) }
+}
+
 /** 최초에는 유효한 소개를 골라 출처를 반환하고, 출처가 있으면 그곳만 다시 조회한다. */
 export async function fetchBookIntroduction(input: {
   isbn?: string | null
@@ -100,6 +108,11 @@ export async function fetchBookIntroduction(input: {
     const urlIsbn = toIsbn13(new URL(sourceUrl).searchParams.get('q') ?? '')
     if (isbn && urlIsbn && isbn !== urlIsbn) throw new Error('Daum source ISBN does not match the selected book')
     return { source, sourceUrl, description: forLocale(await fetchDaumBookDescription(sourceUrl), locale) }
+  }
+  // 카카오 API가 끝나면 새 등록과 KAKAO 표식 소개는 같은 ISBN의 YES24 소개로 답한다. DAUM 표식은 다음 웹 상세라 그대로 둔다.
+  if (source === 'YES24' || ((source === 'KAKAO' || !source) && koBookSource() === 'yes24_book')) {
+    const result = await yes24Introduction(isbn, locale)
+    return result.description || source ? result : { ...EMPTY }
   }
   if (!isbn) return { ...EMPTY, source: source ?? null }
 

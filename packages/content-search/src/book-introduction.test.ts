@@ -32,8 +32,8 @@ function daumResponse(description: string) {
   return new Response(`<div class="info_desc"><p class="desc">${description}</p></div>`)
 }
 
-test('브라우저 계약은 허용된 세 출처만 인식한다', () => {
-  assert.deepEqual(BOOK_INTRODUCTION_SOURCES, ['KAKAO', 'DAUM', 'OPEN'])
+test('브라우저 계약은 허용된 네 출처만 인식한다', () => {
+  assert.deepEqual(BOOK_INTRODUCTION_SOURCES, ['KAKAO', 'DAUM', 'OPEN', 'YES24'])
   for (const source of BOOK_INTRODUCTION_SOURCES) assert.equal(isBookIntroductionSource(source), true)
   for (const value of ['PUBLISHER', 'kakao', '', null, {}, 1]) assert.equal(isBookIntroductionSource(value), false)
 })
