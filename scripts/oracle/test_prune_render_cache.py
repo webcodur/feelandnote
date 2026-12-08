@@ -137,6 +137,33 @@ class CacheTests(unittest.TestCase):
             self.assertTrue(protected.exists())
             self.assertTrue((fetch / 'recent').exists())
 
+    def test_shared_fetch_cache_is_swept_once_and_other_links_are_refused(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            shared = root / 'data-v1/fetch-cache'
+            shared.mkdir(parents=True)
+            for name, age in [('old-a', 900_000), ('old-b', 900_000), ('recent', 10)]:
+                (shared / name).write_bytes(b'0123456789')
+                os.utime(shared / name, (1_000_000 - age, 1_000_000 - age))
+            apps = [root / slot for slot in ('blue', 'green')]
+            for app in apps:
+                (app / 'cache').mkdir(parents=True)
+                try:
+                    (app / 'cache/fetch-cache').symlink_to(shared, target_is_directory=True)
+                except OSError:
+                    self.skipTest('Symlink creation requires local permission')
+            options = dict(now=1_000_000, free_bytes=60 * prune.GIB,
+                           disk_total_bytes=100 * prune.GIB, shared_fetch=shared)
+            result = prune.prune_apps(apps, **options)
+            self.assertEqual((result['cacheBytes'], result['selectedBytes'], result['removedBytes']), (30, 20, 0))
+            result = prune.prune_apps(apps, execute=True, batch_bytes=10, **options)
+            self.assertEqual(result['removedBytes'], 10)
+            result = prune.prune_apps(apps, execute=True, **options)
+            self.assertEqual(result['removedBytes'], 10)
+            self.assertEqual([file.name for file in shared.iterdir()], ['recent'])
+            with self.assertRaises(RuntimeError):
+                prune.prune_apps(apps, **{**options, 'shared_fetch': root / 'elsewhere'})
+
     def test_old_page_evicted_as_group_recent_and_compiled_files_survive(self):
         with tempfile.TemporaryDirectory() as tmp:
             app = Path(tmp)
