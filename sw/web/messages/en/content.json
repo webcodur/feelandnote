@@ -68,6 +68,7 @@
       "visitStore": "View on {store}",
       "paidLink": "Paid link",
       "searchStore": "Search on {store}",
+      "partnersNotice": "Coupang links on this page are part of Coupang Partners, and we earn a commission on qualifying purchases.",
       "adLabel": "ad"
     },
     "purchaseInfo": {

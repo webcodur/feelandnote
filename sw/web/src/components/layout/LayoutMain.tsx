@@ -4,6 +4,7 @@ import Header from "./header/Header";
 import BottomNav from "./BottomNav";
 import FloatingMusicPlayer from "./FloatingMusicPlayer";
 import SwipeRail from "./SwipeRail";
+import AffiliatePageNotice from "@/components/features/commerce/AffiliatePageNotice";
 import RecentProfilesSection from "@/components/features/profile/RecentProfilesSection";
 
 /*
@@ -23,6 +24,7 @@ export default function MainLayout({ children, navigationHref }: { children: Rea
       <main data-site-main className="min-h-svh pt-[var(--layer-header-h)] [overflow-anchor:none] bg-[radial-gradient(ellipse_80%_420px_at_50%_0%,rgba(var(--color-accent-rgb),0.045),transparent)]">
         <div className="relative mx-auto w-full max-w-[1440px] px-4 md:px-6 xl:px-10">
           <div data-main-content-region className="relative pt-5 pb-10 md:pt-8 md:pb-14">
+            <AffiliatePageNotice />
             {children}
           </div>
         </div>

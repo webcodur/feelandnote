@@ -33,11 +33,10 @@ function yes24Search(record: BookPurchaseRecord): string {
 /** 링크프라이스 매체 추적 ID — 링크에 항상 드러나는 공개 값이라 상수로 둔다. 머천트 kbbook(인터넷교보문고) 자동승인 완료 */
 export const LINKPRICE_TRACKING_ID = 'A100707726'
 
-/** 링크프라이스 coupang 머천트는 수동승인 — 2026-09-26에도 승인대기 확인. 승인완료가 확인되면 true로 바꾼다.
-    미승인 동안 쿠팡 단추는 수수료 없는 일반 검색 주소로 서고, 승인되면 같은 자리가 linkmoa 제휴 링크로 바뀐다 */
-export const LINKPRICE_COUPANG_APPROVED = false
+/** 쿠팡 파트너스 추적 ID — 파트너스 단축 링크(link.coupang.com/a/…)가 풀리는 주소의 lptag에 실리는 공개 값이다(2026-12-09 최종 승인) */
+export const COUPANG_PARTNERS_ID = 'AF1873107'
 
-type LinkPriceMerchant = 'kbbook' | 'coupang'
+type LinkPriceMerchant = 'kbbook'
 
 /** 링크프라이스 딥링크 — tu가 최종 목적지. 딥링크는 AC가 만들어 준 형식 그대로다 */
 export function linkPriceUrl(merchant: LinkPriceMerchant, destination: string): string {
@@ -81,18 +80,29 @@ export function kyoboBookLink(record: Pick<BookPurchaseRecord, 'isbn' | 'title' 
   return { platform: 'kyobo', url: linkPriceUrl('kbbook', url.href), linkKind: 'search' }
 }
 
-/** 쿠팡 상품 주소도 자체 상품번호라 ISBN으로 못 만든다 — ISBN·제목 검색 페이지로 잇는다.
-    머천트 승인대기 동안은 수수료 없는 일반 검색 주소로 세우고, 승인이 확인되면 플래그 하나로
-    linkmoa 딥링크로 갈아탄다 — AC가 인정한 딥링크 대상에 검색결과 페이지가 포함된다(실적인정 1일, 앱 포함 2.1%). */
+/** 우리 추적 ID가 실린 쿠팡 파트너스 주소인가 — 제휴 링크 표시(sponsored) 판별에 쓴다 */
+export function isCoupangPartnersUrl(url: string): boolean {
+  try {
+    const parsed = new URL(url)
+    return parsed.protocol === 'https:' && parsed.hostname === 'www.coupang.com' && parsed.searchParams.get('lptag') === COUPANG_PARTNERS_ID
+  } catch { return false }
+}
+
+/** 쿠팡 상품 주소는 자체 상품번호라 ISBN으로 못 만든다 — ISBN·제목 검색 페이지로 잇는다.
+    파트너스 「간편 링크 만들기」가 검색 주소로 만든 단축 링크가 풀리는 주소와 같은 형식에 추적 ID를 얹는다
+    (2026-12-09 단축 링크의 리다이렉트로 확인한 파라미터). 책마다 단축 링크를 따로 만들지 않아도 된다. */
 export function coupangBookLink(record: Pick<BookPurchaseRecord, 'isbn' | 'title' | 'creator'>): AffiliateLink | null {
-  const query = normalizePurchaseIsbn(record.isbn)
-    ?? [record.title, record.creator].filter(value => typeof value === 'string' && value.trim()).join(' ').trim()
+  // 쿠팡은 ISBN 숫자를 상품 검색어로 못 알아보는 책이 많아 「검색결과가 없습니다」로 끝난다(2026-12-09 확인).
+  // 제목으로 찾고, 제목이 없을 때만 ISBN을 쓴다. 저자를 붙이면 후보가 좁아져 책을 놓친다.
+  const title = typeof record.title === 'string' ? record.title.trim() : ''
+  const query = title || normalizePurchaseIsbn(record.isbn)
   if (!query) return null
   const url = new URL('https://www.coupang.com/np/search')
-  url.search = new URLSearchParams({ q: query }).toString()
-  return LINKPRICE_COUPANG_APPROVED
-    ? { platform: 'coupang', url: linkPriceUrl('coupang', url.href), linkKind: 'search' }
-    : { platform: 'coupang', url: url.href, linkKind: 'search' }
+  url.search = new URLSearchParams({
+    q: query, src: '1139000', spec: '10799999', addtag: '200', ctag: query,
+    lptag: COUPANG_PARTNERS_ID, pageType: 'SEARCH', pageValue: query,
+  }).toString()
+  return { platform: 'coupang', url: url.href, linkKind: 'search' }
 }
 
 /** 알라딘은 수익 계약이 없다 — TTB·링크프라이스가 열리기 전까지 서점 선택지로만 세우는 일반 링크다.
@@ -146,7 +156,7 @@ export function resolveKyoboPurchaseRedirect(
   return kyoboBookLink(record)?.url ?? getBookPurchaseFallback(contentId)
 }
 
-/** 쿠팡은 승인 여부와 무관하게 검색 페이지로 잇는다 — 미승인이면 일반 주소, 승인이면 링크프라이스 경유다 */
+/** 쿠팡은 추적 ID가 실린 파트너스 검색 주소로 잇는다 */
 export function resolveCoupangPurchaseRedirect(
   contentId: string,
   editionId: number | undefined,
@@ -168,13 +178,13 @@ export function resolveAladinPurchaseRedirect(
 
 /** 플랫폼 이름 대신 실제 추적 주소를 확인한다. 풀지 않은 주소는 비제휴라고 단정하지 않는다. */
 export function purchaseAffiliation(link: AffiliateLink): 'affiliate' | 'ordinary' | 'unknown' {
-  if (isYes24AffiliateUrl(link.url) || isLinkPriceUrl(link.url)) return 'affiliate'
+  if (isYes24AffiliateUrl(link.url) || isLinkPriceUrl(link.url) || isCoupangPartnersUrl(link.url)) return 'affiliate'
   try {
     const url = new URL(link.url, 'https://feelandnote.local')
     if (link.url.startsWith('/api/books/purchase/')) {
       const seller = url.searchParams.get('seller') ?? 'yes24'
       if (seller === 'amazon') return 'affiliate'
-      if (seller === 'kyobo' || (seller === 'coupang' && LINKPRICE_COUPANG_APPROVED)) return 'affiliate'
+      if (seller === 'kyobo' || seller === 'coupang') return 'affiliate'
       return seller === 'yes24' ? 'unknown' : 'ordinary'
     }
     if (link.platform === 'amazon') {
