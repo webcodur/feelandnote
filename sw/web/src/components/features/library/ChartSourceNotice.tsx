@@ -22,6 +22,7 @@ export default function ChartSourceNotice({ category, source, meta }: Props) {
   const t = useTranslations("library.popular.charts");
   const tp = useTranslations("library.popular");
   const tPurchase = useTranslations("content.purchaseInfo");
+  const tPartners = useTranslations("content.purchase");
   const notice = category === "GAME" ? `GAME.${source.id}` : category;
 
   return (
@@ -38,7 +39,11 @@ export default function ChartSourceNotice({ category, source, meta }: Props) {
           <span className="sr-only">{tp("newTab")}</span>
         </a>
       </p>
-      {source.affiliateLinks && <p className="text-text-tertiary">{tPurchase("notice")}</p>}
+      {source.affiliateLinks && <p className="text-balance text-text-tertiary">
+        {tPurchase("notice")}
+        {/* 쿠팡 직행 단추가 있는 페이지에서만 이어 붙는다. 이 문구가 있으면 페이지 맨 위의 대가성 줄은 숨는다(AffiliatePageNotice) */}
+        <span data-affiliate-notice-inline className="hidden [body:has([data-coupang-partners])_&]:block">{tPartners("partnersNotice")}</span>
+      </p>}
     </div>
   );
 }

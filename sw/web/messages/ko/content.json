@@ -68,6 +68,7 @@
       "visitStore": "{store}에서 보기",
       "paidLink": "제휴 링크",
       "searchStore": "{store}에서 찾기",
+      "partnersNotice": "이 페이지의 쿠팡 링크는 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.",
       "adLabel": "광고"
     },
     "purchaseInfo": {

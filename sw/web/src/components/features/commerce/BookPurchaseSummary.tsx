@@ -3,11 +3,12 @@
 import { useCallback, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
-import { useLocale } from "next-intl";
-import type { AffiliateLink } from "@/constants/affiliatePlatforms";
+import { useLocale, useTranslations } from "next-intl";
+import { AFFILIATE_PLATFORMS, purchaseButtonStyle, type AffiliateLink } from "@/constants/affiliatePlatforms";
 import { getBookPurchaseLinks, type BookPurchaseOptions } from "@/lib/books/bookPurchaseLinks";
-import PurchaseOpener from "./PurchaseOpener";
-import { trackEvent } from "@/lib/analytics/track";
+import { isAffiliatePurchaseLink } from "@/lib/books/bookPurchaseRedirect";
+import PurchaseOpener, { PurchaseDirectLink } from "./PurchaseOpener";
+import { trackCommerceClick, trackEvent } from "@/lib/analytics/track";
 import { cn } from "@/lib/utils";
 
 // 서점 선택창과 판매 정보 조회는 버튼을 누를 때만 불러온다.
@@ -31,12 +32,17 @@ interface BookPurchaseSummaryProps extends Pick<BookPurchaseOptions, 'metadata' 
   links?: readonly AffiliateLink[];
   /** 우리 작품이 아닌 외부 항목의 YES24 직통 주소(제휴 주소 우선) */
   yes24Href?: string;
+  /** 놓인 자리. 작품 상세만 서점 선택창을 열고, 나머지는 쿠팡으로 곧바로 보낸다 */
+  placement?: string;
   /** 켜기 조건 — 도서 판매대에서만 true로 넘긴다 */
   enabled?: boolean;
   className?: string;
   /** 단추에 덧붙일 클래스 — 자리마다 정렬·여백을 맞춘다 */
   chipClassName?: string;
 }
+
+/** 서점 선택창(네 곳 나란히)을 여는 유일한 자리 */
+const DETAIL_PLACEMENT = "content-detail";
 
 export default function BookPurchaseSummary({
   bookLocale,
@@ -48,6 +54,7 @@ export default function BookPurchaseSummary({
   thumbnail,
   links: existingLinks = [],
   yes24Href,
+  placement,
   enabled = true,
   className,
   chipClassName,
@@ -62,6 +69,7 @@ export default function BookPurchaseSummary({
   const displayLocale = useLocale();
   const locale = bookLocale ?? displayLocale;
   const pathname = usePathname();
+  const t = useTranslations("content.purchase");
   const [isOpen, setIsOpen] = useState(false);
 
   const closeModal = useCallback(() => setIsOpen(false), []);
@@ -73,6 +81,23 @@ export default function BookPurchaseSummary({
     metadata, sources, bookPurchaseBlocked, editionKind, textScope, publisher, releaseDate]);
 
   if (!enabled || !links.length) return null;
+
+  // 기본은 쿠팡 한 곳으로 곧바로 간다(영어 판본은 아마존). 서점을 비교해 고르는 창은 작품 상세에만 둔다.
+  if (placement !== DETAIL_PLACEMENT) {
+    const link = links.find(item => item.platform === "coupang") ?? links[0];
+    const store = AFFILIATE_PLATFORMS[link.platform].label;
+    const label = t(link.linkKind === "search" ? "searchStore" : "visitStore", { store });
+    const affiliate = isAffiliatePurchaseLink(link);
+    return (
+      <div className={cn("@container/purchase min-w-0", className)}>
+        <PurchaseDirectLink href={link.url} label={label} ariaLabel={label}
+          storeClassName={cn(purchaseButtonStyle(link.platform), chipClassName)}
+          affiliate={affiliate} coupangPartners={affiliate && link.platform === "coupang"}
+          onClick={() => trackCommerceClick({ screen: pathname, target: link.linkKind === "search" ? "search" : "product",
+            contentId, editionId, platform: link.platform, locale })} />
+      </div>
+    );
+  }
 
   return (
     <div className={cn("@container/purchase min-w-0", className)}>

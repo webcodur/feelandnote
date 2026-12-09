@@ -6,7 +6,7 @@ import ts from 'typescript'
 import * as redirects from './bookPurchaseRedirect'
 import { isYes24PurchaseRequest } from './yes24Purchase'
 import { getBookPurchaseHref } from './bookPurchaseHref'
-import { aladinBookLink, BOOK_PURCHASE_REDIRECT_HEADERS, coupangBookLink, isAffiliatePurchaseLink, kyoboBookLink, LINKPRICE_COUPANG_APPROVED, resolveAladinPurchaseRedirect, resolveBookPurchaseRedirect, resolveCoupangPurchaseRedirect, resolveKyoboPurchaseRedirect, type BookPurchaseRecord } from './bookPurchaseRedirect'
+import { aladinBookLink, BOOK_PURCHASE_REDIRECT_HEADERS, coupangBookLink, isAffiliatePurchaseLink, kyoboBookLink, resolveAladinPurchaseRedirect, resolveBookPurchaseRedirect, resolveCoupangPurchaseRedirect, resolveKyoboPurchaseRedirect, type BookPurchaseRecord } from './bookPurchaseRedirect'
 
 const id = 'c53aab37-7ed8-42b6-9f06-929b8825c006'
 const record: BookPurchaseRecord = { contentId: id, type: 'BOOK', locale: 'ko' }
@@ -74,27 +74,20 @@ test('kyobo link wraps the bookstore barcode product URL in the LinkPrice gatewa
   assert.equal(kyoboBookLink({ isbn: 'invalid-isbn' }), null)
 })
 
-test('coupang link serves a plain search URL while pending and the LinkPrice gateway once approved', () => {
+test('coupang link is a search URL carrying the Partners tracking id', () => {
   const withIsbn = coupangBookLink({ isbn: '9788966260959', title: '클린 코드' })!
   const searched = coupangBookLink({ title: '기억 & 기록', creator: '작가 이름' })!
   assert.equal(withIsbn.linkKind, 'search')
-  if (!LINKPRICE_COUPANG_APPROVED) {
-    const plain = new URL(withIsbn.url)
-    assert.equal(plain.hostname, 'www.coupang.com')
-    assert.equal(plain.pathname, '/np/search')
-    assert.equal(plain.searchParams.get('q'), '9788966260959')
-    assert.equal(new URL(searched.url).searchParams.get('q'), '기억 & 기록 작가 이름')
-    return
-  }
-  const product = new URL(withIsbn.url)
-  assert.equal(product.hostname, 'linkmoa.kr')
-  assert.equal(product.searchParams.get('m'), 'coupang')
-  assert.equal(product.searchParams.get('a'), 'A100707726')
-  const destination = new URL(product.searchParams.get('tu')!)
-  assert.equal(destination.hostname, 'www.coupang.com')
-  assert.equal(destination.pathname, '/np/search')
-  assert.equal(destination.searchParams.get('q'), '9788966260959')
-  assert.equal(new URL(new URL(searched.url).searchParams.get('tu')!).searchParams.get('q'), '기억 & 기록 작가 이름')
+  const url = new URL(withIsbn.url)
+  assert.equal(url.hostname, 'www.coupang.com')
+  assert.equal(url.pathname, '/np/search')
+  // 쿠팡은 ISBN 숫자를 못 알아보는 책이 있어 제목으로 찾는다. 저자는 붙이지 않는다.
+  assert.equal(url.searchParams.get('q'), '클린 코드')
+  assert.equal(url.searchParams.get('lptag'), 'AF1873107')
+  assert.equal(url.searchParams.get('pageValue'), '클린 코드')
+  assert.equal(new URL(searched.url).searchParams.get('q'), '기억 & 기록')
+  assert.equal(new URL(searched.url).searchParams.get('lptag'), 'AF1873107')
+  assert.equal(new URL(coupangBookLink({ isbn: '9788966260959' })!.url).searchParams.get('q'), '9788966260959')
   assert.equal(coupangBookLink({}), null)
 })
 
@@ -114,19 +107,14 @@ test('aladin link resolves ISBN to the bookstore product page, else title search
   assert.equal(aladinBookLink({}), null)
 })
 
-test('coupang redirect reaches the search page while pending and the gateway once approved', () => {
+test('coupang redirect reaches the Partners search page', () => {
   const withIsbn = { ...record, editionId: 2, isbn: '9791158881931', title: 'HHhH' }
   const target = resolveCoupangPurchaseRedirect(id, 2, withIsbn)!
-  if (!LINKPRICE_COUPANG_APPROVED) {
-    const plain = new URL(target)
-    assert.equal(plain.hostname, 'www.coupang.com')
-    assert.equal(plain.pathname, '/np/search')
-    assert.equal(plain.searchParams.get('q'), '9791158881931')
-  } else {
-    const gateway = new URL(target)
-    assert.equal(gateway.searchParams.get('m'), 'coupang')
-    assert.equal(new URL(gateway.searchParams.get('tu')!).searchParams.get('q'), '9791158881931')
-  }
+  const url = new URL(target)
+  assert.equal(url.hostname, 'www.coupang.com')
+  assert.equal(url.pathname, '/np/search')
+  assert.equal(url.searchParams.get('q'), 'HHhH')
+  assert.equal(url.searchParams.get('lptag'), 'AF1873107')
   assert.equal(resolveCoupangPurchaseRedirect(id, undefined, { ...record, contentId: 'other' }), null)
   assert.equal(resolveCoupangPurchaseRedirect(id, undefined, record), `/content/${id}?category=book`)
 })
@@ -149,7 +137,9 @@ test('affiliate flag follows the actual commission, not the store name', () => {
   assert.equal(isAffiliatePurchaseLink({ platform: 'yes24', url: 'https://apis.yes24.com/a/key/goods/1' }), true)
   assert.equal(isAffiliatePurchaseLink({ platform: 'yes24', url: 'https://www.yes24.com/Product/Search?query=x' }), false)
   const coupangSearch = coupangBookLink({ isbn: '9791158881931' })!
-  assert.equal(isAffiliatePurchaseLink(coupangSearch), LINKPRICE_COUPANG_APPROVED)
+  assert.equal(isAffiliatePurchaseLink(coupangSearch), true)
+  assert.equal(isAffiliatePurchaseLink({ platform: 'coupang', url: 'https://www.coupang.com/np/search?q=x' }), false)
+  assert.equal(isAffiliatePurchaseLink({ platform: 'coupang', url: '/api/books/purchase/abc?seller=coupang' }), true)
   assert.equal(isAffiliatePurchaseLink(aladinBookLink({ isbn: '9791158881931' })!), false)
   assert.equal(isAffiliatePurchaseLink({ platform: 'aladin', url: 'https://www.aladin.co.kr/shop/wproduct.aspx?ISBN=1' }), false)
 })
@@ -225,20 +215,15 @@ test('GET seller=kyobo resolves the stored ISBN to the LinkPrice Kyobo URL witho
   f.rows.figure_book_editions = { id: 2, content_id: 'other-content', locale: 'ko', isbn: '9791158881931' }
   assert.equal((await f.read('?editionId=2&seller=kyobo')).status, 400)
 })
-test('GET seller=coupang resolves to the search page while pending and the gateway once approved', async () => {
+test('GET seller=coupang resolves to the Partners search page', async () => {
   const f = routeFixture()
   const response = await f.read('?seller=coupang')
   assert.equal(response.status, 307)
   const location = new URL(response.headers.get('location')!, 'http://localhost')
-  if (!LINKPRICE_COUPANG_APPROVED) {
-    assert.equal(location.hostname, 'www.coupang.com')
-    assert.equal(location.pathname, '/np/search')
-    assert.equal(location.searchParams.get('q'), '9788966260959')
-  } else {
-    assert.equal(location.hostname, 'linkmoa.kr')
-    assert.equal(location.searchParams.get('m'), 'coupang')
-    assert.equal(new URL(location.searchParams.get('tu')!).searchParams.get('q'), '9788966260959')
-  }
+  assert.equal(location.hostname, 'www.coupang.com')
+  assert.equal(location.pathname, '/np/search')
+  assert.equal(location.searchParams.get('q'), '클린 코드')
+  assert.equal(location.searchParams.get('lptag'), 'AF1873107')
   f.rows.figure_book_editions = { id: 2, content_id: 'other-content', locale: 'ko', isbn: '9791158881931' }
   assert.equal((await f.read('?editionId=2&seller=coupang')).status, 400)
 })

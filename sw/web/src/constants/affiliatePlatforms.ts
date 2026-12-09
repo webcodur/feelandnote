@@ -29,7 +29,7 @@ export const AFFILIATE_PLATFORMS = {
     label: '쿠팡',
     color: '#E44232',
     locale: 'ko',
-    // 링크프라이스 제휴에 공통 수수료 고지를 쓴다. 승인대기 중인 일반 링크에는 고지를 붙이지 않는다.
+    // 쿠팡 파트너스 제휴(추적 ID는 bookPurchaseRedirect.ts) — 공통 수수료 고지를 쓴다.
     notice: null,
   },
   aladin: { label: '알라딘', color: '#8B5CF6', locale: 'ko', notice: null },
