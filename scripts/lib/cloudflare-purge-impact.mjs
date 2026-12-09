@@ -667,6 +667,8 @@ const CACHED_HTML_PREFIXES = [
 ]
 
 const CACHED_HTML_FILES = new Set([
+  // 쿠팡 파트너스 고지는 LayoutMain이 모든 화면의 본문 맨 위에 싣는다.
+  'sw/web/src/components/features/commerce/AffiliatePageNotice.tsx',
   // 판본 선택은 공용 책장 판본 상세(BookShelfEditionDetail)·작품 카드·추천 도서 목록이 함께 쓴다.
   'sw/web/src/lib/books/contentEdition.ts',
   // 인물 책장 조회는 탐색 독백 페이지(explore/monologue)가 서버에서 렌더링한다.
