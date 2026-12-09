@@ -311,6 +311,8 @@ const CELEB_AND_CONTENT_FILES = new Set([
   // YES24 판매 판정과 구매 링크 조립은 인물 책장·작품 상세의 서버 렌더 구매 영역(BookPurchaseSummary, figureBookLocale)이 쓴다.
   'sw/web/src/lib/books/yes24Purchase.ts',
   'sw/web/src/lib/books/bookPurchaseLinks.ts',
+  // 서점별 주소 조립(교보·쿠팡·알라딘)은 bookPurchaseLinks와 구매 단추가 그대로 가져다 쓴다.
+  'sw/web/src/lib/books/bookPurchaseRedirect.ts',
   // 라벨·본문·소개 원천 해석은 작품 소개 모달과 인물 책장 양쪽에서 쓴다.
   ...['ContentReadingBody.tsx', 'ContentSourceLabel.tsx', 'contentReadingData.ts', 'contentIntroText.ts']
     .map(file => `sw/web/src/components/shared/ContentReading/${file}`),
