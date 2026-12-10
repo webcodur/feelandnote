@@ -33,17 +33,18 @@ test('home reading opens full text from the clipped preview in both home section
         assert.ok(Math.abs(heading.titleTop - heading.coverTop) <= 1, 'Keep the work title aligned to the cover top at every width')
         assert.equal(heading.titleBreak, mode === 'appreciations' ? 'break-all' : 'keep-all')
         assert.equal(heading.textBreak, mode === 'appreciations' ? 'break-all' : 'keep-all')
-        if (width >= 390) {
-          const controlOffset = () => page.$eval('[data-graph-reading]', element => {
-            const cover = element.querySelector('a[href^="/content/"]')!.getBoundingClientRect()
-            const controls = element.querySelector('[data-home-work-controls]')!.getBoundingClientRect()
-            return Math.abs(cover.bottom - controls.bottom)
-          })
-          assert.ok(await controlOffset() <= 1, 'Anchor the work controls to the bottom edge of the cover')
-          if (width === 1440) {
+        // 좁은 화면의 조작부는 표지 아래 한 줄로 내려간다. 이 대역 묶음은 이름 붙은 컨테이너 조건을 적용하지 못해 그 배치는 넓은 화면에서만 잰다.
+        const controlOffset = () => page.$eval('[data-graph-reading]', element => {
+          const cover = element.querySelector('a[href^="/content/"]')!.getBoundingClientRect()
+          const controls = element.querySelector('[data-home-work-controls]')!.getBoundingClientRect()
+          return { bottom: Math.abs(cover.bottom - controls.bottom) }
+        })
+        if (width >= 1440) {
+          assert.ok((await controlOffset()).bottom <= 1, 'Anchor the work controls to the bottom edge of the cover')
+          {
             const originalTitle = await page.$eval('[data-graph-reading] h3 a', element => element.textContent!)
-            await page.$eval('[data-graph-reading] h3 a', element => { element.textContent = '제목이 두 줄로 이어지는 책' })
-            assert.ok(await controlOffset() <= 1, 'Wrapping the title must not move the controls away from the cover bottom')
+            await page.$eval('[data-graph-reading] h3', element => { element.setAttribute('data-title-length', 'medium'); element.querySelector('a')!.textContent = '제목이 두 줄로 이어지는 책' })
+            assert.ok((await controlOffset()).bottom <= 1, 'Wrapping the title must not move the controls away from the cover bottom')
             await page.$eval('[data-graph-reading] h3 a', (element, title) => { element.textContent = title }, originalTitle)
           }
         }

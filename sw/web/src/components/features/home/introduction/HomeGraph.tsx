@@ -101,8 +101,8 @@ export default function HomeGraph({ data, onNavigate }: { data: HomeGraphData; o
       {selection && selectedBranch && <div className={styles.selectedView}>
         <div className={styles.categories}>
           <ShelfCategoryTabs panelId={panelId} value={selection.key} onChange={openBranch} choices={branchChoiceRow} rows={[
-            { key: 'direct', label: t('directRow'), icon: SHELF_CATEGORY_ICONS.direct, options: HOME_GRAPH_MEDIA.map(option) },
-            { key: 'explore', label: t('exploreRow'), icon: SHELF_CATEGORY_ICONS.explore, options: HOME_GRAPH_RELATIONS.map(option) },
+            { key: 'direct', label: t('directRow'), options: HOME_GRAPH_MEDIA.map(option) },
+            { key: 'explore', label: t('exploreRow'), options: HOME_GRAPH_RELATIONS.map(option) },
           ]} />
         </div>
         <div ref={panelRef} className={styles.readingPanel} id={panelId} role="tabpanel" aria-labelledby={`${panelId}-tab-${selection.key}`} tabIndex={0} data-book-relation={selection.key}>
