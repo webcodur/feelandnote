@@ -9,11 +9,18 @@ import { contentSourceHref } from '@/components/shared/ContentReading/contentRea
 import { useClippedText } from '@/hooks/useClippedText'
 import ContentTextModal from '@/components/ui/ContentTextModal'
 import ContentCoverLink from '@/components/shared/ContentCoverLink'
+import ContentPurchaseAction from '@/components/features/commerce/ContentPurchaseAction'
 import HomeWorkCover from './HomeWorkCover'
 import HomeMediaPreview from './HomeMediaPreview'
 import { HOME_GRAPH_MEDIA } from './config'
 import type { HomeGraphBranch, HomeGraphItem } from './types'
 import styles from './HomeGraphReading.module.css'
+
+/** 제목 글자 크기 단계. 한글 등 전각은 1, 영문·숫자는 0.55로 세어 표지 옆 칸에서 세 줄 안에 들게 한다. */
+function titleLength(title: string): 'short' | 'medium' | 'long' {
+  const width = [...title].reduce((sum, char) => sum + (char.charCodeAt(0) < 0x2e80 ? .55 : 1), 0)
+  return width <= 8 ? 'short' : width <= 20 ? 'medium' : 'long'
+}
 
 export default function HomeGraphReading({ category, branch, items, item, reviewItem, introduction, introductionSourceUrl, onNext, onPrevious }: {
   category: { icon: LucideIcon; row: string; name: string }; branch: HomeGraphBranch; items: HomeGraphItem[]; item: HomeGraphItem;
@@ -21,6 +28,7 @@ export default function HomeGraphReading({ category, branch, items, item, review
 }) {
   const t = useTranslations('home.landing.graph')
   const tReview = useTranslations('content.reviewModal')
+  const tPurchase = useTranslations('content.purchase')
   const [expanded, setExpanded] = useState(false)
   const [showIntroduction, setShowIntroduction] = useState(false)
   const mediaId = useId()
@@ -47,33 +55,35 @@ export default function HomeGraphReading({ category, branch, items, item, review
           </ContentCoverLink>
           <div className={styles.workIdentity}>
             <div className={styles.titleRow}>
-              <h3 className={styles.readingTitle}><Link href={`/content/${item.id}`}>{item.title}</Link></h3>
+              <h3 className={styles.readingTitle} data-title-length={titleLength(item.title)} title={item.title}><Link href={`/content/${item.id}`}>{item.title}</Link></h3>
             </div>
             <div className={styles.metaRow}>
               {item.creator && <p className={styles.creator}>{item.creator}</p>}
               <p className={styles.category} data-home-category><category.icon size={14} strokeWidth={1.75} aria-hidden /><span>{category.row}</span><strong>{category.name}</strong></p>
             </div>
-            <div className={styles.workControls} data-home-work-controls>
-              {onNext && <div className={styles.workPager} role="group" aria-label={t('workNavigation')} data-home-work-pager>
-                {onPrevious && <button type="button" className={styles.nextWork} data-previous-work onClick={onPrevious}
-                  aria-label={t(book ? 'previousBook' : 'previousWork')} title={t(book ? 'previousBook' : 'previousWork')}>
-                  <ChevronLeft size={18} aria-hidden />
-                </button>}
-                <span className={styles.workPosition} aria-hidden="true">{position}<span>/</span>{items.length}</span>
-                <button type="button" className={styles.nextWork} data-next-work onClick={onNext}
-                  aria-label={t(book ? 'nextBook' : 'nextWork')}
-                  title={`${t(book ? 'nextBook' : 'nextWork')} · ${position}/${items.length}`}>
-                  <ChevronRight size={18} aria-hidden />
-                </button>
-              </div>}
-              <button type="button" className={styles.textToggle} data-home-reading-toggle aria-controls={readingId}
-                aria-label={t(!reviewText ? 'noAppreciation' : !review ? 'showReviewBackground' : 'showBookIntroduction')}
-                title={t(!reviewText ? 'noAppreciation' : !review ? 'showReviewBackground' : 'showBookIntroduction')}
-                disabled={!reviewText} aria-pressed={!review} onClick={() => setShowIntroduction(value => !value)}>
-                <ArrowLeftRight size={18} aria-hidden />
+          </div>
+          <div className={styles.workControls} data-home-work-controls>
+            {onNext && <div className={styles.workPager} role="group" aria-label={t('workNavigation')} data-home-work-pager>
+              {onPrevious && <button type="button" className={styles.nextWork} data-previous-work onClick={onPrevious}
+                aria-label={t(book ? 'previousBook' : 'previousWork')} title={t(book ? 'previousBook' : 'previousWork')}>
+                <ChevronLeft size={18} aria-hidden />
+              </button>}
+              <span className={styles.workPosition} aria-hidden="true">{position}<span>/</span>{items.length}</span>
+              <button type="button" className={styles.nextWork} data-next-work onClick={onNext}
+                aria-label={t(book ? 'nextBook' : 'nextWork')}
+                title={`${t(book ? 'nextBook' : 'nextWork')} · ${position}/${items.length}`}>
+                <ChevronRight size={18} aria-hidden />
               </button>
-              {item.type !== 'BOOK' && <HomeMediaPreview item={item} />}
-            </div>
+            </div>}
+            <button type="button" className={styles.textToggle} data-home-reading-toggle aria-controls={readingId}
+              aria-label={t(!reviewText ? 'noAppreciation' : !review ? 'showReviewBackground' : 'showBookIntroduction')}
+              title={t(!reviewText ? 'noAppreciation' : !review ? 'showReviewBackground' : 'showBookIntroduction')}
+              disabled={!reviewText} aria-pressed={!review} onClick={() => setShowIntroduction(value => !value)}>
+              <ArrowLeftRight size={18} aria-hidden />
+            </button>
+            {item.type !== 'BOOK' && <HomeMediaPreview item={item} />}
+            {book && <ContentPurchaseAction key={item.id} contentId={item.id} type="BOOK" placement="home-graph"
+              title={item.title} creator={item.creator} thumbnail={item.thumbnailUrl} className={styles.purchase} />}
           </div>
         </div>
         {branch.key === 'profession' && item.relatedDescription && <aside className={styles.bookRelation} data-home-book-context>
@@ -85,6 +95,8 @@ export default function HomeGraphReading({ category, branch, items, item, review
             <span>{t('viewAffiliation')}</span><ArrowUpRight size={15} aria-hidden />
           </Link>}
         </aside>}
+        {/* 쿠팡 단추가 실제로 섰을 때만 CSS가 드러낸다. 페이지 맨 위 고지는 이 줄이 대신한다. */}
+        {book && <p className={styles.partnersNotice} data-affiliate-notice-inline>{tPurchase('partnersNotice')}</p>}
         {previewText && <div ref={textRef} id={readingId} data-home-reading-preview
           data-home-reading-expandable={canExpand || undefined}
           tabIndex={canExpand ? 0 : undefined} aria-haspopup={canExpand ? 'dialog' : undefined}
