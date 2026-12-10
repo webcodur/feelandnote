@@ -33,8 +33,10 @@ function yes24Search(record: BookPurchaseRecord): string {
 /** 링크프라이스 매체 추적 ID — 링크에 항상 드러나는 공개 값이라 상수로 둔다. 머천트 kbbook(인터넷교보문고) 자동승인 완료 */
 export const LINKPRICE_TRACKING_ID = 'A100707726'
 
-/** 쿠팡 파트너스 추적 ID — 파트너스 단축 링크(link.coupang.com/a/…)가 풀리는 주소의 lptag에 실리는 공개 값이다(2026-12-09 최종 승인) */
+/** 쿠팡 파트너스 추적 ID — 파트너스 링크의 lptag에 실리는 공개 값이다(2026-12-09 최종 승인) */
 export const COUPANG_PARTNERS_ID = 'AF1873107'
+/** 쿠팡 파트너스의 검색 경유지. 여기를 거쳐야 쿠팡이 클릭을 기록하고 24시간 추적 쿠키를 심는다 */
+const COUPANG_SEARCH_GATEWAY = '/re/AFFSRP'
 
 type LinkPriceMerchant = 'kbbook'
 
@@ -84,24 +86,21 @@ export function kyoboBookLink(record: Pick<BookPurchaseRecord, 'isbn' | 'title' 
 export function isCoupangPartnersUrl(url: string): boolean {
   try {
     const parsed = new URL(url)
-    return parsed.protocol === 'https:' && parsed.hostname === 'www.coupang.com' && parsed.searchParams.get('lptag') === COUPANG_PARTNERS_ID
+    return parsed.protocol === 'https:' && parsed.hostname === 'link.coupang.com' && parsed.pathname === COUPANG_SEARCH_GATEWAY && parsed.searchParams.get('lptag') === COUPANG_PARTNERS_ID
   } catch { return false }
 }
 
 /** 쿠팡 상품 주소는 자체 상품번호라 ISBN으로 못 만든다 — ISBN·제목 검색 페이지로 잇는다.
-    파트너스 「간편 링크 만들기」가 검색 주소로 만든 단축 링크가 풀리는 주소와 같은 형식에 추적 ID를 얹는다
-    (2026-12-09 단축 링크의 리다이렉트로 확인한 파라미터). 책마다 단축 링크를 따로 만들지 않아도 된다. */
+    파트너스 검색 경유지(link.coupang.com/re/AFFSRP)에 추적 ID와 검색어를 실어 보낸다. 책마다 단축 링크를 따로 만들지 않아도 된다.
+    쿠팡 검색 주소(www.coupang.com/np/search)에 lptag를 직접 붙이면 경유지를 건너뛰어 쿠팡이 클릭을 기록할 자리가 없다. */
 export function coupangBookLink(record: Pick<BookPurchaseRecord, 'isbn' | 'title' | 'creator'>): AffiliateLink | null {
   // 쿠팡은 ISBN 숫자를 상품 검색어로 못 알아보는 책이 많아 「검색결과가 없습니다」로 끝난다(2026-12-09 확인).
   // 제목으로 찾고, 제목이 없을 때만 ISBN을 쓴다. 저자를 붙이면 후보가 좁아져 책을 놓친다.
   const title = typeof record.title === 'string' ? record.title.trim() : ''
   const query = title || normalizePurchaseIsbn(record.isbn)
   if (!query) return null
-  const url = new URL('https://www.coupang.com/np/search')
-  url.search = new URLSearchParams({
-    q: query, src: '1139000', spec: '10799999', addtag: '200', ctag: query,
-    lptag: COUPANG_PARTNERS_ID, pageType: 'SEARCH', pageValue: query,
-  }).toString()
+  const url = new URL(COUPANG_SEARCH_GATEWAY, 'https://link.coupang.com')
+  url.search = new URLSearchParams({ lptag: COUPANG_PARTNERS_ID, pageKey: query }).toString()
   return { platform: 'coupang', url: url.href, linkKind: 'search' }
 }
 
