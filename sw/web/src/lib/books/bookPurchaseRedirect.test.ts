@@ -79,15 +79,14 @@ test('coupang link is a search URL carrying the Partners tracking id', () => {
   const searched = coupangBookLink({ title: '기억 & 기록', creator: '작가 이름' })!
   assert.equal(withIsbn.linkKind, 'search')
   const url = new URL(withIsbn.url)
-  assert.equal(url.hostname, 'www.coupang.com')
-  assert.equal(url.pathname, '/np/search')
+  assert.equal(url.hostname, 'link.coupang.com')
+  assert.equal(url.pathname, '/re/AFFSRP')
   // 쿠팡은 ISBN 숫자를 못 알아보는 책이 있어 제목으로 찾는다. 저자는 붙이지 않는다.
-  assert.equal(url.searchParams.get('q'), '클린 코드')
+  assert.equal(url.searchParams.get('pageKey'), '클린 코드')
   assert.equal(url.searchParams.get('lptag'), 'AF1873107')
-  assert.equal(url.searchParams.get('pageValue'), '클린 코드')
-  assert.equal(new URL(searched.url).searchParams.get('q'), '기억 & 기록')
+  assert.equal(new URL(searched.url).searchParams.get('pageKey'), '기억 & 기록')
   assert.equal(new URL(searched.url).searchParams.get('lptag'), 'AF1873107')
-  assert.equal(new URL(coupangBookLink({ isbn: '9788966260959' })!.url).searchParams.get('q'), '9788966260959')
+  assert.equal(new URL(coupangBookLink({ isbn: '9788966260959' })!.url).searchParams.get('pageKey'), '9788966260959')
   assert.equal(coupangBookLink({}), null)
 })
 
@@ -111,9 +110,9 @@ test('coupang redirect reaches the Partners search page', () => {
   const withIsbn = { ...record, editionId: 2, isbn: '9791158881931', title: 'HHhH' }
   const target = resolveCoupangPurchaseRedirect(id, 2, withIsbn)!
   const url = new URL(target)
-  assert.equal(url.hostname, 'www.coupang.com')
-  assert.equal(url.pathname, '/np/search')
-  assert.equal(url.searchParams.get('q'), 'HHhH')
+  assert.equal(url.hostname, 'link.coupang.com')
+  assert.equal(url.pathname, '/re/AFFSRP')
+  assert.equal(url.searchParams.get('pageKey'), 'HHhH')
   assert.equal(url.searchParams.get('lptag'), 'AF1873107')
   assert.equal(resolveCoupangPurchaseRedirect(id, undefined, { ...record, contentId: 'other' }), null)
   assert.equal(resolveCoupangPurchaseRedirect(id, undefined, record), `/content/${id}?category=book`)
@@ -220,9 +219,9 @@ test('GET seller=coupang resolves to the Partners search page', async () => {
   const response = await f.read('?seller=coupang')
   assert.equal(response.status, 307)
   const location = new URL(response.headers.get('location')!, 'http://localhost')
-  assert.equal(location.hostname, 'www.coupang.com')
-  assert.equal(location.pathname, '/np/search')
-  assert.equal(location.searchParams.get('q'), '클린 코드')
+  assert.equal(location.hostname, 'link.coupang.com')
+  assert.equal(location.pathname, '/re/AFFSRP')
+  assert.equal(location.searchParams.get('pageKey'), '클린 코드')
   assert.equal(location.searchParams.get('lptag'), 'AF1873107')
   f.rows.figure_book_editions = { id: 2, content_id: 'other-content', locale: 'ko', isbn: '9791158881931' }
   assert.equal((await f.read('?editionId=2&seller=coupang')).status, 400)
