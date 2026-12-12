@@ -4,7 +4,6 @@ import { Bookmark, ThumbsUp, Trash2 } from "lucide-react";
 import DropdownMenu, { DropdownMenuItem } from "@/components/ui/DropdownMenu";
 import { removeContent } from "@/actions/contents/removeContent";
 
-import { EditionToggle } from "../slots";
 import type { ContentCardProps } from "../types";
 import type { ContentCardState } from "../useContentCardState";
 import { useTranslations } from "next-intl";
@@ -34,10 +33,6 @@ export default function CardHeader({ props, state }: CardHeaderProps) {
     setInternalUserContentId,
     setIsRecommendModalOpen,
     setIsTypeInfoOpen,
-    showEditionToggle,
-    editions,
-    activeEdition,
-    setActiveEdition,
     setShowAddConfirm,
   } = state;
 
@@ -110,12 +105,7 @@ export default function CardHeader({ props, state }: CardHeaderProps) {
         <ContentIcon size={13} className="text-accent/80" strokeWidth={1.8} />
       </button>
 
-      {/* 중: 에디션 토글 */}
-      <div className="flex-1 flex justify-center">
-        {showEditionToggle && (
-          <EditionToggle editions={editions!} activeEdition={activeEdition} onToggle={setActiveEdition} />
-        )}
-      </div>
+      <div className="flex-1" />
 
       {/* 우: 액션 버튼 */}
       {actionNode}
