@@ -95,9 +95,12 @@ export function isCoupangPartnersUrl(url: string): boolean {
     쿠팡 검색 주소(www.coupang.com/np/search)에 lptag를 직접 붙이면 경유지를 건너뛰어 쿠팡이 클릭을 기록할 자리가 없다. */
 export function coupangBookLink(record: Pick<BookPurchaseRecord, 'isbn' | 'title' | 'creator'>): AffiliateLink | null {
   // 쿠팡은 ISBN 숫자를 상품 검색어로 못 알아보는 책이 많아 「검색결과가 없습니다」로 끝난다(2026-12-09 확인).
-  // 제목으로 찾고, 제목이 없을 때만 ISBN을 쓴다. 저자를 붙이면 후보가 좁아져 책을 놓친다.
+  // 제목과 첫 저자로 찾고, 제목이 없을 때만 ISBN을 쓴다. 제목만 넣으면 「인플루엔서」→독감 키트, 「클린 코드」→곰팡이 제거제처럼
+  // 같은 낱말의 다른 상품이 맨 위에 뜬다. 저자를 붙이면 쿠팡에 있는 책은 맨 위로 온다(2026-12-12 여덟 권 비교).
+  // 저자는 첫 사람만 쓴다 — 공저자를 다 넣으면 후보가 좁아진다. 경유지는 도서 분류 지정값(component)을 버리므로 검색어로만 좁힐 수 있다.
   const title = typeof record.title === 'string' ? record.title.trim() : ''
-  const query = title || normalizePurchaseIsbn(record.isbn)
+  const author = typeof record.creator === 'string' ? record.creator.split(/[,;·/|]| 외 | 등 /)[0].trim() : ''
+  const query = title ? [title, author].filter(Boolean).join(' ') : normalizePurchaseIsbn(record.isbn)
   if (!query) return null
   const url = new URL(COUPANG_SEARCH_GATEWAY, 'https://link.coupang.com')
   url.search = new URLSearchParams({ lptag: COUPANG_PARTNERS_ID, pageKey: query }).toString()

@@ -81,10 +81,12 @@ test('coupang link is a search URL carrying the Partners tracking id', () => {
   const url = new URL(withIsbn.url)
   assert.equal(url.hostname, 'link.coupang.com')
   assert.equal(url.pathname, '/re/AFFSRP')
-  // 쿠팡은 ISBN 숫자를 못 알아보는 책이 있어 제목으로 찾는다. 저자는 붙이지 않는다.
+  // 쿠팡은 ISBN 숫자를 못 알아보는 책이 있어 제목과 첫 저자로 찾는다.
   assert.equal(url.searchParams.get('pageKey'), '클린 코드')
   assert.equal(url.searchParams.get('lptag'), 'AF1873107')
-  assert.equal(new URL(searched.url).searchParams.get('pageKey'), '기억 & 기록')
+  assert.equal(new URL(searched.url).searchParams.get('pageKey'), '기억 & 기록 작가 이름')
+  // 공저자는 첫 사람만 붙인다.
+  assert.equal(new URL(coupangBookLink({ title: '인플루엔서', creator: '조셉 그레니, 케리 패터슨' })!.url).searchParams.get('pageKey'), '인플루엔서 조셉 그레니')
   assert.equal(new URL(searched.url).searchParams.get('lptag'), 'AF1873107')
   assert.equal(new URL(coupangBookLink({ isbn: '9788966260959' })!.url).searchParams.get('pageKey'), '9788966260959')
   assert.equal(coupangBookLink({}), null)
