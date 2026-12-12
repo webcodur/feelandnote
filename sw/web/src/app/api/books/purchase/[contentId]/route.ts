@@ -5,6 +5,7 @@ import { blockedBookEditionReason, excludedBookWorkReason } from '@feelandnote/c
 import { toIsbn13 } from '@feelandnote/content-search/book-isbn'
 import { AFFILIATE_PLATFORMS, toAffiliateLinks, type AffiliateLink } from '@/constants/affiliatePlatforms'
 import { getEnglishBookPurchaseLinks } from '@/lib/books/amazonBookSearch'
+import { findCoupangBookProduct } from '@/lib/books/coupangPartnersApi'
 import {
   BOOK_PURCHASE_REDIRECT_HEADERS, getBookPurchaseFallback, resolveAladinPurchaseRedirect,
   resolveBookPurchaseRedirect, resolveCoupangPurchaseRedirect, resolveKyoboPurchaseRedirect, type BookPurchaseRecord,
@@ -19,6 +20,12 @@ function storedLink(link: AffiliateLink): boolean {
     const url = new URL(link.url)
     return ['https:', 'http:'].includes(url.protocol) && !url.username && !url.password
   } catch { return false }
+}
+
+/** 쿠팡에 그 책의 상품이 있으면 상품 페이지로, 없으면 검색 결과로 보낸다. */
+async function resolveCoupang(contentId: string, editionId: number | undefined, record: StoredPurchase): Promise<string | null> {
+  const search = resolveCoupangPurchaseRedirect(contentId, editionId, record)
+  return search?.startsWith('https://link.coupang.com/') ? await findCoupangBookProduct(record) ?? search : search
 }
 
 function redirect(url: string): Response {
@@ -92,7 +99,7 @@ export async function GET(request: Request, context: { params: Promise<{ content
     const target = rawSeller === 'kyobo'
       ? resolveKyoboPurchaseRedirect(contentId, editionId, record)
       : rawSeller === 'coupang'
-        ? resolveCoupangPurchaseRedirect(contentId, editionId, record)
+        ? await resolveCoupang(contentId, editionId, record)
         : rawSeller === 'aladin'
           ? resolveAladinPurchaseRedirect(contentId, editionId, record)
           : await resolveBookPurchaseRedirect(contentId, editionId, record, () => getYes24PurchaseLink(contentId, 'ko', editionId))
