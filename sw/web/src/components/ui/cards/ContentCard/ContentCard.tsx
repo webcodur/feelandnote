@@ -2,7 +2,7 @@
   통합 콘텐츠 카드
 
   슬롯 레이아웃:
-    헤더 바 - [좌: 카테고리] [중: 에디션 토글] [우: 액션 버튼]
+    헤더 바 - [좌: 카테고리] [우: 액션 버튼]
     포스터 위:
       좌하단 - [인물 구성 숫자 뱃지]
       우하단 - [작품 소개]
@@ -23,7 +23,7 @@ export default function ContentCard(props: ContentCardProps) {
   return <ContentCardDisplayContext.Provider value={{
     contentId: props.contentId, title: state.displayTitle, creator: state.displayCreator,
     thumbnail: state.displayThumbnail,
-    bookLocale: state.contentType === "BOOK" ? state.showEditionToggle ? state.activeEdition : props.bookLocale : undefined,
+    bookLocale: state.contentType === "BOOK" ? state.hasEditionData ? state.activeEdition : props.bookLocale : undefined,
     available: !state.editionUnavailable,
   }}>
     {state.isReviewMode

@@ -88,7 +88,7 @@ export default function CardModals({ props, state }: CardModalsProps) {
         contentId={contentId || ""}
         contentTitle={displayTitle || title}
         contentType={contentType}
-        bookLocale={state.showEditionToggle ? state.activeEdition : props.bookLocale}
+        bookLocale={state.hasEditionData ? state.activeEdition : props.bookLocale}
         fallbackDescription={fallbackDescription ?? null}
       />}
       {internalSaved && internalUserContentId && (

@@ -24,7 +24,7 @@ export default function StackedReviewLayout({ props, state }: { props: ContentCa
   const isActiveContent = useCallback((id: string) => id === props.contentId, [props.contentId]);
   const introduction = useContentBrief(contentIds, 0, props.contentId ?? null, isActiveContent,
     !!props.contentId && !state.editionUnavailable, undefined, false,
-    state.showEditionToggle ? state.activeEdition : props.bookLocale);
+    state.hasEditionData ? state.activeEdition : props.bookLocale);
   const { text: introText, sourceUrl: introSource } = resolveContentIntroduction(introduction.brief);
   return <>
     <article data-home-review-card className={"flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-line bg-bg-card " + (props.className ?? "")}>

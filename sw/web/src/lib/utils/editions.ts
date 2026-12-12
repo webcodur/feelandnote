@@ -7,7 +7,7 @@ export interface BookEditions {
 
 /**
  * 비-BOOK 타입 콘텐츠의 title/creator를 locale에 맞게 반환한다.
- * BOOK은 에디션 토글이 처리하므로 원본 그대로 반환.
+ * BOOK은 작품 카드가 판을 고르므로 원본 그대로 반환.
  */
 export function getLocalizedContent(
   content: {

@@ -129,42 +129,39 @@ export function useContentCardState(props: ContentCardProps) {
   const effectiveCelebCount = celebCount ?? fetched.celebCount;
   const effectiveUserCount = userCount ?? fetched.userCount ?? 0;
 
-  // 에디션 토글 (BOOK 전용 — 내부 자동 계산). 토글은 헤더 바에 살므로 헤더를 숨긴 카드는 영문 표지를 조회하지 않는다
+  // 판본 (BOOK 전용 — 내부 자동 계산). 카드는 요청 locale의 판만 보여 주므로 영문 표지는 영문판을 그릴 때만 조회한다
+  const activeEdition: Locale = props.bookLocale ?? (locale === "en" ? "en" : "ko");
   const resolvedThumbnailEn = useEditionThumbnail(
-    effectsEnabled && showHeader ? contentId : undefined,
+    effectsEnabled && activeEdition === "en" ? contentId : undefined,
     contentType,
     thumbnailEn,
   );
   const editions = contentType === "BOOK"
     ? getBookEditions({ type: "BOOK", title_ko: titleKo, title_en: titleEn, creator, creator_en: creatorEn, thumbnail_url: thumbnail, thumbnail_en: resolvedThumbnailEn, has_en_edition: hasEnEdition })
     : undefined;
-  const showEditionToggle = !!editions && (!!editions.ko || !!editions.en || !!editions.confirmedNoEn);
-  const requestedEdition: Locale = props.bookLocale ?? (locale === "en" ? "en" : "ko");
-  const [activeEdition, setActiveEdition] = useState<Locale>(requestedEdition);
-  useEffect(() => { setActiveEdition(requestedEdition); }, [requestedEdition]);
+  const hasEditionData = !!editions && (!!editions.ko || !!editions.en || !!editions.confirmedNoEn);
 
-  // 배지는 요청 locale의 제목에 대한 판정이다. 카드 안에서 반대 판으로 넘기면 붙이지 않는다.
-  const displayTitleBadge = activeEdition === requestedEdition ? getBookTitleBadge(contentType, titleBadge) : null;
+  const displayTitleBadge = getBookTitleBadge(contentType, titleBadge);
 
-  const displayTitle = showEditionToggle && editions![activeEdition]
+  const displayTitle = hasEditionData && editions![activeEdition]
     ? editions![activeEdition]!.title
     : title;
-  const displayCreator = showEditionToggle && editions![activeEdition]
+  const displayCreator = hasEditionData && editions![activeEdition]
     ? editions![activeEdition]!.creator ?? creator
     : creator;
-  const displayThumbnail = showEditionToggle && editions![activeEdition]
+  const displayThumbnail = hasEditionData && editions![activeEdition]
     ? editions![activeEdition]!.thumbnail ?? null
     : thumbnail;
 
-  // 에디션 토글 시 리뷰(설명)도 전환
-  const displayReview = showEditionToggle && activeEdition === "en" && reviewEn
+  // 영문판을 그릴 때는 리뷰(설명)도 영문으로
+  const displayReview = hasEditionData && activeEdition === "en" && reviewEn
     ? reviewEn
     : review;
 
   // 선택한 에디션이 존재하지 않을 때
-  const editionUnavailable = showEditionToggle && !editions![activeEdition];
+  const editionUnavailable = hasEditionData && !editions![activeEdition];
   // 에디션은 있지만 표지가 없을 때
-  const editionNoCover = showEditionToggle && !!editions![activeEdition] && !editions![activeEdition]!.thumbnail;
+  const editionNoCover = hasEditionData && !!editions![activeEdition] && !editions![activeEdition]!.thumbnail;
 
   // 썸네일 변경 시 에러 상태 초기화
   useEffect(() => {
@@ -197,7 +194,7 @@ export function useContentCardState(props: ContentCardProps) {
   const detailUrl = contentId
     ? `/content/${contentId}?category=${getCategoryByDbType(contentType)?.id || "book"}`
     : href;
-  const selectedBookLocale = contentType === "BOOK" ? (showEditionToggle ? activeEdition : props.bookLocale) : undefined;
+  const selectedBookLocale = contentType === "BOOK" ? (hasEditionData ? activeEdition : props.bookLocale) : undefined;
   const contentDetailUrl = withContentBookLanguage(detailUrl, selectedBookLocale);
   const cardHref = withContentBookLanguage(href, selectedBookLocale);
 
@@ -275,9 +272,8 @@ export function useContentCardState(props: ContentCardProps) {
     effectiveCelebCount,
     effectiveUserCount,
     editions,
-    showEditionToggle,
+    hasEditionData,
     activeEdition,
-    setActiveEdition,
     displayTitle,
     displayTitleBadge,
     displayCreator,

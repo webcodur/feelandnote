@@ -4,9 +4,7 @@
   - SelectOverlay: 선택 모드 오버레이
   - StatsBadge: 인원 구성 뱃지
   - RatingBadge: 별점 뱃지
-  - EditionToggle: BOOK 에디션 전환 (국문/영문)
 */
-export { EditionToggle } from "./EditionToggle";
 
 import { Check, Crown, User } from "lucide-react";
 import { useTranslations } from "next-intl";

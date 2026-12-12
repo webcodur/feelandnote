@@ -36,6 +36,7 @@ export default function ClassicsGrid({ contents }: { contents: LibraryContent[] 
           creatorEn={content.creator_en}
           thumbnailEn={content.thumbnail_en}
           hasEnEdition={content.has_en_edition}
+          showHeader={false}
           fallbackDescription={locale === "en" ? (content.review_en || content.review || null) : (content.review || content.review_en || null)}
           posterFooterNode={
             <ContentPurchaseAction

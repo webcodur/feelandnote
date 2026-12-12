@@ -42,7 +42,7 @@ function CoverCard({
   const yearBadge = item.year != null ? <CornerBadge>{item.year}</CornerBadge> : undefined;
 
   // 아직 우리에게 없는 작품 — 상세로 이을 곳이 없어 누르지 못한다.
-  // 공통 카드와 같은 헤더·포스터 비율·푸터로 그려 줄이 어긋나지 않게 하고, "없음" 표기는 포스터 안에만 둔다.
+  // 공통 카드와 같은 포스터 비율·푸터로 그려 줄이 어긋나지 않게 하고, "없음" 표기는 포스터 안에만 둔다.
   if (!item.contentId) {
     const ContentIcon = isVideo ? Film : BookOpen;
     return (
@@ -50,13 +50,6 @@ function CoverCard({
         aria-disabled="true"
         className="relative flex flex-col overflow-hidden rounded-xl border border-white/[0.06] bg-bg-card"
       >
-        <div className="flex items-center justify-between border-b border-white/[0.04] bg-bg-main px-1.5 py-1">
-          <div className="flex h-6 w-6 items-center justify-center">
-            <ContentIcon size={13} className="text-accent/80" strokeWidth={1.8} />
-          </div>
-          <div className="flex-1" />
-          <div className="h-6 w-6" />
-        </div>
         <div className="relative aspect-[2/3] w-full overflow-hidden bg-bg-secondary">
           <ContentCover alt={item.rawTitle} ContentIcon={ContentIcon} label={notRegisteredLabel} />
           {yearBadge && <div className="absolute right-1.5 top-1.5 z-10">{yearBadge}</div>}
@@ -78,7 +71,7 @@ function CoverCard({
     );
   }
 
-  // 등록 작품은 공통 카드로 그린다 — 판 전환·감상 인원·구매 액션을 함께 받는다.
+  // 등록 작품은 공통 카드로 그린다 — 감상 인원·구매 액션을 함께 받는다. 둘러보는 목록이라 머리줄(분류·담기 메뉴)은 뺀다.
   return (
     <ContentCard
       contentId={item.contentId}
@@ -94,6 +87,7 @@ function CoverCard({
       thumbnailEn={item.thumbnailEn}
       hasEnEdition={item.hasEnEdition}
       overlayTopRight={yearBadge}
+      showHeader={false}
       posterFooterNode={purchaseNode}
     />
   );

@@ -68,7 +68,7 @@ export interface ContentCardProps {
   // 하단 정보
   showInfo?: boolean;
   showGradient?: boolean;
-  /** false면 상단 크롬 바(카테고리·에디션 토글·액션)를 숨긴다. 기본 true. */
+  /** false면 상단 크롬 바(카테고리·액션)를 숨긴다. 기본 true. */
   showHeader?: boolean;
   /** false면 좌하단 인원 구성 뱃지를 숨기고 자동 조회도 하지 않는다. 기본 true. */
   showStats?: boolean;
@@ -104,7 +104,7 @@ export interface ContentCardProps {
   /** 내부 모달 z-index (게임 전체화면 등 상위 모달 위에 표시할 때) */
   modalZIndex?: number;
 
-  /** BOOK i18n 필드 — BOOK 타입이면 내부에서 에디션 토글을 자동 생성 */
+  /** BOOK i18n 필드 — BOOK 타입이면 보는 언어에 맞는 판의 제목·저자·표지를 고른다 */
   titleKo?: string | null;
   titleEn?: string | null;
   creatorEn?: string | null;
