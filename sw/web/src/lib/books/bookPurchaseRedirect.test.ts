@@ -253,3 +253,17 @@ test('GET uses exact stored edition filters, returns non-indexable no-store 307,
   f.rows.figure_book_editions = { id: 2, content_id: 'other-content', locale: 'ko' }
   assert.equal((await f.read('?editionId=2')).status, 400)
 })
+
+test('coupang product pick accepts only a single copy of the same book', async () => {
+  const { pickCoupangBookProduct } = await import('./coupangPartnersApi')
+  const link = (id: number) => `https://link.coupang.com/re/AFFSDP?lptag=AF1873107&pageKey=${id}`
+  const book = { productName: '인플루엔서 : 조용하게 세상을 움직이는 사람들 김영사', categoryName: '도서/음반', productUrl: link(1) }
+  // 쿠팡에 없는 책을 찾으면 무관한 추천 상품이 온다.
+  assert.equal(pickCoupangBookProduct([{ productName: 'VERVEO 고밀도 쾌적도 호텔 베개', categoryName: '가구/홈인테리어', productUrl: link(2) }], '언리즈너블'), null)
+  assert.equal(pickCoupangBookProduct([{ productName: '인플루엔서 방한모자', categoryName: '패션잡화', productUrl: link(3) }, book], '인플루엔서'), link(1))
+  assert.equal(pickCoupangBookProduct([{ productName: '[전2권] 시추에이티드 + 그릿 세트', categoryName: '도서/음반', productUrl: link(4) },
+    { productName: '그릿 GRIT', categoryName: '도서/음반', productUrl: link(5) }], '그릿'), link(5))
+  assert.equal(pickCoupangBookProduct([{ ...book, productUrl: 'https://evil.example/a' }], '인플루엔서'), null)
+  assert.equal(pickCoupangBookProduct([{ productName: '총균쇠 김영사', categoryName: '도서/음반', productUrl: link(6) }], '총, 균, 쇠'), link(6))
+  assert.equal(pickCoupangBookProduct([book], ''), null)
+})
