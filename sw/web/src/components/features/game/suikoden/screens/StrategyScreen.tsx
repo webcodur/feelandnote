@@ -40,7 +40,7 @@ export default function StrategyScreen({ game, setGame, onMenu }: StrategyScreen
   const wide = useWide()
   // 싸움이 끝나 이 화면으로 돌아오면(전투 화면과 갈아 끼워져 새로 선다) 방금 싸운 땅을 비춘다. 아니면 도읍
   const [home] = useState<TerritoryId | null>(() => lastBattleSite(game) ?? player?.capital ?? null)
-  // 넓은 화면은 그 땅의 판을 곁에 펼쳐 둔다. 휴대폰은 판이 지도 아래 절반을 덮고 달 넘기기 단추까지 가리므로 눌러야 연다
+  // 넓은 화면은 그 땅의 판을 곁에 펼쳐 둔다. 휴대폰은 판이 지도 아래 절반을 덮고 달 넘기기 버튼까지 가리므로 눌러야 연다
   const [selected, setSelected] = useState<TerritoryId | null>(wide ? home : null)
   const [focus, setFocus] = useState<TerritoryId | null>(home)
   const [sortie, setSortie] = useState<{ target: TerritoryId; from: TerritoryId | null } | null>(null)
@@ -188,7 +188,7 @@ export default function StrategyScreen({ game, setGame, onMenu }: StrategyScreen
         )}
 
         {/* 왼쪽 아래 — 결산 */}
-        {/* 휴대폰은 아래 서랍·달 넘기기 단추와 겹치지 않게 지도 위쪽에 띄운다(넓은 화면은 왼쪽 아래) */}
+        {/* 휴대폰은 아래 서랍·달 넘기기 버튼과 겹치지 않게 지도 위쪽에 띄운다(넓은 화면은 왼쪽 아래) */}
         {showReport && (
           <div className="absolute inset-x-2 top-2 z-10 max-h-[36dvh] overflow-y-auto md:bottom-24 md:left-3 md:right-auto md:top-auto md:max-h-none md:overflow-visible">
             <TurnReportCard game={game} onClose={() => setReportTurn(null)} />

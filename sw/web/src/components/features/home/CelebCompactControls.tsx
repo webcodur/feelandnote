@@ -25,10 +25,10 @@ interface Props {
   onInteraction?: () => void;
   /** 결과 수 문구 — 주면 조작 아래 한 줄에 검색 급증 안내와 나란히 선다 */
   resultLabel?: string;
-  /** 카드 사진 보기 방식 — 주면 조작 줄에 아바타·대표사진 전환 단추를 단다 */
+  /** 카드 사진 보기 방식 — 주면 조작 줄에 아바타·대표사진 전환 버튼을 단다 */
   cardImage?: CelebCardImage;
   onCardImageChange?: (mode: CelebCardImage) => void;
-  /** 지구본 보기 — 주면 조작 줄에 목록 ↔ 지구본 전환 단추를 단다 */
+  /** 지구본 보기 — 주면 조작 줄에 목록 ↔ 지구본 전환 버튼을 단다 */
   globeView?: boolean;
   onGlobeViewChange?: (on: boolean) => void;
 }
@@ -74,10 +74,10 @@ export default function CelebCompactControls({ filters, onInteraction, resultLab
           className={`${controlClass} ${filters.contentPresence === "all" ? "" : EXPLORE_CONTROL_CHANGED_CLASS}`}>
           <PenLine size={15} className="hidden shrink-0 sm:block" aria-hidden />
           <span className="min-w-0 truncate leading-5">{t(`compactFilters.reviews.${filters.contentPresence}`)}</span>
-          {/* ▾ — 누르면 고르는 창이 열리는 선택 단추임을 알린다 */}
+          {/* ▾ — 누르면 고르는 창이 열리는 선택 버튼임을 알린다 */}
           <ChevronDown size={14} className="shrink-0 text-text-tertiary" aria-hidden />
         </button>
-        {/* 정렬 — 기본값이 아니면 오른쪽에 되돌리기(X) 칸이 붙는다. 두 칸이 한 단추처럼 보이게 테두리를 바깥 틀이 쥔다 */}
+        {/* 정렬 — 기본값이 아니면 오른쪽에 되돌리기(X) 칸이 붙는다. 두 칸이 한 버튼처럼 보이게 테두리를 바깥 틀이 쥔다 */}
         <div className={`flex min-h-11 min-w-0 items-stretch rounded-control border bg-bg-card text-sm font-medium ${filters.sortBy === DEFAULT_EXPLORE_SORT ? "border-line text-text-primary hover:border-line-strong" : "border-accent/45 text-accent hover:border-accent/70"}`}>
           <button type="button" disabled={filters.isLoading} onClick={() => setOpen("sort")}
             aria-label={`${t("filterSort")}: ${t(`sort.${filters.sortBy}`)}`} aria-haspopup="dialog"

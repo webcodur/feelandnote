@@ -47,7 +47,7 @@ export const AFFILIATE_PLATFORMS = {
 } as const
 
 /**
- * 책 상품 목록이 기준으로 삼는 서점 — 한국어는 YES24(쿠팡은 같은 판본에 붙는 보조 단추), 영어는 아마존.
+ * 책 상품 목록이 기준으로 삼는 서점 — 한국어는 YES24(쿠팡은 같은 판본에 붙는 보조 버튼), 영어는 아마존.
  * 영어는 제휴 상품 주소가 없으면 아마존 검색으로 잇는다(`lib/books/amazonBookSearch.ts`).
  */
 export type BookStorePlatform = 'yes24' | 'amazon'
@@ -63,7 +63,7 @@ const BOOK_PURCHASE_LINK_STYLE = [
   'hover:border-purchase-ink/75 hover:shadow-[0_3px_14px] hover:shadow-[color:color-mix(in_srgb,var(--purchase-color)_24%,transparent)] active:brightness-95',
 ].join(' ')
 
-// 테두리는 즉각 반응하고, 이름만 짧게 확대한다. 작은 서가 단추는 확대 폭을 줄인다.
+// 테두리는 즉각 반응하고, 이름만 짧게 확대한다. 작은 서가 버튼은 확대 폭을 줄인다.
 export const BOOK_PURCHASE_LABEL_STYLE = [
   'inline-flex origin-center items-center justify-center transition-transform duration-150 ease-out',
   'motion-safe:group-hover/purchase:scale-[var(--purchase-label-scale,1.07)] motion-safe:group-focus-visible/purchase:scale-[var(--purchase-label-scale,1.07)] group-active/purchase:scale-100',
@@ -88,7 +88,7 @@ export const BOOK_PURCHASE_OPENER_STYLE = [
 const BOOK_PURCHASE_BUTTON_FALLBACK =
   'border-border bg-bg-secondary text-text-primary hover:border-accent hover:bg-accent/10 hover:text-accent focus-visible:ring-accent'
 
-/** 서점 단추의 고정 색 — 마커·구매 창·직결 단추가 모두 이 한 곳의 색을 쓴다 */
+/** 서점 버튼의 고정 색 — 마커·구매 창·직결 버튼이 모두 이 한 곳의 색을 쓴다 */
 export function purchaseButtonStyle(platform: AffiliatePlatformKey): string {
   const styles: Partial<Record<AffiliatePlatformKey, string>> = BOOK_PURCHASE_BUTTON_STYLES
   return styles[platform] ?? BOOK_PURCHASE_BUTTON_FALLBACK

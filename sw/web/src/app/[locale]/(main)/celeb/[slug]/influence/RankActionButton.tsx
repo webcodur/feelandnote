@@ -1,5 +1,5 @@
 /* ─────────────────────────────────────────────
- * [celeb 상세] influence — 순위 숫자 단추 (순위 상세 모달 진입점)
+ * [celeb 상세] influence — 순위 숫자 버튼 (순위 상세 모달 진입점)
  * - 목차 위치: influence(분석 구획, i18n 키 profilePage.influence)
  * - 데이터: label·ariaLabel·disabled·onClick props만 받음
  * - 함께 보기: RankingSection.tsx, LeadersSection.tsx
@@ -14,7 +14,7 @@ interface RankActionButtonProps {
   onClick: () => void;
 }
 
-/* ── 1. 순위 숫자 단추 ── */
+/* ── 1. 순위 숫자 버튼 ── */
 
 export default function RankActionButton({
   label,

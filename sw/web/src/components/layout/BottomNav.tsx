@@ -3,7 +3,7 @@
   기능: 휴대폰·태블릿 하단 네비게이션 바
   책임: 옆 레일이 서기 전까지 주요 페이지 탐색 UI를 제공하고, 마지막 칸을 음악 재생기에 내준다.
         보이기·숨기기는 CSS가 해서 서버 HTML에 처음부터 들어간다.
-        음악 재생기·인물 목차 띠가 들어오는 포털 자리는 좁은 화면에서만 내건다 —
+        음악 재생기·인물 목차 바가 들어오는 포털 자리는 좁은 화면에서만 내건다 —
         PC에서 숨은 탭에 자리를 걸어 두면 재생기가 그 안으로 들어가 사라진다.
 */ // ------------------------------
 
@@ -84,7 +84,7 @@ export default function BottomNav({ navigationHref }: { navigationHref?: string 
             onNavigate={() => navigateToTop(item.href)}
           />
         ))}
-        {/* 마지막 칸은 음악 재생기가 여는 단추로 채운다 */}
+        {/* 마지막 칸은 음악 재생기가 여는 버튼으로 채운다 */}
         <div ref={isNarrow ? setMusicNavTabSlot : undefined} className="flex h-16 flex-1" />
       </nav>
     </div>

@@ -1,12 +1,12 @@
 'use client'
 
 /*
-  음악 재생기. 여는 단추·창·오디오를 한 벌만 두고, 단추와 창은 화면 형편에 맞는 자리로 옮겨 세운다(musicPlayerSlots).
-  - 휴대폰: 하단 내비 마지막 칸이 여는 단추다. 창은 딤을 깔고 화면 가운데 모달로 뜬다.
-  - PC: 오른쪽 아래 떠 있는 단추다. 창은 그 위로 올라온다.
-  - 게임 전체 화면: 내비가 가려지므로 휴대폰도 떠 있는 단추로 돌아가고, 게임 층 위에 선다.
+  음악 재생기. 여는 버튼·창·오디오를 한 벌만 두고, 버튼과 창은 화면 형편에 맞는 자리로 옮겨 세운다(musicPlayerSlots).
+  - 휴대폰: 하단 내비 마지막 칸이 여는 버튼이다. 창은 딤을 깔고 화면 가운데 모달로 뜬다.
+  - PC: 오른쪽 아래 떠 있는 버튼이다. 창은 그 위로 올라온다.
+  - 게임 전체 화면: 내비가 가려지므로 휴대폰도 떠 있는 버튼으로 돌아가고, 게임 층 위에 선다.
   창 윗부분과 목록 행은 높이를 고정해 재생 상태가 바뀌어도 움직이지 않고, 높이가 바뀌는 목록 칸만 AnimatedHeight로 감싼다.
-  테마곡이 있는 화면에 들어오면 여는 단추가 퍼지며 알린다. 재생 중인 곡이 새 화면의 곡과 다르면 모달로
+  테마곡이 있는 화면에 들어오면 여는 버튼이 퍼지며 알린다. 재생 중인 곡이 새 화면의 곡과 다르면 모달로
   바꿀지 묻는다 — 허용하면 그 화면의 곡으로 넘기고, 금지하면 듣던 곡을 유지한다. 게임 음악이 켜질 때도
   듣던 곡과 겹치지 않게 게임 쪽을 멈춰 두고 같은 모달로 묻는다. 같은 대상을 한 번 금지하면 다시 묻지 않는다.
   목록은 전체·세력도감·신화·게임·감상목록이고 목록마다 색이 다르다. 곡이 끝나면 곡을 고른 목록에서 다음 곡으로 넘어간다.
@@ -70,7 +70,7 @@ const MODE_TONE: Record<MusicMode, ModeTone> = {
 
 // 아이콘 크기는 세 단계만 쓴다. 선 굵기는 크기와 무관하게 같은 픽셀로 그려 작은 아이콘만 가늘어 보이지 않게 한다.
 // 속이 찬 도형(정지)은 같은 크기에서도 커 보이므로 나란히 놓인 선 아이콘보다 한 단계 작게 쓴다.
-// 하단 내비에 선 여는 단추만은 옆 아이콘(20px, 기본 선 굵기)에 맞춘다.
+// 하단 내비에 선 여는 버튼만은 옆 아이콘(20px, 기본 선 굵기)에 맞춘다.
 const ICON = { sm: 14, md: 18, lg: 22 } as const
 const ICON_PROPS = { strokeWidth: 1.75, absoluteStrokeWidth: true, 'aria-hidden': true } as const
 const NEIGHBOR_ICON_SIZE = 20
@@ -89,13 +89,13 @@ const PANEL_LAYOUT: Record<Placement, { className: string; offsetY: number; zInd
     offsetY: 12,
     zIndex: 2,
   },
-  // PC 오른쪽 아래 단추 위로 올라온다
+  // PC 오른쪽 아래 버튼 위로 올라온다
   corner: {
     className: 'fixed bottom-24 end-4 w-[22.5rem] origin-bottom-right',
     offsetY: 12,
     zIndex: Z_INDEX.floatingPlayer,
   },
-  // 게임 전체 화면 위: 휴대폰은 화면 가운데, PC는 오른쪽 아래 단추 위
+  // 게임 전체 화면 위: 휴대폰은 화면 가운데, PC는 오른쪽 아래 버튼 위
   floating: {
     className:
       'fixed left-1/2 top-1/2 w-[min(92vw,22.5rem)] origin-center -translate-x-1/2 -translate-y-1/2 md:bottom-20 md:end-4 md:left-auto md:top-auto md:origin-bottom-right md:translate-x-0 md:translate-y-0',
@@ -248,7 +248,7 @@ export default function FloatingMusicPlayer() {
   const modeTriggerRef = useRef<HTMLButtonElement | null>(null)
   const modeMenuRef = useRef<HTMLDivElement | null>(null)
 
-  // 게임 전체 화면이 내비를 덮으면 휴대폰은 헤더 칸으로 PC는 게임 위 떠 있는 단추로, 하단 내비가 서 있으면 그 칸으로, 아니면 PC 오른쪽 아래로 간다.
+  // 게임 전체 화면이 내비를 덮으면 휴대폰은 헤더 칸으로 PC는 게임 위 떠 있는 버튼으로, 하단 내비가 서 있으면 그 칸으로, 아니면 PC 오른쪽 아래로 간다.
   const placement: Placement = gameLayer ? (navTabSlot && gameTabSlot ? 'gameNav' : 'floating') : navTabSlot ? 'nav' : 'corner'
   const layout = PANEL_LAYOUT[placement]
   const panelOffsetY = layout.offsetY
@@ -408,7 +408,7 @@ export default function FloatingMusicPlayer() {
         closePanel()
         return
       }
-      // 창 안이라도 목록 메뉴 바깥을 누르면 메뉴만 닫는다. 목록 단추는 자기 클릭으로 여닫는다.
+      // 창 안이라도 목록 메뉴 바깥을 누르면 메뉴만 닫는다. 목록 버튼은 자기 클릭으로 여닫는다.
       if (isModeMenuOpen && !modeMenuRef.current?.contains(target) && !modeTriggerRef.current?.contains(target)) {
         setIsModeMenuOpen(false)
       }
@@ -464,7 +464,7 @@ export default function FloatingMusicPlayer() {
     }
   }
 
-  // 테마곡이 있는 화면에 들어온 순간 한 번만 여는 단추가 퍼지며 알린다.
+  // 테마곡이 있는 화면에 들어온 순간 한 번만 여는 버튼이 퍼지며 알린다.
   useEffect(() => {
     const previousKey = previousContextKeyRef.current
     previousContextKeyRef.current = contextKey
@@ -641,7 +641,7 @@ export default function FloatingMusicPlayer() {
   const safeDuration = Number.isFinite(currentPlayerDuration) && currentPlayerDuration > 0 ? currentPlayerDuration : 0
   const safeTime = Math.max(0, Math.min(currentPlayerTime, safeDuration))
 
-  // 목록 단추 바로 아래 한 층 위로 뜬다. 목록 칸을 갈아 끼우지 않아 열고 닫을 때 창 크기가 그대로다.
+  // 목록 버튼 바로 아래 한 층 위로 뜬다. 목록 칸을 갈아 끼우지 않아 열고 닫을 때 창 크기가 그대로다.
   const modeMenu = (
     <div
       ref={modeMenuRef}
@@ -786,7 +786,7 @@ export default function FloatingMusicPlayer() {
         style={{ zIndex: layout.zIndex, maxHeight: MODAL_MAX_HEIGHT,
           '--music-list-max-height': `calc(${MODAL_MAX_HEIGHT} - 14rem)` } as CSSProperties}
       >
-        {/* 곡 정보(제목·상태) / 진행 막대(시간 양끝) / 조작 단추의 세 줄. 줄마다 높이를 고정해 상태가 바뀌어도 목록이 밀리지 않는다 */}
+        {/* 곡 정보(제목·상태) / 진행 막대(시간 양끝) / 조작 버튼의 세 줄. 줄마다 높이를 고정해 상태가 바뀌어도 목록이 밀리지 않는다 */}
         <div className={cn(
           'relative rounded-t-[21px] px-4 pb-2 pt-3.5',
           placement === 'corner'
@@ -1021,7 +1021,7 @@ export default function FloatingMusicPlayer() {
   )
 }
 
-// 여는 단추. 하단 내비에서는 옆 탭 모양을 따르고, PC와 게임 위에서는 떠 있는 원이다.
+// 여는 버튼. 하단 내비에서는 옆 탭 모양을 따르고, PC와 게임 위에서는 떠 있는 원이다.
 function MusicOpener({
   placement,
   label,
@@ -1057,7 +1057,7 @@ function MusicOpener({
     'aria-expanded': isOpen,
     'aria-haspopup': 'dialog' as const,
   }
-  // 모바일 내비는 재생 중 막대를 보여주고, 떠 있는 단추는 하프와 바깥 맥동으로 재생 상태를 드러낸다.
+  // 모바일 내비는 재생 중 막대를 보여주고, 떠 있는 버튼은 하프와 바깥 맥동으로 재생 상태를 드러낸다.
   const glyph = (size: number, iconProps?: typeof ICON_PROPS) =>
     isPlaying
       ? <EqBars playing className="h-4 w-4" />
@@ -1081,7 +1081,7 @@ function MusicOpener({
     )
   }
 
-  // 게임 헤더 칸 — 헤더 흐름에 서는 작은 원. 뜨는 단추가 아니라 게임 틀 안에 들어간다
+  // 게임 헤더 칸 — 헤더 흐름에 서는 작은 원. 뜨는 버튼이 아니라 게임 틀 안에 들어간다
   if (placement === 'gameNav') {
     return (
       <button

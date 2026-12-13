@@ -216,7 +216,7 @@ export default function BattleScreen({ game, setGame }: BattleScreenProps) {
       </div>
 
       {/* 윗줄 */}
-      {/* 넓은 화면: 사기 · 땅과 합 · 사기 · 단추가 한 줄. 휴대폰: 첫 줄에 두 사기 막대를 반씩, 둘째 줄에 땅과 합(왼쪽)·단추(오른쪽) */}
+      {/* 넓은 화면: 사기 · 땅과 합 · 사기 · 버튼이 한 줄. 휴대폰: 첫 줄에 두 사기 막대를 반씩, 둘째 줄에 땅과 합(왼쪽)·버튼(오른쪽) */}
       <header className="relative z-10 flex flex-wrap items-center gap-x-3 gap-y-2 border-b px-3 py-2 sm:px-4" style={{ borderColor: INK.line, background: 'rgba(8,8,10,0.85)' }}>
         <MoraleBar label={sideLabel(leftSide)} value={b.morale[leftSide]} color={leftSide === playerSide ? INK.jade : INK.gold} />
         <div className="text-center max-sm:order-1 max-sm:flex max-sm:min-w-0 max-sm:flex-1 max-sm:basis-0 max-sm:items-baseline max-sm:gap-2 max-sm:text-left">
@@ -308,7 +308,7 @@ export default function BattleScreen({ game, setGame }: BattleScreenProps) {
             <GameButton variant="danger" size="lg" onClick={begin}><Swords size={16} />{T.battle.begin}</GameButton>
           </div>
         ) : myTurn && actor && actions ? (
-          // 휴대폰: 윗줄에 누구 차례인지와 기술 설명, 아랫줄에 명령 단추를 한 폭으로 나눠 세운다
+          // 휴대폰: 윗줄에 누구 차례인지와 기술 설명, 아랫줄에 명령 버튼을 한 폭으로 나눠 세운다
           <div className="flex flex-col gap-2 md:flex-row md:items-center">
             <div className="flex min-w-0 items-center gap-2 md:pr-2">
               <Portrait hero={roster.byId.get(actor.heroId) ?? null} size={36} ring />
@@ -409,7 +409,7 @@ function ActionButton({ icon, label, onClick, active, disabled, hint, title }: {
       className={`flex h-11 min-w-0 items-center justify-center gap-1.5 border px-2 text-[13px] font-bold disabled:cursor-not-allowed disabled:opacity-35 md:justify-start md:gap-2 md:px-4 ${active ? 'border-[#f3d57a] bg-[#d4af37] text-[#14110a]' : 'border-[#d4af37]/35 bg-white/[0.03] text-[#ece6d6] hover:border-[#f3d57a] hover:text-[#f3d57a]'}`}
     >
       {icon}
-      {/* 휴대폰은 단추 폭이 좁아 덧말(재사용까지·뒷줄 위력)을 이름 아래로 내린다 */}
+      {/* 휴대폰은 버튼 폭이 좁아 덧말(재사용까지·뒷줄 위력)을 이름 아래로 내린다 */}
       <span className="flex min-w-0 flex-col items-start leading-tight md:flex-row md:items-baseline md:gap-2">
         <span className="truncate">{label}</span>
         {hint && <span className="whitespace-nowrap text-[10px] font-semibold opacity-70">{hint}</span>}

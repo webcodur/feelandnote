@@ -1,7 +1,7 @@
 /*
   파일명: components/features/game/hegemony/ui/GameButton.tsx
-  기능: 패권 단추
-  책임: 주 행동(금색)·보조·위험·옅은 단추를 같은 크기 체계로 그린다. 손을 올리면 색이 즉시 바뀐다(ui-hover).
+  기능: 패권 버튼
+  책임: 주 행동(금색)·보조·위험·옅은 버튼을 같은 크기 체계로 그린다. 손을 올리면 색이 즉시 바뀐다(ui-hover).
 */
 
 import type { ButtonHTMLAttributes, ReactNode } from "react";
@@ -33,7 +33,7 @@ export default function GameButton({ variant = "secondary", size = "md", icon, h
   return (
     <button
       type={type}
-      // 글이 긴 단추에서 아이콘이 점처럼 눌리지 않게 아이콘은 줄어들지 않는다
+      // 글이 긴 버튼에서 아이콘이 점처럼 눌리지 않게 아이콘은 줄어들지 않는다
       className={`inline-flex shrink-0 items-center justify-center whitespace-nowrap border font-bold disabled:cursor-not-allowed [&>svg]:shrink-0 ${VARIANT[variant]} ${SIZE[size]} ${block ? "w-full" : ""} ${FOCUS_RING} ${className}`}
       {...rest}
     >

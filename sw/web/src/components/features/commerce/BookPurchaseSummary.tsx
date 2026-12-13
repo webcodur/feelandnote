@@ -37,7 +37,7 @@ interface BookPurchaseSummaryProps extends Pick<BookPurchaseOptions, 'metadata' 
   /** 켜기 조건 — 도서 판매대에서만 true로 넘긴다 */
   enabled?: boolean;
   className?: string;
-  /** 단추에 덧붙일 클래스 — 자리마다 정렬·여백을 맞춘다 */
+  /** 버튼에 덧붙일 클래스 — 자리마다 정렬·여백을 맞춘다 */
   chipClassName?: string;
 }
 

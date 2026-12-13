@@ -21,7 +21,7 @@ const subscribeTablet = subscribeTo(TABLET);
 export function useWideLayout(): boolean {
   return useSyncExternalStore(subscribeWide, () => window.matchMedia(WIDE).matches, () => true);
 }
-/** md 이상: 휴대폰용 아래 음악 줄 없이 떠 있는 사이트 음악 단추만 쓴다 */
+/** md 이상: 휴대폰용 아래 음악 줄 없이 떠 있는 사이트 음악 버튼만 쓴다 */
 export function useTabletUp(): boolean {
   return useSyncExternalStore(subscribeTablet, () => window.matchMedia(TABLET).matches, () => true);
 }

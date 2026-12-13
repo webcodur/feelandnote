@@ -4,7 +4,7 @@
   책임: 서점 차트(한국어 YES24 일별 종합·영어 Apple Books 유료 전자책)를 서비스 공통 상품 목록(AffiliateBookList)으로 그린다.
         차트 항목은 우리 작품이 아니라 카드가 책 정보 모달(Yes24BookModal)을 띄운다.
         구매 모듈은 한국어에서 YES24 제휴 주소(없으면 상품 주소), 영어에서 제목·저자로 Amazon 도서 검색을 연다.
-        도서만 20위까지 받아 오므로 처음에는 10위까지 보이고, 단추로 나머지를 펼친다 — 다른 분야(10위 안팎)와 첫 화면 길이를 맞춘다.
+        도서만 20위까지 받아 오므로 처음에는 10위까지 보이고, 버튼으로 나머지를 펼친다 — 다른 분야(10위 안팎)와 첫 화면 길이를 맞춘다.
 */ // ------------------------------
 
 "use client";
@@ -33,7 +33,7 @@ export default function BookChartGrid({ items }: { items: BestsellerItem[] }) {
       title: item.title,
       creator: item.creator || undefined,
       thumbnail: item.thumbnail_url ?? undefined,
-      // 쿠팡 판매 주소가 없는 서점 차트다 — 비워 두어야 쿠팡 단추가 서지 않는다
+      // 쿠팡 판매 주소가 없는 서점 차트다 — 비워 두어야 쿠팡 버튼이 서지 않는다
       url: "",
       rank: item.rank,
       purchaseHref: item.purchase_url ?? item.source_url,

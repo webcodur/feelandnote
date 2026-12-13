@@ -4,7 +4,7 @@
   책임: 두 가지 보기를 준다 — 기본은 상자 격자로 한 구간(10~20편)부터 보이고 「+N」·「전체보기」로 늘리는 「격자 보기」,
         다른 하나는 한 편씩 크게 보는 「펼쳐보기」(CuratedListExpand). 3열 격자는 아무것도 읽을 수 없었고,
         펼쳐보기만 두면 표지가 벽처럼 늘어선 맛이 사라진다(26.09.13 유저 지적).
-        조작 줄은 같은 모양의 단추 둘이다. 왼쪽은 격자에서 「구간 목록」, 펼침에서 「작품 목록」 모달을 열고,
+        조작 줄은 같은 모양의 버튼 둘이다. 왼쪽은 격자에서 「구간 목록」, 펼침에서 「작품 목록」 모달을 열고,
         오른쪽은 보는 방식을 고른다. 두 보기는 고른 작품 번호 하나를 나눠 쓴다 —
         격자의 구간은 그 번호가 든 구간이고, 펼침은 그 번호를 띄운다. 보기를 바꿔도 보던 자리가 이어진다.
 */ // ------------------------------
@@ -67,7 +67,7 @@ export default function CuratedListContents({ list }: { list: CuratedListDetail 
   const togglePanel = (panel: Exclude<OpenPanel, null>) =>
     setOpenPanel((current) => (current === panel ? null : panel));
 
-  /* 격자 윗변이 고정 띠 밑에 들어가 있으면 띠 바로 아래로 맞춘다. 펼친 격자는 길이가 바뀌므로
+  /* 격자 윗변이 고정 바 밑에 들어가 있으면 띠 바로 아래로 맞춘다. 펼친 격자는 길이가 바뀌므로
      새 내용이 그려진 뒤에 잰다. 띠 아랫변은 화면 좌표로 재지 않고 붙는 자리(top)와 높이로 셈한다 —
      격자가 줄어 문서가 짧아진 직후에는 붙은 띠의 화면 좌표가 낡은 값으로 나온다 */
   useLayoutEffect(() => {
@@ -176,7 +176,7 @@ export default function CuratedListContents({ list }: { list: CuratedListDetail 
         />
       )}
 
-      {/* 구간 목록 — 격자 보기에서 왼쪽 단추가 연다. 구간마다 첫 작품 제목을 곁들여 어디쯤인지 짚게 한다 */}
+      {/* 구간 목록 — 격자 보기에서 왼쪽 버튼이 연다. 구간마다 첫 작품 제목을 곁들여 어디쯤인지 짚게 한다 */}
       {!isDesktop && isGrid && openPanel === "index" && (
         <CuratedRangeIndex ranges={ranges} items={items} current={rangeIndex}
           onSelect={goRange} onClose={() => setOpenPanel(null)} />

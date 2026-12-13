@@ -15,7 +15,7 @@ interface BookPurchaseModalProps {
   creator?: string | null;
   thumbnail?: string | null;
   isbn?: string;
-  /** 구매 가능한 서점 링크 — 서점 하나당 단추 하나 */
+  /** 구매 가능한 서점 링크 — 서점 하나당 버튼 하나 */
   links: readonly AffiliateLink[];
   onClose: () => void;
   /** 클릭 계측에 실을 대상 식별자 */

@@ -41,7 +41,7 @@ export default function ChartSourceNotice({ category, source, meta }: Props) {
       </p>
       {source.affiliateLinks && <p className="text-balance text-text-tertiary">
         {tPurchase("notice")}
-        {/* 쿠팡 직행 단추가 있는 페이지에서만 이어 붙는다. 이 문구가 있으면 페이지 맨 위의 대가성 줄은 숨는다(AffiliatePageNotice) */}
+        {/* 쿠팡 직행 버튼이 있는 페이지에서만 이어 붙는다. 이 문구가 있으면 페이지 맨 위의 대가성 줄은 숨는다(AffiliatePageNotice) */}
         <span data-affiliate-notice-inline className="hidden [body:has([data-coupang-partners])_&]:block">{tPartners("partnersNotice")}</span>
       </p>}
     </div>

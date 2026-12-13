@@ -1,6 +1,6 @@
 /* ─────────────────────────────────────────────
  * 구획 목차 — 공용 (아틀라스 내비게이션)
- * - 목차 위치: 공용. 넓은 화면(≥1340px)은 왼쪽 옆 레일, 그 아래는 하단 띠+목차 시트
+ * - 목차 위치: 공용. 넓은 화면(≥1340px)은 왼쪽 옆 레일, 그 아래는 하단 바+목차 시트
  * - 데이터: items/activeId/onNavigate props
  * - 함께 보기: lib/scroll/useSectionNavigation.ts
  *   레일은 body 포털로 띄운다 — 월드 스코프(isolate) 안에 두면 푸터 가로선 밑에 깔린다.
@@ -24,7 +24,7 @@ import AtlasRailHighlight from "./AtlasRailHighlight";
 
 export interface AtlasNavItem {
   key: string;
-  /** 하단 띠·시트에 새기는 장 번호(01, 02-A…). 없으면 라벨만 선다 */
+  /** 하단 바·시트에 새기는 장 번호(01, 02-A…). 없으면 라벨만 선다 */
   chapter?: string;
   label: string;
   /** 현재 구획 추적용 앵커 id — DOM에 같은 id의 구획이 있어야 한다 */
@@ -264,7 +264,7 @@ function AtlasBottomBar({ items, activeId, onNavigate, withinModal }: AtlasNavPr
   );
 }
 
-/** 한 번 달면 넓은 화면엔 옆 레일, 좁은 화면엔 하단 띠가 선다 — 두 모습이 같은 목차다 */
+/** 한 번 달면 넓은 화면엔 옆 레일, 좁은 화면엔 하단 바가 선다 — 두 모습이 같은 목차다 */
 export default function AtlasNav(props: AtlasNavProps) {
   if (props.items.length < 2) return null;
   return (

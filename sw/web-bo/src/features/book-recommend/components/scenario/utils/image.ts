@@ -243,7 +243,7 @@ export function imageKeyFromPath(p: string, dupNames?: Set<string>): string {
  *
  *  segToImages 의 역연산이다. 첫 칸(primary)은 seg.image 로, 나머지는 imageChangeAt 배열로 분산한다.
  *  - file 이 있으면 mediaPath 로 풀 경로(episodes/...)를 만들어 저장한다(BO 썸네일·렌더 공용 형식).
- *  - file 이 빈 문자열(자리표시)이면 '' 그대로 둬 슬롯을 보존한다(키를 지우면 라운드트립에서 슬롯이 사라진다).
+ *  - file 이 빈 문자열(플레이스홀더)이면 '' 그대로 둬 슬롯을 보존한다(키를 지우면 라운드트립에서 슬롯이 사라진다).
  *  - imgs 가 비면 두 필드 모두 undefined(키 제거 의미).
  *
  *  반환 형태: { image?: string; imageChangeAt?: {...}[] }. undefined 인 필드는 호출부가 delete 처리한다. */
@@ -267,7 +267,7 @@ export function imagesToSeg(
  *  dupNames: 다른 책과 이름이 겹치는 파일 집합 — 겹치는 파일만 폴더 포함 식별자로 복원한다. */
 export function segToImages(seg: any, dupNames?: Set<string>): CinematicImage[] {
   const imgs: CinematicImage[] = []
-  // seg.image 키가 존재하면 빈 문자열(자리표시)이라도 primary 슬롯을 유지한다.
+  // seg.image 키가 존재하면 빈 문자열(플레이스홀더)이라도 primary 슬롯을 유지한다.
   // setImages 가 시작 이미지를 비울 때 ''로 저장하므로, 여기서 ''를 버리면 빈 시작 슬롯이
   // 라운드트립에서 사라지고 imageChangeAt 첫 앵커가 primary 자리로 올라가 text 가 깎인다.
   if (typeof seg?.image === 'string') imgs.push({ file: seg.image ? imageKeyFromPath(seg.image, dupNames) : '' })

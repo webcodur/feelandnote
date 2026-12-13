@@ -75,7 +75,7 @@ export default function DraftScreen({ draft, game, sfx, say, hush, onInspect, sp
     say(card, "greeting");
     game.pick(card.id);
   };
-  // 선발 인사말이 주장 임명 화면까지 남아 임명 단추를 가리지 않게 넘어가면서 거둔다
+  // 선발 인사말이 주장 임명 화면까지 남아 임명 버튼을 가리지 않게 넘어가면서 거둔다
   const finish = () => {
     sfx("draftDone");
     hush();

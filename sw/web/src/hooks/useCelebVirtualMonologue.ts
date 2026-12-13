@@ -13,7 +13,7 @@ export interface CelebVirtualMonologue {
 
 /*
   인물 한 명의 가상독백을 화면 언어로 받아 둔다.
-  undefined = 아직 받는 중, null = 독백 없음(또는 조회 실패 — 이때 「가상독백」 단추가 안 뜰 뿐 화면은 그대로다).
+  undefined = 아직 받는 중, null = 독백 없음(또는 조회 실패 — 이때 「가상독백」 버튼이 안 뜰 뿐 화면은 그대로다).
   받은 값에 인물·언어 키를 붙여 두어, 인물이 바뀌면 이전 인물의 글이 잠깐 보이지 않는다.
 */
 export function useCelebVirtualMonologue(celebId: string): CelebVirtualMonologue | null | undefined {

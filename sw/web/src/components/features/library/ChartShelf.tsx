@@ -57,7 +57,7 @@ export default function ChartShelf({ label, category, items }: {
               thumbnail={item.artwork}
               onClick={() => setDetailId(item.id)}
               clickModalHasIntroduction={category !== "MUSIC" && Boolean(item.description?.trim())}
-              // 음악 차트는 공식 제공 소개가 없어 소개 단추를 만들지 않는다.
+              // 음악 차트는 공식 제공 소개가 없어 소개 버튼을 만들지 않는다.
               showIntro={category === "MUSIC" ? false : undefined}
               fallbackDescription={item.description}
               fallbackMetadata={{ genres: item.genres, publishDate: item.releaseDate ?? undefined }}

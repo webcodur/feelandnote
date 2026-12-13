@@ -1,7 +1,7 @@
 /*
   파일명: components/features/game/duel/DuelArena/sections/DuelControls.tsx
   기능: 설전 조작 줄
-  책임: 지난 합에서 서로 무엇을 냈고 어떻게 됐는지 두 줄로 적고, 그 아래 세 행동 단추를 둔다.
+  책임: 지난 합에서 서로 무엇을 냈고 어떻게 됐는지 두 줄로 적고, 그 아래 세 행동 버튼을 둔다.
 */
 "use client";
 

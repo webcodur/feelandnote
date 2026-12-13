@@ -38,7 +38,7 @@ interface MobileIndexModalProps {
 /*
  * 기록 목록 모달. 데스크톱과 모바일에서 같은 중앙 모달로 띄운다.
  * 바깥 pointerdown 감시와 겹치지 않게 모달 안 누름은 전파를 끊고,
- * 뒷배경·닫기 단추·Escape·항목 선택으로 닫는다. 항목 ref는 등록하지 않아
+ * 뒷배경·닫기 버튼·Escape·항목 선택으로 닫는다. 항목 ref는 등록하지 않아
  * 모달 내부 목록의 스크롤 ref만 사용한다.
  */
 export default function MobileIndexModal({

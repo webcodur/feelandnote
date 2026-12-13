@@ -1,7 +1,7 @@
 /*
   파일명: components/features/game/hegemony/ui/CommandSeal.tsx
   기능: 명령 도장
-  책임: 명령을 공용 아이콘과 색으로 보여 준다. 카드 모서리·명령 단추·기록 줄이 함께 쓴다.
+  책임: 명령을 공용 아이콘과 색으로 보여 준다. 카드 모서리·명령 버튼·기록 줄이 함께 쓴다.
 */
 
 import type { Command } from "@/lib/game/types";

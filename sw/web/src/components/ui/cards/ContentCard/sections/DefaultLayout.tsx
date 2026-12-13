@@ -74,7 +74,7 @@ export default function DefaultLayout({ props, state }: DefaultLayoutProps) {
             {cardContent}
           </Link>
         </div>
-        {/* 구매 단추 영역은 끌기 판정에서 뺀다 — 단추 위의 클릭이 끌기로 삼켜지지 않게 */}
+        {/* 구매 버튼 영역은 끌기 판정에서 뺀다 — 버튼 위의 클릭이 끌기로 삼켜지지 않게 */}
         {props.posterFooterNode && <div className="mt-2" data-no-drag>{props.posterFooterNode}</div>}
         {props.effectsEnabled !== false && <CardModals props={props} state={state} />}
       </div>

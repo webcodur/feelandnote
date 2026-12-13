@@ -20,7 +20,7 @@ interface HubSectionConfig {
   titleKey: string;
   subtitleKey?: string;
   moreKey?: string;
-  /** 목차(옆 레일·하단 띠)에서 쓸 짧은 라벨 — 없으면 구획 제목을 그대로 쓴다 */
+  /** 목차(옆 레일·하단 바)에서 쓸 짧은 라벨 — 없으면 구획 제목을 그대로 쓴다 */
   navTitleKey?: string;
 }
 

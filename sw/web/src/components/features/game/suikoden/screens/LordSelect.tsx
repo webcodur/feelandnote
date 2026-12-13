@@ -80,7 +80,7 @@ export default function LordSelect({ onBack, onStart }: LordSelectProps) {
   return (
     <div className="absolute inset-0 flex flex-col" style={{ background: `radial-gradient(ellipse at 20% 0%, #1a1712 0%, ${INK.bg} 55%)` }}>
       {/* 머리 */}
-      {/* 휴대폰은 한 줄에 뒤로·제목·난이도·음악 단추를 다 세우려고 뒤로는 화살표만, 난이도 단추는 좁게 둔다 */}
+      {/* 휴대폰은 한 줄에 뒤로·제목·난이도·음악 버튼을 다 세우려고 뒤로는 화살표만, 난이도 버튼은 좁게 둔다 */}
       <header className="flex shrink-0 flex-wrap items-center gap-2 border-b px-3 py-3 sm:gap-3 sm:px-6" style={{ borderColor: INK.line }}>
         <GameButton variant="quiet" size="sm" onClick={onBack} aria-label={T.back} className="max-sm:px-2"><ArrowLeft size={16} /><span className="max-sm:hidden">{T.back}</span></GameButton>
         <div className="min-w-0 flex-1">
@@ -322,7 +322,7 @@ function LordDetail({ hero, difficulty, onStart, compact }: { hero: Hero; diffic
           <dd className="text-[13px] font-bold tabular-nums" style={{ color: INK.text }}>{num(locale, maxTroopsOf(hero))}</dd>
         </div>
       </dl>
-      {/* 좁은 화면 서랍은 길어서 시작 단추를 아래에 붙여 둔다 */}
+      {/* 좁은 화면 서랍은 길어서 시작 버튼을 아래에 붙여 둔다 */}
       <div className={compact ? 'sticky bottom-0 -mx-4 flex flex-col gap-1.5 border-t px-4 pb-3 pt-2' : 'flex flex-col gap-1.5'} style={compact ? { borderColor: INK.line, background: INK.panelSolid } : undefined}>
         <GameButton variant="primary" size="lg" onClick={onStart} className="w-full">
           {T.select.start}

@@ -1,5 +1,5 @@
 /* ─────────────────────────────────────────────
- * [celeb 상세] spectrum — 수치 패널 뼈대와 비교 묶음 진입 단추
+ * [celeb 상세] spectrum — 수치 패널 뼈대와 비교 묶음 진입 버튼
  * - 목차 위치: spectrum(분석 구획, service key `spectrum` / sectionId `analysis`)
  * - 데이터: 제목·클릭 동작·패널 자식·비교 버튼 props
  * - 함께 보기: SpectrumMetricPanels.tsx, SpectrumSectionMain.tsx
@@ -63,7 +63,7 @@ export function MetricPanel({
   );
 }
 
-/* ── 3. 비교 묶음 겹창 진입 단추 ── */
+/* ── 3. 비교 묶음 겹창 진입 버튼 ── */
 
 export function MatchGroupsButton({
   label,

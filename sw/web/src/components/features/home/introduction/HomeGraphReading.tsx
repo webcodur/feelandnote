@@ -95,7 +95,7 @@ export default function HomeGraphReading({ category, branch, items, item, review
             <span>{t('viewAffiliation')}</span><ArrowUpRight size={15} aria-hidden />
           </Link>}
         </aside>}
-        {/* 쿠팡 단추가 실제로 섰을 때만 CSS가 드러낸다. 페이지 맨 위 고지는 이 줄이 대신한다. */}
+        {/* 쿠팡 버튼이 실제로 섰을 때만 CSS가 드러낸다. 페이지 맨 위 고지는 이 줄이 대신한다. */}
         {book && <p className={styles.partnersNotice} data-affiliate-notice-inline>{tPurchase('partnersNotice')}</p>}
         {previewText && <div ref={textRef} id={readingId} data-home-reading-preview
           data-home-reading-expandable={canExpand || undefined}

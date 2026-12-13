@@ -8,7 +8,7 @@
   기능: 인물 행 격자 — 세 조작 구역이 분리된 공용 모듈
   책임: 「이 작품의 인물」·「관련 인물」·책장 인물 목록·모바일 관계망의 선택 인물이 같은 행을 쓴다.
         얼굴을 누르면 초상화를 크게 보고, 가운데를 누르면 대사를 읊고,
-        우측 단추는 인물 상세로 간다 — 서비스에 없는 인물만 외부(위키데이터)로 안내한다.
+        우측 버튼은 인물 상세로 간다 — 서비스에 없는 인물만 외부(위키데이터)로 안내한다.
         격자·쪽 넘김 모양은 FigureLinkGrid와 같은 클래스로 맞춘다.
 */
 
@@ -43,7 +43,7 @@ const colsFor = (count: number) => (count <= 6 ? GRID_COLS_NARROW : GRID_COLS_WI
 export interface FigurePersonRowPerson {
   id: string;
   slug: string | null;
-  /** 서비스에 등록된 인물인가 — 미등록이면 우측 단추가 외부 안내로 바뀐다 */
+  /** 서비스에 등록된 인물인가 — 미등록이면 우측 버튼이 외부 안내로 바뀐다 */
   listed: boolean;
   name: string;
   avatarUrl: string | null;

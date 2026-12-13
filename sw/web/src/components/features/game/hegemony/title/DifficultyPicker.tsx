@@ -1,7 +1,7 @@
 /*
   파일명: components/features/game/hegemony/title/DifficultyPicker.tsx
   기능: 난이도 고르기
-  책임: 쉬움·보통·어려움 셋을 한 줄 단추로 두고 고른 난이도의 설명을 아래에 보여 준다.
+  책임: 쉬움·보통·어려움 셋을 한 줄 버튼으로 두고 고른 난이도의 설명을 아래에 보여 준다.
 */
 "use client";
 

@@ -364,7 +364,7 @@ interface PickerProps {
 function CommandPicker({ game, territory, mode, idle, known, onRun, onBack, names }: PickerProps) {
   const { T, locale, roster } = useCheondo()
   const [dest, setDest] = useState<TerritoryId | null>(null)
-  // 명령 단추까지 서랍을 내려 둔 채 들어오면 그 스크롤이 남아 머리줄이 가려진다 → 들어올 때 맨 위로
+  // 명령 버튼까지 서랍을 내려 둔 채 들어오면 그 스크롤이 남아 헤더가 가려진다 → 들어올 때 맨 위로
   const topRef = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => { topRef.current?.closest('.overflow-y-auto')?.scrollTo({ top: 0 }) }, [])
   const f = game.factions[PLAYER_ID]
@@ -377,7 +377,7 @@ function CommandPicker({ game, territory, mode, idle, known, onRun, onBack, name
       : mode.kind === 'recruit' ? T.commands.cost(COMMANDS.recruit.gold, 0)
         : mode.kind === 'reward' ? T.commands.cost(LOYALTY.rewardGold, 0) : ''
 
-  // 무장 목록이 길어 내려도 뒤로 가기·비용이 보이게 머리줄을 붙여 둔다
+  // 무장 목록이 길어 내려도 뒤로 가기·비용이 보이게 헤더를 붙여 둔다
   const header = (
     <div ref={topRef} className="sticky top-0 z-10 flex items-center gap-2 border-b px-3 py-2.5" style={{ borderColor: INK.line, background: INK.panelSolid }}>
       <button type="button" onClick={onBack} className="grid h-8 w-8 place-items-center text-[#a8a293] hover:bg-white/[0.06] hover:text-[#f3d57a]" aria-label={T.back}><ArrowLeft size={16} /></button>

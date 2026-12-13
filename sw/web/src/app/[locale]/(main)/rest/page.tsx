@@ -63,10 +63,10 @@ async function RestPageBody({ searchParams }: RestPageProps) {
   ) as Partial<Record<GameId, { title: string; description: string }>>;
 
   return (
-    // 좁은 화면에서는 하단 목차 띠가 본문 위에 떠 있다 — 마지막 줄이 가리지 않게 비운다
+    // 좁은 화면에서는 하단 목차 바가 본문 위에 떠 있다 — 마지막 줄이 가리지 않게 비운다
     <>
       <div className={`rest-hub-page ${hubStyles.page}`}>
-        {/* 서브페이지 네비게이터 — 공용 아틀라스 목차(옆 레일·하단 띠) */}
+        {/* 서브페이지 네비게이터 — 공용 아틀라스 목차(옆 레일·하단 바) */}
         <AtlasNavSections items={atlasItems} />
 
         {/* 게임별 번호 구획과 실행 카드 */}

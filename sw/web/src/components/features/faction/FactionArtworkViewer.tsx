@@ -468,7 +468,7 @@ export default function FactionArtworkViewer({ images: sourceImages, title, titl
               </span>
             </button>
           )}
-          {/* 모바일은 ‹ ›가 그림 위에 흐리게 겹친다 — 넘기기는 밀기가 기본이고 이 단추는 보조다 */}
+          {/* 모바일은 ‹ ›가 그림 위에 흐리게 겹친다 — 넘기기는 밀기가 기본이고 이 버튼은 보조다 */}
           {hasNavigation && (
             <button type="button" onClick={() => navigate(-1)} disabled={!canPrevious} aria-label={previousLabel}
               className="theme-dark absolute start-2 top-1/2 z-[5] -translate-y-1/2 rounded-full bg-black/30 p-2 text-text-secondary outline-none enabled:hover:bg-black/60 enabled:hover:text-accent focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-0 md:hidden">

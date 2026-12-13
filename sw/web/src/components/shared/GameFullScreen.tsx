@@ -144,7 +144,7 @@ export default function GameFullScreen({ children, title, breadcrumbs, onExitFul
               </>
             ) : null}
           </nav>
-          {/* 음악 재생기 여는 단추가 들어가는 칸 — 휴대폰에서만 선다 */}
+          {/* 음악 재생기 여는 버튼이 들어가는 칸 — 휴대폰에서만 선다 */}
           <div ref={setGameMusicTabSlot} className="ml-auto flex items-center md:hidden" />
         </div>
 

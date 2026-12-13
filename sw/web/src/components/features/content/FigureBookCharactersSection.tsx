@@ -65,7 +65,7 @@ export default function FigureBookCharactersSection({
                 {group.characters.length}
               </span>
             </h3>
-            {/* 얼굴은 초상화 확대, 중앙은 대사 읊기, 우측 단추는 인물 상세 — 공용 행이 맡는다 */}
+            {/* 얼굴은 초상화 확대, 중앙은 대사 읊기, 우측 버튼은 인물 상세 — 공용 행이 맡는다 */}
             <FigurePersonRows
               locale={locale}
               rows={visible.map((character) => ({

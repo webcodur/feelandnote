@@ -382,7 +382,7 @@ export default function WorldGlobe({
   const [detailedReady, setDetailedReady] = useState(false);
   const [isViewportVisible, setIsViewportVisible] = useState(false);
   const [hoverId, setHoverId] = useState<string | null>(null);
-  /* 손끝이 닿은 나라 이름 — 지도만으로는 어디가 어딘지 알 수 없어 아래 띠에 적는다 */
+  /* 손끝이 닿은 나라 이름 — 지도만으로는 어디가 어딘지 알 수 없어 하단 바에 적는다 */
   const [hoverCountry, setHoverCountry] = useState<string | null>(null);
   const [unknownMark, setUnknownMark] = useState(0);
   const hoverIdRef = useRef<string | null>(null);

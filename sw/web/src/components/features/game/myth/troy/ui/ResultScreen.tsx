@@ -108,7 +108,7 @@ export default function ResultScreen({ no, story, start, final, altRoad, bench, 
             <Tent className="h-4 w-4 text-accent" aria-hidden />{t("result.bench", bench)}
           </motion.p>
         )}
-        {/* 휴대폰은 영웅 목록이 길어 단추가 화면 밖으로 밀린다 — 아래에 붙여 둔다 */}
+        {/* 휴대폰은 영웅 목록이 길어 버튼이 화면 밖으로 밀린다 — 아래에 붙여 둔다 */}
         <motion.div variants={rise(calm)} className="sticky bottom-0 mt-8 flex w-full flex-col gap-2 bg-bg-main pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:static sm:w-auto sm:flex-row sm:bg-transparent sm:p-0">
           {won && <button type="button" onClick={onNext} className={BTN_GOLD}><span className={SHINE} aria-hidden /><BookOpen className="h-5 w-5" aria-hidden />{t("result.story")}</button>}
           {!won && <button type="button" onClick={onRetry} className={BTN_GOLD}><span className={SHINE} aria-hidden /><RotateCcw className="h-5 w-5" aria-hidden />{t("result.retry")}</button>}

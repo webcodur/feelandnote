@@ -118,7 +118,7 @@ export function Seal({ color, text, size = 28, className }: { color: string; tex
   )
 }
 
-/** 단축키 표지. 금빛 단추처럼 밝은 바탕 위에서는 onLight로 어두운 먹을 쓴다 */
+/** 단축키 표지. 금빛 버튼처럼 밝은 바탕 위에서는 onLight로 어두운 먹을 쓴다 */
 export function Kbd({ children, onLight }: { children: ReactNode; onLight?: boolean }) {
   const tone = onLight ? 'border-[#14110a]/30 bg-[#14110a]/10 text-[#14110a]/80' : 'border-white/15 bg-white/[0.06] text-[#a8a293]'
   return (
@@ -150,7 +150,7 @@ export function Chip({ active, onClick, children, className, title }: { active?:
 }
 
 /**
- * 사이트 음악 재생기 단추가 들어올 머리줄 칸. 칸이 없으면 단추가 게임 화면 위에 떠서 내용을 가린다.
+ * 사이트 음악 재생기 버튼이 들어올 헤더 칸. 칸이 없으면 버튼이 게임 화면 위에 떠서 내용을 가린다.
  * 한 화면에 하나만 둔다. 재생기가 없는 자리에서는 빈 칸이라 숨는다(empty).
  */
 export function MusicSlot({ className }: { className?: string }) {

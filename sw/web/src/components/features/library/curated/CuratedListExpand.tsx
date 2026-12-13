@@ -2,8 +2,8 @@
   파일명: /components/features/library/curated/CuratedListExpand.tsx
   기능: 선정 목록의 작품 펼쳐보기 (클라이언트, 모바일 폭 전용)
   책임: 인물 상세 「기록 > 감상」 펼침 보기와 같은 틀이다 — 작품 한 편을 크게 띄우고
-        머리와 아래 띠의 이전·다음으로 넘기며, 「작품 목록」 모달에서 열 단위 묶음(1–10, 11–20…)으로 고른다.
-        카드는 표지·작품 소개·선정 사유·서지 정보·구매 단추를 쌓는다. 구매 단추는 링크가 없어도 자리를 지킨다.
+        머리와 하단 바의 이전·다음으로 넘기며, 「작품 목록」 모달에서 열 단위 묶음(1–10, 11–20…)으로 고른다.
+        카드는 표지·작품 소개·선정 사유·서지 정보·구매 버튼을 쌓는다. 구매 버튼은 링크가 없어도 자리를 지킨다.
         아직 등록되지 않은 작품도 번호와 카드를 가진다 — 100선은 100편이어야 한다.
         고른 작품 번호와 「작품 목록」 열림은 바깥(CuratedListContents)이 쥔다 — 격자 보기와 같은 번호를 나눠 쓰기 위해서다.
         데스크톱은 격자(CuratedListGrid)가 대신하므로 이 화면이 가려진 폭에서는 소개를 불러오지 않는다.
@@ -49,7 +49,7 @@ import { cn } from "@/lib/utils";
 
 /** 「작품 목록」 모달에서 한 묶음에 넣는 작품 수 */
 const GROUP_SIZE = 10;
-/** 고정 띠를 재지 못했을 때 쓰는 여유 — 화면 맨 위 고정 머리글(64px)에 제목이 가리지 않을 최소 높이 */
+/** 고정 바를 재지 못했을 때 쓰는 여유 — 화면 맨 위 고정 머리글(64px)에 제목이 가리지 않을 최소 높이 */
 const HEADER_OFFSET = 80;
 /** 모바일 조작 줄이 고정 머리글 아래에 붙어 따라오는 띠. 격자 보기(CuratedListContents)도 같은 띠를 쓴다 */
 export const MOBILE_STICKY_BAR_CLASS = "sticky top-[var(--layer-header-h)] z-20 -mt-2 bg-bg-main pt-2";
@@ -78,7 +78,7 @@ interface CuratedListExpandProps {
   /** 지금 띄운 작품 번호. 모바일 조작 줄이 격자 보기와 나눠 쥔다 */
   selectedIndex: number;
   onSelectIndex: (index: number) => void;
-  /** 「작품 목록」 모달 열림. 여는 단추는 바깥 조작 줄에 있다 */
+  /** 「작품 목록」 모달 열림. 여는 버튼은 바깥 조작 줄에 있다 */
   isIndexOpen: boolean;
   onIndexOpenChange: (open: boolean) => void;
   /** 바깥 조작 줄. 「← 제목 →」 머리와 한 덩어리로 고정 머리글 아래에 붙어 따라온다 */
@@ -156,7 +156,7 @@ export default function CuratedListExpand({
     [select, selectedIndex, total],
   );
 
-  /* 작품을 넘기면 새 카드의 머리부터 읽어야 한다. 긴 카드를 내려 보던 중 넘기면 카드 윗부분이 고정 띠 밑으로
+  /* 작품을 넘기면 새 카드의 머리부터 읽어야 한다. 긴 카드를 내려 보던 중 넘기면 카드 윗부분이 고정 바 밑으로
      들어가 있으므로, 그때만 카드 윗변을 띠 바로 아래로 맞춘다. 화살표를 누른 직후가 아니면 손대지 않는다 — 감상 펼침 보기와 같은 규칙 */
   useLayoutEffect(() => {
     const requestedAt = revealRequestedAtRef.current;
@@ -246,7 +246,7 @@ export default function CuratedListExpand({
   );
 }
 
-/* ── 카드 — 표지·소개·선정 사유·서지·구매 단추 ── */
+/* ── 카드 — 표지·소개·선정 사유·서지·구매 버튼 ── */
 interface CuratedItemCardProps {
   item: CuratedListItem;
   list: CuratedListDetail;
@@ -395,10 +395,10 @@ function SelectionNote({ note }: { note: string | null }) {
   );
 }
 
-/** 쿠팡 빈자리의 색. 쿠팡 단추(빨강)보다 연하고 투명한 분홍 — 링크가 생겨도 색이 확 바뀌지 않게 한다 */
+/** 쿠팡 빈자리의 색. 쿠팡 버튼(빨강)보다 연하고 투명한 분홍 — 링크가 생겨도 색이 확 바뀌지 않게 한다 */
 export const PURCHASE_PENDING_TONE_CLASS = "border-white/10 bg-white/[0.03] text-text-tertiary";
 
-/** 아직 누를 수 없는 단추 자리. 단추와 같은 높이·모서리로 그려 줄이 흔들리지 않게 한다 */
+/** 아직 누를 수 없는 버튼 자리. 버튼과 같은 높이·모서리로 그려 줄이 흔들리지 않게 한다 */
 function PendingSlot({ label, tone = "muted" }: { label: string; tone?: "muted" | "purchase" }) {
   return (
     <div

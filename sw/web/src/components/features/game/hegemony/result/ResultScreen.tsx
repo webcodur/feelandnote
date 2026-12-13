@@ -70,7 +70,7 @@ export default function ResultScreen({ battle, difficulty, records, cards, onRem
   ];
 
   return (
-    // 아래 여백은 끝까지 내렸을 때 마지막 라운드 줄이 떠 있는 음악 단추 밑에 깔리지 않게 둔다
+    // 아래 여백은 끝까지 내렸을 때 마지막 라운드 줄이 떠 있는 음악 버튼 밑에 깔리지 않게 둔다
     <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-5 pt-4 pb-16">
       <motion.header
         initial={{ opacity: 0, scale: 0.92 }}
@@ -86,14 +86,14 @@ export default function ResultScreen({ battle, difficulty, records, cards, onRem
         <p className="mt-1 text-sm text-text-primary">{r.record(totals.wins, totals.losses)}</p>
       </motion.header>
 
-      {/* 대사 자막이 화면 아래에 떠서 단추를 가리므로 승패 바로 아래에 둔다.
+      {/* 대사 자막이 화면 아래에 떠서 버튼을 가리므로 승패 바로 아래에 둔다.
           sm 이상은 기록을 내려 읽는 동안에도 위에 붙여 두고, 폰은 붙이면 본문을 너무 많이 가려 그대로 둔다 */}
       <div className={`${PANEL} z-10 mx-auto flex w-fit max-w-full flex-wrap items-center justify-center gap-3 p-2.5 sm:sticky sm:top-2`}>
         <GameButton variant="primary" size="lg" hotkey="Enter" icon={<RotateCcw size={18} />} onClick={onRematch}>{r.rematch}</GameButton>
         <GameButton size="lg" icon={<Home size={18} />} onClick={onHome}>{r.home}</GameButton>
       </div>
 
-      {/* 첫 라운드 전에 기권하면 보여 줄 수치·흐름·기록이 없으므로 승패와 단추만 둔다 */}
+      {/* 첫 라운드 전에 기권하면 보여 줄 수치·흐름·기록이 없으므로 승패와 버튼만 둔다 */}
       {rounds > 0 && (
         <div className="grid gap-4 md:grid-cols-[220px_minmax(0,1fr)]">
           {/* 좁은 화면은 카드를 작게 옆에 두고 글을 오른쪽에, 넓은 화면은 세로로 쌓는다 */}

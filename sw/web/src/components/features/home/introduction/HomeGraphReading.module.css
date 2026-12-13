@@ -45,11 +45,11 @@
 .readingText[data-home-reading-expandable] { cursor: pointer; }
 .readingText[data-home-reading-expandable]:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 .readingText[data-home-reading-expandable]:hover { filter: brightness(1.15); }
-/* 조작부의 세 단추(넘김·전환·구매)는 위쪽 분류 칸과 같은 테두리 상자, 같은 높이(46px)로 한 줄을 이룬다. */
+/* 조작부의 세 버튼(넘김·전환·구매)는 위쪽 분류 칸과 같은 테두리 상자, 같은 높이(46px)로 한 줄을 이룬다. */
 .textToggle { display: inline-grid; flex: none; place-items: center; width: 46px; height: 46px; border: 1px solid var(--color-line-strong); border-radius: var(--radius-control); background: var(--color-bg-card); color: var(--color-text-secondary); outline: none; }
 .textToggle:hover:not(:disabled) { color: var(--color-accent-hover); }
 .textToggle:disabled { border-color: var(--color-line); background: transparent; color: color-mix(in srgb, var(--color-text-secondary) 35%, var(--color-bg-main)); cursor: not-allowed; }
-/* 넘김(132)·전환(44) 단추 바로 옆, 같은 바닥선. 칸이 좁으면 남은 폭만큼만 쓴다(PC 책장에서는 글 칸 오른쪽 끝에 맞는다). */
+/* 넘김(132)·전환(44) 버튼 바로 옆, 같은 바닥선. 칸이 좁으면 남은 폭만큼만 쓴다(PC 책장에서는 글 칸 오른쪽 끝에 맞는다). */
 .purchase { flex: 1 1 120px; max-width: 184px; }
 .purchase a { height: 46px; }
 .partnersNotice { display: none; flex: none; margin-bottom: 10px; color: var(--color-text-tertiary); font-size: 12px; line-height: 1.6; word-break: keep-all; text-wrap: balance; }
@@ -88,7 +88,7 @@
   .cover { width: 64px; height: 90px; }
   .workHeading { column-gap: 12px; margin-bottom: 16px; }
   .workControls { padding-top: 12px; }
-  /* 구매 단추가 다음 줄로 내려가는 폭에서는 넘김 단추가 늘어나 첫 줄을 채운다. 줄 끝이 들쭉날쭉하지 않다. */
+  /* 구매 버튼이 다음 줄로 내려가는 폭에서는 넘김 버튼이 늘어나 첫 줄을 채운다. 줄 끝이 들쭉날쭉하지 않다. */
   .workPager { flex: 1 1 auto; justify-content: space-between; }
   .purchase { max-width: none; }
   .readingText { font-size: 14px; line-height: 1.8; }

@@ -181,7 +181,7 @@
   letter-spacing: .04em;
 }
 .inspectorActions { display: flex; flex-direction: column; gap: 8px; align-self: start; }
-/* 인물 카드 단추는 공용 부품이라 제 Tailwind 색을 들고 온다 — 이 띠의 규격이 이기도록
+/* 인물 카드 버튼은 공용 부품이라 제 Tailwind 색을 들고 온다 — 이 띠의 규격이 이기도록
    자식 선택자로 한 겹 올려 셋을 같은 모양으로 세운다 */
 .inspectorActions > a, .inspectorActions > button { display: inline-flex; width: 46px; height: 46px; padding: 0; align-items: center; justify-content: center; border: 1px solid color-mix(in srgb, var(--material-edge) 64%, transparent); border-radius: 0; color: var(--material-muted); background: transparent; cursor: pointer; }
 .inspectorActions > a:hover, .inspectorActions > button:hover { color: var(--material-accent); border-color: var(--material-accent); background: var(--material-raised); }

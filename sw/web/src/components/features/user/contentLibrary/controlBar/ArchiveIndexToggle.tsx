@@ -10,7 +10,7 @@ interface ArchiveIndexToggleProps {
   onToggle: () => void;
   label?: string;
   className?: string;
-  /** 목록 아이콘 대신 쓸 아이콘. 같은 줄에 같은 모양의 단추를 여럿 둘 때 구분한다 */
+  /** 목록 아이콘 대신 쓸 아이콘. 같은 줄에 같은 모양의 버튼을 여럿 둘 때 구분한다 */
   icon?: LucideIcon;
 }
 

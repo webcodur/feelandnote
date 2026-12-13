@@ -2,7 +2,7 @@
   파일명: /components/ui/SnapCarousel.tsx
   기능: 옆으로 넘겨보는 묶음
   책임: 좁은 자리에 여러 장을 세로로 쌓지 않고 옆으로 넘겨 보게 한다.
-        Carousel 하나로 낱장 배치·겹쳐 놓은 넘김 단추·현재 위치 점·키보드 조작을 함께 제공한다.
+        Carousel 하나로 낱장 배치·겹쳐 놓은 넘김 버튼·현재 위치 점·키보드 조작을 함께 제공한다.
         useSnapCarousel은 바깥에서 위치를 직접 쥐어야 할 때만 쓴다.
 */ // ------------------------------
 
@@ -18,7 +18,7 @@ export function useSnapCarousel(count: number) {
   const ref = useRef<HTMLDivElement>(null);
   const [activeIndex, setActiveIndex] = useState(0);
   /**
-   * 단추로 옮기는 동안에는 위치 추적을 멈춘다.
+   * 버튼으로 옮기는 동안에는 위치 추적을 멈춘다.
    * 부드럽게 미끄러지는 중간 위치로 다시 계산하면 번호가 앞뒤로 오락가락한다.
    */
   const movingRef = useRef(false);
@@ -177,15 +177,15 @@ interface CarouselProps {
   /** 장마다 이름이 있을 때. 점 대신 이름표 줄이 위에 붙는다 */
   tabLabels?: string[];
   /**
-   * 넘김 단추를 놓는 자리.
+   * 넘김 버튼을 놓는 자리.
    * `center`는 낱장 한가운데 좌우에 겹쳐 놓고, `top`은 낱장 제목 줄 높이의 좌우 끝에 놓는다.
    * 낱장이 제 제목을 품고 있어 바깥 제목 줄(header)을 쓸 수 없을 때 `top`을 쓴다.
    * `tabs`는 이름표 줄 좌우에 붙인다. 낱장 위를 가리지 않는다.
    */
   arrowsAlign?: "center" | "top" | "tabs";
   /**
-   * 제목 줄. 주면 넘김 단추가 낱장 위가 아니라 이 줄 오른쪽 끝에 붙는다.
-   * 낱장 좌우에 단추 자리를 비워 둘 필요가 없어진다.
+   * 제목 줄. 주면 넘김 버튼이 낱장 위가 아니라 이 줄 오른쪽 끝에 붙는다.
+   * 낱장 좌우에 버튼 자리를 비워 둘 필요가 없어진다.
    */
   header?: ReactNode;
   headerClassName?: string;
@@ -332,7 +332,7 @@ export function Carousel({
           })}
         </div>
 
-        {/* 제목 줄에 단추를 올린 경우에는 낱장 위에 겹치지 않는다 */}
+        {/* 제목 줄에 버튼을 올린 경우에는 낱장 위에 겹치지 않는다 */}
         {count > 1 && !arrowsInHeader && arrowsAlign === "top" ? (
           <div className="pointer-events-none absolute inset-x-0 top-3 z-10 flex items-center justify-between px-2 md:top-4 md:px-3">
             <span className="pointer-events-auto">

@@ -72,7 +72,7 @@ export function useMouseDragScroll<T extends HTMLElement = HTMLDivElement>(axis:
     suppressClickRef.current = false;
     const el = ref.current;
     if (!el || event.pointerType !== "mouse" || event.button !== 0) return;
-    /* 조작 요소 위에서 누른 건 끌기로 받지 않는다 — 뱃지·단추 위의 클릭이 문턱만큼
+    /* 조작 요소 위에서 누른 건 끌기로 받지 않는다 — 뱃지·버튼 위의 클릭이 문턱만큼
        움직였다는 이유로 끌기 판정에 삼켜지지 않게. 칸 안의 조작부는 data-no-drag를 단다 */
     if (event.target instanceof Element && event.target.closest("[data-no-drag]")) return;
     stopGlide();
@@ -145,7 +145,7 @@ export function useMouseDragScroll<T extends HTMLElement = HTMLDivElement>(axis:
   };
 
   /* 칸 안의 링크·이미지는 브라우저가 네이티브 드래그(dragstart)를 시작해 pointerup·click을 삼킨다 —
-     눌러서 조금 움직인 클릭이 뱃지·단추까지 닿지 못하게 된다. 네이티브 드래그는 줄 안에서 전부 막는다 */
+     눌러서 조금 움직인 클릭이 뱃지·버튼까지 닿지 못하게 된다. 네이티브 드래그는 줄 안에서 전부 막는다 */
   const onDragStart = (event: DragEvent<T>) => {
     event.preventDefault();
   };
@@ -153,7 +153,7 @@ export function useMouseDragScroll<T extends HTMLElement = HTMLDivElement>(axis:
   return {
     ref,
     cursorClassName: isDragging ? "cursor-grabbing" : "cursor-grab",
-    /* 넘김 단추가 미끄러짐과 부드러운 이동을 두고 다투지 않게 밖에서도 끊는다 */
+    /* 넘김 버튼이 미끄러짐과 부드러운 이동을 두고 다투지 않게 밖에서도 끊는다 */
     stopGlide,
     dragProps: { onPointerDown, onPointerMove, onPointerUp: onPointerEnd, onPointerCancel: onPointerEnd, onClickCapture, onDragStart },
   };

@@ -1,7 +1,7 @@
 /*
   파일명: components/features/game/hegemony/battle/CommandDock.tsx
   기능: 명령 고르기와 출전
-  책임: 전투·책략·내정 세 단추에 고른 인물의 기본 효과를 미리 적고, 내정이면 불러올 인물을 고르게 한 뒤 출전한다.
+  책임: 전투·책략·내정 세 버튼에 고른 인물의 기본 효과를 미리 적고, 내정이면 불러올 인물을 고르게 한 뒤 출전한다.
 */
 "use client";
 
@@ -33,7 +33,7 @@ interface Props {
   onCommand: (command: Command) => void;
   onRecover: (cardId: string) => void;
   onDeploy: () => void;
-  /** 출전 단추 글 — 아직 고를 것이 남았으면 그 안내를 대신 적는다 */
+  /** 출전 버튼 글 — 아직 고를 것이 남았으면 그 안내를 대신 적는다 */
   deployLabel: string;
 }
 
@@ -114,8 +114,8 @@ export default function CommandDock({ card, side, mandate, round, command, recov
         })}
       </div>
 
-      {/* xl은 불러올 인물 줄을 출전 단추 옆에 두어 내정을 골라도 손패 줄 높이가 그대로다.
-          그보다 좁으면 상자를 만들지 않아(contents) 출전 단추가 명령 자리 전체 높이 안에서 아래에 붙는다 */}
+      {/* xl은 불러올 인물 줄을 출전 버튼 옆에 두어 내정을 골라도 손패 줄 높이가 그대로다.
+          그보다 좁으면 상자를 만들지 않아(contents) 출전 버튼이 명령 자리 전체 높이 안에서 아래에 붙는다 */}
       <div className="contents xl:flex xl:gap-2">
         {recallOpen && (
           <div className="flex items-center gap-2 rounded-xl border border-hg-govern/40 bg-hg-govern/10 px-2.5 py-1.5 xl:max-w-[58%] xl:py-1">
@@ -141,9 +141,9 @@ export default function CommandDock({ card, side, mandate, round, command, recov
           </div>
         )}
 
-        {/* 좁은 화면은 불러올 인물 줄이 열리면 출전 단추가 화면 밖으로 밀리므로 아래에 붙여 둔다.
-            게임 화면 끝 아래 구석에 사이트 음악 단추(end-4·size-11)가 떠 있으므로, 좁은 화면은 양옆을 비운 가운데 단추로,
-            넓은 화면은 끝만 비워 음악 단추가 출전 단추 옆에 나란히 서게 한다 */}
+        {/* 좁은 화면은 불러올 인물 줄이 열리면 출전 버튼이 화면 밖으로 밀리므로 아래에 붙여 둔다.
+            게임 화면 끝 아래 구석에 사이트 음악 버튼(end-4·size-11)가 떠 있으므로, 좁은 화면은 양옆을 비운 가운데 버튼으로,
+            넓은 화면은 끝만 비워 음악 버튼이 출전 버튼 옆에 나란히 서게 한다 */}
         <div ref={boxRef} className={`${DEPLOY_BOX} xl:min-w-0 xl:flex-1 ${enabled ? "sticky bottom-0 z-[2] lg:static" : ""}`}>
           <div className="mx-12 md:mx-9 lg:mx-0 lg:me-9">
             <GameButton variant="primary" size="lg" block disabled={!ready} hotkey={ready ? "Enter" : undefined} icon={ready ? <Send size={18} /> : undefined} onClick={onDeploy} className="lg:[@media(max-height:760px)]:h-12">

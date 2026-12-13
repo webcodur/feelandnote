@@ -3,7 +3,7 @@
 /*
   작품 첫 화면의 선정 목록 — 매체 칩 → 검색 → [국가 | 주제 | 기관] → 결과 수 → 목록 카드 격자 → 페이지.
   카드 한 장이 선정 목록 하나다. 기관의 정사각 로고 아래 목록명만 단다(기관명은 쓰지 않는다). 한 줄 장수는 인물 목록과 같다.
-  조건 셋은 한 단추(필터) 안에 접지 않고 검색창 아래 줄에 펼쳐 둔다. 단추가 지금 고른 값을 직접 보이므로 따로 조건 칩을 달지 않는다.
+  조건 셋은 한 버튼(필터) 안에 접지 않고 검색창 아래 줄에 펼쳐 둔다. 버튼이 지금 고른 값을 직접 보이므로 따로 조건 칩을 달지 않는다.
   정렬은 두지 않는다(curatorExplore.ts). 조건은 URL에 남긴다.
 */
 
@@ -64,7 +64,7 @@ export default function CuratedHubView({ hub, visitorCountry = null }: { hub: Cu
   };
   // 선택지 옆 수는 다른 조건·검색을 그대로 둔 채 그 값을 골랐을 때 남는 선정 목록 수다(화면의 카드 수) — 0인 값은 창에서 잠긴다
   const countWith = (facet: CuratorFacet, value: string) => shownLists(filterCurators(hub.curators, { ...filters, [facet]: value, page: 1 }, locale)).length;
-  // 이 매체에서 골라도 목록이 그대로인 조건(게임·음악의 주제·기관)은 단추를 잠근다. 이미 고른 값이 있으면 풀 수 있게 연다
+  // 이 매체에서 골라도 목록이 그대로인 조건(게임·음악의 주제·기관)은 버튼을 잠근다. 이미 고른 값이 있으면 풀 수 있게 연다
   const facetCounts: Record<CuratorFacet, number[]> = {
     country: facetOptions.country.map(value => mediaCurators.filter(curator => curator.country === value).length),
     topic: facetOptions.topic.map(value => summary.topicCounts.get(value) ?? 0),

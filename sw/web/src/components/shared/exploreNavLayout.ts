@@ -12,10 +12,10 @@ export const EXPLORE_NAV_LAYOUT = {
   /** 상위 선택 패널 안에 넣을 때는 자체 상자 없이 줄만 그린다. */
   navigationBare: "rounded-none border-0 bg-transparent p-0",
   navigationWrapped: "md:h-full md:min-h-0 md:grid-rows-[minmax(0,1fr)]",
-  /** 칩 줄은 넓은 화면 전용이다. 좁은 화면은 줄마다 단추 하나로 접고 누르면 창에서 고른다 */
+  /** 칩 줄은 넓은 화면 전용이다. 좁은 화면은 줄마다 버튼 하나로 접고 누르면 창에서 고른다 */
   chipNav: "hidden min-w-0 rounded-xl px-1.5 py-1 md:block md:px-2",
   chipNavWrapped: "md:h-full md:min-h-0 md:px-0 md:py-0",
-  /** 좁은 화면 단추 격자 — 기본은 반 폭, 넓은 줄(wide)은 한 줄 전체 */
+  /** 좁은 화면 버튼 격자 — 기본은 반 폭, 넓은 줄(wide)은 한 줄 전체 */
   mobilePicker: "grid grid-cols-2 gap-2 px-2 py-1.5 md:hidden",
   /* 한 줄짜리 가로 목록이다 — 접지 않고 손·마우스로 민다(ui-rail).
      칩이 적어 폭이 남으면 가운데 두되, 넘칠 때 앞머리가 잘리지 않게 safe 정렬을 쓴다 */

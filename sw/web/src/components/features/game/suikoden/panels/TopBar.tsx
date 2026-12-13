@@ -1,5 +1,5 @@
 /*
-  천도 v2 — 윗줄: 세력 도장, 날짜, 자원, 메뉴 단추. 고전 전략게임의 상단 정보줄을 얇게.
+  천도 v2 — 윗줄: 세력 도장, 날짜, 자원, 메뉴 버튼. 고전 전략게임의 상단 정보줄을 얇게.
 */
 'use client'
 
@@ -71,7 +71,7 @@ export default function TopBar({ game, onRoster, onDiplomacy, onChronicle, onMen
   return (
     <header className="relative z-10 flex h-12 shrink-0 items-center gap-2 border-b px-2 sm:px-3" style={{ borderColor: INK.line, background: 'linear-gradient(180deg, rgba(10,11,14,0.97), rgba(10,11,14,0.88))' }}>
       <div className="flex min-w-0 shrink-0 items-center gap-2">
-        {/* 아주 좁은 휴대폰(380px 미만)은 도장까지 접어 자원과 단추를 한 줄에 지킨다 */}
+        {/* 아주 좁은 휴대폰(380px 미만)은 도장까지 접어 자원과 버튼을 한 줄에 지킨다 */}
         <Seal color={f?.color ?? INK.goldDim} text={lord?.name ?? '?'} size={28} className="max-[380px]:hidden" />
         {/* 좁은 화면에서는 도장만 두고 자원 칸에 자리를 내준다 */}
         <div className="hidden min-w-0 leading-tight sm:block">
@@ -80,13 +80,13 @@ export default function TopBar({ game, onRoster, onDiplomacy, onChronicle, onMen
         </div>
       </div>
       <div className="mx-1 hidden h-6 w-px bg-white/10 sm:block" />
-      {/* 방랑 중에는 휴대폰 자원 칸이 비어 날짜를 윗줄에 둔다(세력을 세우면 휴대폰 날짜는 달 넘기기 단추로 간다) */}
+      {/* 방랑 중에는 휴대폰 자원 칸이 비어 날짜를 윗줄에 둔다(세력을 세우면 휴대폰 날짜는 달 넘기기 버튼으로 간다) */}
       <div className={`${f ? 'hidden sm:flex' : 'flex min-w-0'} items-baseline gap-2`}>
         <span className="shrink-0 text-[13px] font-bold" style={{ color: INK.text }}>{T.date(year, month)}</span>
         <span className="shrink-0 text-[11px] font-semibold max-sm:hidden" style={{ color: INK.sub }}>{T.seasons[season]}</span>
         <span className="truncate text-[10px]" style={{ color: INK.mute }}>{T.hud.limit(left)}</span>
       </div>
-      {/* 군량 경고까지 붙어 폭이 모자라면 자원 칸만 옆으로 밀어 보고, 오른쪽 단추 줄은 제자리를 지킨다.
+      {/* 군량 경고까지 붙어 폭이 모자라면 자원 칸만 옆으로 밀어 보고, 오른쪽 버튼 줄은 제자리를 지킨다.
           세력을 세운 뒤 태블릿(1024px 미만)은 금·군량·경고만 — 명성·무장·영토까지 두면 768px에서 숫자가 잘렸다 */}
       <div className="ml-auto flex min-w-0 items-center overflow-x-auto">
 

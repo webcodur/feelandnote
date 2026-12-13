@@ -419,7 +419,7 @@ export function EleVoicePicker({
           </span>
         ) : <span />}
         <span className="text-center text-[10px] font-semibold text-slate-400">{v.category ? facetValueLabel(v.category) : '—'}</span>
-        {/* 보이스 ID — 줄에서 읽을 일이 없어 복사 단추만 남긴다(전문은 툴팁) */}
+        {/* 보이스 ID — 줄에서 읽을 일이 없어 복사 버튼만 남긴다(전문은 툴팁) */}
         <button
           type="button"
           onClick={e => { e.stopPropagation(); copyVoiceId(v.voice_id) }}

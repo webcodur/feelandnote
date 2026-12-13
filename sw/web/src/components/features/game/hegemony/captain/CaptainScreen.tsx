@@ -54,7 +54,7 @@ export default function CaptainScreen({ mine, theirs, onAppoint, sfx, hush, onIn
     Enter: appoint,
   });
 
-  // 아주 낮은 노트북 화면은 장식 왕관과 틈을 줄여 미리보기가 붙은 단추에 가리지 않게 한다
+  // 아주 낮은 노트북 화면은 장식 왕관과 틈을 줄여 미리보기가 붙은 버튼에 가리지 않게 한다
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col items-center gap-5 py-2 lg:gap-7 lg:[@media(max-height:700px)]:gap-4">
       <header className="flex max-w-2xl flex-col items-center gap-2 text-center">
@@ -87,7 +87,7 @@ export default function CaptainScreen({ mine, theirs, onAppoint, sfx, hush, onIn
 
       {selected && <CaptainPreview captain={selected} team={mine} />}
 
-      {/* 화면이 낮아 단추가 아래로 밀려나면 미리보기를 보는 동안에도 화면 아래에 붙어 있게 한다 */}
+      {/* 화면이 낮아 버튼이 아래로 밀려나면 미리보기를 보는 동안에도 화면 아래에 붙어 있게 한다 */}
       {selected && (
         <div className="sticky bottom-3 z-10 rounded-2xl shadow-2xl shadow-black/70">
           <GameButton variant="primary" size="lg" hotkey="Enter" icon={<Crown size={20} />} onClick={appoint}>

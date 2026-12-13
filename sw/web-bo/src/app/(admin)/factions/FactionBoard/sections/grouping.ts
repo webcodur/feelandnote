@@ -14,7 +14,7 @@ export interface FactionSection {
   name: string
   /** 분류의 고유색 */
   color: string | null
-  /** 분류(L1) 행의 id — 머리줄에서 그 분류를 열 때 쓴다 */
+  /** 분류(L1) 행의 id — 헤더에서 그 분류를 열 때 쓴다 */
   lv1Id: string | null
   entries: FactionEntrySummary[]
 }

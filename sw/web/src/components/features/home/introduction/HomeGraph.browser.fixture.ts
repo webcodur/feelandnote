@@ -43,7 +43,7 @@ export async function fixture(locale: 'ko' | 'en', personName = 'Stephen Fry', r
         '@/actions/contents/getContentBrief': `export async function getContentBriefResult(contentId){window.introCalls=(window.introCalls||0)+1;await new Promise(resolve=>setTimeout(resolve,${options.introDelay ?? 0}));window.introSettled=(window.introSettled||0)+1;return ${options.failIntro ? '{status:"failed",brief:null}' : `{status:"ready",brief:{contentId,description:${options.intro === undefined ? '(/^(appearance|authored|profession|affiliation)/.test(contentId) ? (contentId.endsWith("1") ? '+JSON.stringify(referenceIntro)+' : "A reading experience with enough detail to extend beyond the visible preview. ".repeat(80)) : "Introduction of "+contentId)' : JSON.stringify(options.intro)}}}`}}`,
         '@/lib/analytics/operation': 'export const beginOperation=()=>()=>{};',
         './HomeWorkCover': empty,
-        // 구매 단추는 서버 조회 모듈을 끌고 온다. 자리와 누르는 크기만 같은 대역으로 세운다.
+        // 구매 버튼은 서버 조회 모듈을 끌고 온다. 자리와 누르는 크기만 같은 대역으로 세운다.
         '@/components/features/commerce/ContentPurchaseAction': 'export default p => <div className={p.className}><a data-coupang-partners href="#purchase" style={{display:"flex",height:44,alignItems:"center",justifyContent:"center"}}>Buy</a></div>;',
         '@/components/ui/media-objects/InteractiveMediaCover': 'export default p => <img src={p.image} alt={p.title} style={{width:"100%",height:"100%"}}/>;',
         '@/components/ui/ImageViewerModal': 'import {createPortal} from "react-dom"; export default p => createPortal(<div role="dialog" aria-label={p.alt} data-test-cover-preview style={{position:"fixed",inset:20,zIndex:100,background:"white"}}><img src={p.src} alt={p.alt}/><button onClick={p.onClose}>Close</button></div>,document.body);',

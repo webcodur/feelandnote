@@ -144,7 +144,7 @@ export function useBattle({ initial, fresh, hooks, onEnd, onSave }: Options) {
     if (result.command) void run(result.command, before);
   }, [ui, run]);
 
-  // #region 행동 단추
+  // #region 행동 버튼
   const act = useCallback(async (action: Action) => {
     setUi(BUSY);
     await apply(action);

@@ -71,8 +71,8 @@
     font-size: 1.25rem !important;
   }
 
-  /* 손가락으로 누르는 조작 단추에만 최소 크기를 준다.
-     문장 속에 섞인 단추(data-inline)는 글줄의 일부라 44px을 씌우면 줄 높이가 깨진다 —
+  /* 손가락으로 누르는 조작 버튼에만 최소 크기를 준다.
+     문장 속에 섞인 버튼(data-inline)는 글줄의 일부라 44px을 씌우면 줄 높이가 깨진다 —
      제목 아래 창작자 줄이 실제로 8px 넘쳐 잘렸다. */
   .detailTypography button:not([data-inline]):not([aria-pressed][class~="min-h-8"]):not([aria-haspopup="dialog"][class~="min-h-8"]),
   .detailTypography input,
@@ -87,9 +87,9 @@
 
 /*
   좁은 화면 — 손가락으로 누르는 쪽이라 오히려 여기에 최소 크기가 필요하다.
-  넓은 화면에만 44px을 걸어 두고 좁은 화면은 비워 둔 탓에, 기호만 든 단추가
-  24px까지 작아져 있었다. 글자가 든 단추는 폭이 레이아웃을 밀어내므로
-  기호 단추부터 잡는다.
+  넓은 화면에만 44px을 걸어 두고 좁은 화면은 비워 둔 탓에, 기호만 든 버튼이
+  24px까지 작아져 있었다. 글자가 든 버튼은 폭이 레이아웃을 밀어내므로
+  기호 버튼부터 잡는다.
 */
 @media (max-width: 639px) {
   .detailTypography button:has(> svg:only-child) {

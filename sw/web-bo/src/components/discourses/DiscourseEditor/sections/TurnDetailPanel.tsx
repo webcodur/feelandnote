@@ -29,7 +29,7 @@ type Props = {
   /** 디스크에 그 음원이 있으면 메타 — 미리듣기·길이 대조에 쓴다 */
   voiceMeta?: DiscourseVoiceMeta
   onChange: (next: Turn) => void
-  /** 넘기면 머리에 닫기 단추가 붙는다 — 사진 열 안에서는 묶음 머리의 「설정」이 그 역할을 한다 */
+  /** 넘기면 머리에 닫기 버튼이 붙는다 — 사진 열 안에서는 묶음 머리의 「설정」이 그 역할을 한다 */
   onClose?: () => void
 }
 
