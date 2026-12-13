@@ -2,6 +2,8 @@ name: Warm Web Caches
 
 # 배포로 캐시 키가 바뀌면 허브 화면의 데이터 캐시가 전부 식는다. 매시 공개 핵심 경로를 열어
 # 캐시를 데우고, 어느 하나라도 2xx가 아니면 실패시켜 기본 가동 감시도 겸한다.
+# 러너는 호스팅 대역이라 인물 상세에서 Cloudflare 챌린지(403 + cf-mitigated)를 받을 때가 있다.
+# 챌린지는 사이트 장애가 아니므로 건너뛴 것으로 적고 실패로 세지 않는다. 서버가 낸 403은 그대로 실패다.
 on:
   schedule:
     - cron: '17 * * * *'
@@ -15,6 +17,7 @@ jobs:
         shell: bash
         run: |
           failures=0
+          headers=$(mktemp)
 
           for path in \
             /ko \
@@ -44,6 +47,7 @@ jobs:
               --max-redirs 5 \
               --cookie "" \
               --output /dev/null \
+              --dump-header "$headers" \
               --write-out "%{http_code} %{time_total}s %{url_effective}" \
               --connect-timeout 10 \
               --max-time 60 \
@@ -54,6 +58,8 @@ jobs:
               status="${result%% *}"
               if [[ "$status" == 2* ]]; then
                 echo "$path -> $result"
+              elif grep -qi "^cf-mitigated:" "$headers"; then
+                echo "::notice title=Skipped by Cloudflare challenge::$path -> $result"
               else
                 echo "::error title=Public route returned non-2xx::$path -> $result"
                 failures=$((failures + 1))
