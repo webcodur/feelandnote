@@ -71,7 +71,7 @@ function CoverCard({
     );
   }
 
-  // 등록 작품은 공통 카드로 그린다 — 감상 인원·구매 액션을 함께 받는다. 둘러보는 목록이라 머리줄(분류·담기 메뉴)은 뺀다.
+  // 등록 작품은 공통 카드로 그린다 — 감상 인원·구매 액션을 함께 받는다. 둘러보는 목록이라 헤더(분류·담기 메뉴)은 뺀다.
   return (
     <ContentCard
       contentId={item.contentId}
@@ -97,7 +97,7 @@ interface CuratedTileGridProps {
   /** 현재 화면에 그릴 작품만 받는다. */
   items: CuratedListItem[];
   columnsClassName: string;
-  /** 격자와 파트너스 고지문 사이에 끼우는 것(더 보기 단추 등) */
+  /** 격자와 파트너스 고지문 사이에 끼우는 것(더 보기 버튼 등) */
   children?: ReactNode;
 }
 

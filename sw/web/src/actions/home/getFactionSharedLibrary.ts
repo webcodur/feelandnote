@@ -39,7 +39,7 @@ export interface SharedContent {
   type: string;
   celebCount: number;
   celebs: SharedContentCeleb[];
-  /** 한국어 도서의 쿠팡 상품 주소(YES24 옆 보조 단추) — 없으면 null */
+  /** 한국어 도서의 쿠팡 상품 주소(YES24 옆 보조 버튼) — 없으면 null */
   coupangUrl: string | null;
   /** 한국어 판본 id — YES24 연결이 같은 판본을 찾는 데 쓴다 */
   editionId?: number;

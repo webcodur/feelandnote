@@ -29,7 +29,7 @@ async function fetchChosenLibrary(
 
   const result = toScriptureResult(data as Record<string, unknown>[] | null, locale, page, limit)
 
-  // 카드 발꿈치의 구매 단추가 읽는다 — RPC 반환에 없는 제휴 링크를 이 페이지 도서만 따로 채운다
+  // 카드 발꿈치의 구매 버튼이 읽는다 — RPC 반환에 없는 제휴 링크를 이 페이지 도서만 따로 채운다
   await attachBookAffiliateUrls(db, result.contents, locale)
   return result
 }

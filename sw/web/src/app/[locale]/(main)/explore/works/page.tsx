@@ -56,7 +56,7 @@ export default async function WorksPage({ searchParams }: { searchParams: Promis
       </AsyncIntlProvider>
       <div>
         <HubSection title={titles[0]} id={hubSectionId(0, hubGroup)} index={0} total={titles.length} hideDivider>
-          {/* 분야를 바꾸면 그 분야 차트를 새로 불러오는 동안 자리표를 보인다 */}
+          {/* 분야를 바꾸면 그 분야 차트를 새로 불러오는 동안 플레이스홀더를 보인다 */}
           <Lane key={`${category}-${source ?? ""}`} fallback={<PendingBlock variant="grid" count={10} label={pending("loading")} />}>
             <BestsellerMain category={category} source={source} />
           </Lane>

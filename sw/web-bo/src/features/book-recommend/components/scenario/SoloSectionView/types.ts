@@ -1,6 +1,6 @@
 /** 마디 안 이미지 전환 한 칸 — Remotion solo-build.ts의 SoloImageChange 와 동일 형태. */
 export interface SoloImageChange {
-  /** 이미지 파일 — 'episodes/...' 풀 경로(쇼츠와 동일). 비면 '' (자리표시) */
+  /** 이미지 파일 — 'episodes/...' 풀 경로(쇼츠와 동일). 비면 '' (플레이스홀더) */
   image: string
   /** 전환 시작 문장/절 — 본문 내 위치(글자수 비율)로 전환 시각 산정 */
   text?: string

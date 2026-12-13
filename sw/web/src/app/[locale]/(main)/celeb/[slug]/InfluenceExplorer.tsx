@@ -11,7 +11,7 @@
 //
 // 모듈 목록:
 // - influence/influence-helpers.ts — 컴팩트 개수 상수·선택 타입·순위 계산 순수 함수
-// - influence/RankActionButton.tsx — 순위 숫자 단추
+// - influence/RankActionButton.tsx — 순위 숫자 버튼
 // - influence/PersonCardMetrics.tsx — 카드 안 상위 지표 2개 + 총점
 // - influence/RankingSection.tsx — 이웃 순위 가로 목록 구획
 // - influence/LeadersSection.tsx — 분야별 1위 탭·패널 구획

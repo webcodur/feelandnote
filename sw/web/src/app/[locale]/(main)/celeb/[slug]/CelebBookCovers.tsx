@@ -3,7 +3,7 @@
  * - 책장은 한 권씩 펼친다. 나머지 책의 표지·제목을 원문에 싣는다(검색·이미지 검색이 읽는다)
  * - 누르면 책장이 그 책으로 넘어간다. 새 창으로 열면 작품 페이지다
  * - 첫 화면에는 앞의 일부만 싣고 나머지는 이어 붙인다(제목의 권수와 보이는 권수가 어긋나지 않게).
- *   단추는 참여 작품 목록(FilmographyList)과 같은 문법이다 — 「+N」(PC는 휴대폰의 두 배)과 「전체 보기」
+ *   버튼은 참여 작품 목록(FilmographyList)과 같은 문법이다 — 「+N」(PC는 휴대폰의 두 배)과 「전체 보기」
  * - 함께 보기: ReviewsSection.tsx, CelebDataSections.tsx(표지 고르기)
  * ───────────────────────────────────────────── */
 "use client";
@@ -63,7 +63,7 @@ export default function CelebBookCovers({ userId, nickname, items: initialItems,
       setItems([...items, ...added]);
       setLoadedPages(loadedPages + pages.length);
     } catch {
-      // 실패하면 단추가 그대로 남아 다시 누를 수 있다
+      // 실패하면 버튼이 그대로 남아 다시 누를 수 있다
     } finally {
       setLoading(null);
     }

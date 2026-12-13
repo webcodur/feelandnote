@@ -39,7 +39,7 @@ export function useHegemonyDialogue(cards: readonly BattleCard[], sfxMuted: bool
       showDialogue(card.id, card.speechTone, type, { nickname: card.nickname, avatarUrl: card.avatarUrl }),
     [showDialogue],
   );
-  // 다음 라운드로 넘어가면 앞 라운드 대사를 거둔다. 자막은 화면 아래에 떠서 손패와 출전 단추를 가린다
+  // 다음 라운드로 넘어가면 앞 라운드 대사를 거둔다. 자막은 화면 아래에 떠서 손패와 출전 버튼을 가린다
   const hush = useCallback(() => handleSubtitle(null), [handleSubtitle]);
   return useMemo(() => ({ say, hush }), [say, hush]);
 }

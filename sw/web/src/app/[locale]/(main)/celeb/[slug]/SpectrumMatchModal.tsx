@@ -263,7 +263,7 @@ export default function SpectrumMatchModal({
               </p>
             </div>
 
-            {/* 비교 인물 쪽에는 그 인물로 건너가는 단추를 붙인다 — 아래 단추 줄을 없앤 대신이다 */}
+            {/* 비교 인물 쪽에는 그 인물로 건너가는 버튼을 붙인다 — 아래 버튼 줄을 없앤 대신이다 */}
             <div className="min-w-0 text-center">
               <div className="relative mx-auto inline-flex">
                 <div

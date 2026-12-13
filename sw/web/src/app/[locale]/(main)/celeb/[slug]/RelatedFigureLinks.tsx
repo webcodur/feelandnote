@@ -11,7 +11,7 @@
         여기서 실제 <a> 링크를 세워 인물 상세끼리 그물로 잇는다.
         근거 있는 사이를 먼저 세우고, 관계가 얇은 인물은 남은 자리를 직군·시대·나라가
         가까운 인물로 채운다 — 순위 규칙은 lib/celeb/relatedFigures.ts가 쥔다.
-        행은 공용 FigurePersonRows가 그린다 — 얼굴은 확대, 중앙은 대사, 우측 단추는 인물 상세다.
+        행은 공용 FigurePersonRows가 그린다 — 얼굴은 확대, 중앙은 대사, 우측 버튼은 인물 상세다.
 */
 
 import { getLocale, getTranslations } from "next-intl/server";
@@ -69,7 +69,7 @@ export default async function RelatedFigureLinks({
   return (
     <div className="w-full pt-4 md:pt-6">
       {/* 제목은 본문 구획 머리(relatedFigures 목차 항목)가 맡는다. 여기서 또 달면 겹친다.
-          얼굴은 확대, 중앙은 대사 읊기, 우측 단추는 인물 상세 — 조작은 클라이언트 행이 맡고,
+          얼굴은 확대, 중앙은 대사 읊기, 우측 버튼은 인물 상세 — 조작은 클라이언트 행이 맡고,
           상세로 가는 실링크는 행 안 앵커로 남아 크롤러 경로가 끊기지 않는다 */}
       <FigurePersonRows
         locale={locale}

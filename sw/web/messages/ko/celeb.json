@@ -366,7 +366,7 @@
     "factionShelfIntroMixed": "선택한 주제와 관련된 책입니다.",
     "authoredByBadge": "{name} 지음",
     "affiliationBooksOpen": "{name} 관련 도서 전체 보기",
-    "bookRelationsLoading": "책과 인물의 관계를 불러오는 중",
+    "bookRelationsLoading": "관련 인물을 불러오는 중",
     "bookRelationAppeared": "등장한 인물",
     "bookRelationAuthored": "집필한 인물",
     "bookRelationRead": "감상한 인물",

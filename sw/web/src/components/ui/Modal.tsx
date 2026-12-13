@@ -76,7 +76,7 @@ const SIZE_CLASSES = {
   full: "max-w-4xl",
 };
 
-// 닫기 단추는 누르는 칸 44px(아이콘 20px). 금 테두리 없이 바탕 위에 조용히 두고, hover에 면이 즉시 밝아진다
+// 닫기 버튼은 누르는 칸 44px(아이콘 20px). 금 테두리 없이 바탕 위에 조용히 두고, hover에 면이 즉시 밝아진다
 export const CLOSE_BUTTON_STYLE =
   "z-[70] flex size-11 items-center justify-center rounded-full bg-bg-card/70 text-text-secondary backdrop-blur-sm hover:bg-bg-stone-light hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70";
 const DEFAULT_CLOSE_BUTTON = `absolute end-1.5 top-1.5 sm:end-3 sm:top-3 ${CLOSE_BUTTON_STYLE}`;

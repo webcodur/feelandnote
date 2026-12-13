@@ -147,13 +147,13 @@ interface BottomNavigationProps {
   label: string;
   previousLabel: string;
   nextLabel: string;
-  /** 가운데 칸 — 지금 보는 작품의 상세 페이지로 가는 링크. 없으면 이동 단추만 둔다 */
+  /** 가운데 칸 — 지금 보는 작품의 상세 페이지로 가는 링크. 없으면 이동 버튼만 둔다 */
   detailHref?: string;
   detailLabel?: string;
   disabled: boolean;
   onPrevious: () => void;
   onNext: () => void;
-  /** 긴 본문을 다 읽은 자리에서 넘기는 화면은 넓은 화면에도 이동 단추를 둔다 */
+  /** 긴 본문을 다 읽은 자리에서 넘기는 화면은 넓은 화면에도 이동 버튼을 둔다 */
   showOnDesktop?: boolean;
   testPrefix?: string;
 }

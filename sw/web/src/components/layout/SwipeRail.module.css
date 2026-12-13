@@ -3,7 +3,7 @@
   기능: 위아래 스와이프 막대의 생김새
   책임: 휴대폰 폭에서는 숨기고, PC 폭에서 화면 오른쪽에 넓고 반투명한 판으로 세운다.
         스크롤바처럼 보이면 안 된다 — 좁은 띠가 아니라 손바닥으로 밀 만한 넓은 유리판이다.
-        좌측 목차 레일과 달리 헤더 아래부터 음악 단추 위까지 길게 서서 구분된다.
+        좌측 목차 레일과 달리 헤더 아래부터 음악 버튼 위까지 길게 서서 구분된다.
         끌기 연출은 SwipeRail.tsx가 track에 올리는 CSS 변수(--pin-y·--pin-shift)로 그린다.
         판 전체는 hover·끌기에 반응하지 않는다. 반응은 커서와 누른 자리의 선 하나뿐이다.
 */
@@ -19,7 +19,7 @@
   --content-max: var(--content-max-default, 1200px);
 
   position: fixed;
-  /* 아래는 음악 단추(bottom 32px + 44px)를 피해 100px을 비운다. 위도 헤더 아래 같은 100px을 비워 위아래가 같다 */
+  /* 아래는 음악 버튼(bottom 32px + 44px)를 피해 100px을 비운다. 위도 헤더 아래 같은 100px을 비워 위아래가 같다 */
   top: calc(var(--layer-header-h) + 100px);
   right: max(16px, calc((100% - var(--content-max)) / 2 - var(--rail-width) - 24px));
   bottom: 100px;
@@ -132,7 +132,7 @@
   outline-offset: -2px;
 }
 
-/* ── 설정: 판 우상단에 뜬 단추와 감도 창 ── */
+/* ── 설정: 판 우상단에 뜬 버튼과 감도 창 ── */
 .foot {
   position: absolute;
   top: 6px;

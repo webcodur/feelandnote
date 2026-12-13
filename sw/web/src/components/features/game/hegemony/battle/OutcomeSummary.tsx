@@ -1,7 +1,7 @@
 /*
   파일명: components/features/game/hegemony/battle/OutcomeSummary.tsx
   기능: 라운드 결과 요약
-  책임: 판정(상성·맞대결 판정·일기토)과 양측 효과를 두 칸에 적고, 다음 라운드(또는 결과 보기) 단추를 둔다.
+  책임: 판정(상성·맞대결 판정·일기토)과 양측 효과를 두 칸에 적고, 다음 라운드(또는 결과 보기) 버튼을 둔다.
 */
 "use client";
 

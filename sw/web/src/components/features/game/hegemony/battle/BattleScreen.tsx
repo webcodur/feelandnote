@@ -111,7 +111,7 @@ export default function BattleScreen({ battle, difficulty, game, sfx, say, hush,
   const duelApts = mirror ? { pair: aptitudePair(mirror.mine / 100, mirror.theirs / 100), tie: mirror.mine === mirror.theirs } : null;
 
   const planGuide = !selected ? text.battle.chooseCard : !flow.command ? text.battle.chooseCommand : text.battle.ready;
-  // 따로 안내 줄을 두지 않고, 고를 것이 남았으면 출전 단추가 그 안내를 대신 보여 준다
+  // 따로 안내 줄을 두지 않고, 고를 것이 남았으면 출전 버튼이 그 안내를 대신 보여 준다
   const deployLabel = planning && !(selected && flow.command) ? planGuide : text.battle.deploy;
 
   const hasOverlay = step === "recall" || !!duelApts || !!outcome;
@@ -142,7 +142,7 @@ export default function BattleScreen({ battle, difficulty, game, sfx, say, hush,
   const menu = <BattleMenu records={battle.records} nameOf={nameOf} duelsLeft={player.duelsLeft} onForfeit={game.forfeit} compact={!wide} />;
 
   return (
-    // 좁은 화면의 아래 여백은 끝까지 내렸을 때 마지막 예상 전과 줄이 떠 있는 음악 단추 밑에 깔리지 않게 둔다
+    // 좁은 화면의 아래 여백은 끝까지 내렸을 때 마지막 예상 전과 줄이 떠 있는 음악 버튼 밑에 깔리지 않게 둔다
     <div className={`mx-auto flex w-full max-w-[1400px] flex-col gap-2.5 ${wide ? "h-full min-h-0" : "flex-1 pt-1 pb-14"}`}>
       <BattleHud round={round} mandates={battle.mandates} player={player} ai={ai} change={outcome?.change ?? null} cards={cards} />
       {!wide && (

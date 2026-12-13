@@ -1,7 +1,7 @@
 /*
   파일명: components/features/game/hegemony/draft/DraftHeader.tsx
-  기능: 선발 머리줄
-  책임: 묶음 진행 점, 지금 누구 차례인지, 다시 뽑기·자동 선발 단추를 보여 준다.
+  기능: 선발 헤더
+  책임: 묶음 진행 점, 지금 누구 차례인지, 다시 뽑기·자동 선발 버튼을 보여 준다.
 */
 "use client";
 

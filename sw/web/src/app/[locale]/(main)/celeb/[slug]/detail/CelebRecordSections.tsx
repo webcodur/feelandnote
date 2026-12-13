@@ -124,7 +124,7 @@ export default function CelebRecordSections({
       ) : <p className="whitespace-pre-line">{monologue}</p>,
     },
     analysis: {
-      // 지표 줄·이동 단추가 촘촘한 구획은 hover를 한 단 세게 준다(globals.css .section-hover-strong)
+      // 지표 줄·이동 버튼이 촘촘한 구획은 hover를 한 단 세게 준다(globals.css .section-hover-strong)
       className: "section-hover-strong",
       render: () => analysisItem && (initialAnalysis ? (
         <FigureAnalysisTabs

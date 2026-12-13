@@ -3,7 +3,7 @@ import type { CuratedHub } from "@/actions/library/types";
 /*
   기관 선정의 조건. 기관을 이름순으로 세우고 그 선정 목록을 카드 한 장씩으로 진열한다.
   거르기는 기관과 목록에 적용하며, 쪽 나눔은 기관 단위라 같은 기관의 목록이 쪽 사이에서 갈라지지 않는다.
-  정렬은 두지 않는다. 조건은 국가·주제·기관 종류 셋이며 조작 줄에 셋 다 펼쳐 둔다(한 단추 안에 접지 않는다).
+  정렬은 두지 않는다. 조건은 국가·주제·기관 종류 셋이며 조작 줄에 셋 다 펼쳐 둔다(한 버튼 안에 접지 않는다).
 */
 /** 한 쪽에 싣는 기관 수. 목록 카드는 이보다 조금 많다 */
 export const CURATOR_PAGE_SIZE = 24;
@@ -59,7 +59,7 @@ export function shownLists(curators: ReturnType<typeof filterCurators>) {
 }
 
 /** 한 조건에서 고를 거리가 있는가 — 골랐을 때 기관이 줄어드는 선택지가 하나라도 있어야 한다.
- *  게임·음악은 기관이 모두 시상 기관이고 주제가 없어, 골라도 목록이 그대로인 단추는 잠근다.
+ *  게임·음악은 기관이 모두 시상 기관이고 주제가 없어, 골라도 목록이 그대로인 버튼은 잠근다.
  *  counts는 선택지마다 해당하는 기관 수, total은 지금 매체의 기관 수다 */
 export function hasFacetChoice(counts: readonly number[], total: number): boolean {
   return counts.some(count => count > 0 && count < total);

@@ -23,7 +23,7 @@ export interface LibraryContent {
   thumbnail_en?: string | null
   has_en_edition?: boolean | null
   title_badge?: TitleBadge | null
-  /** 화면 언어 판본의 제휴 링크 배열(content_locales.affiliate_url). 구매 단추를 그리는 목록만 채운다 */
+  /** 화면 언어 판본의 제휴 링크 배열(content_locales.affiliate_url). 구매 버튼을 그리는 목록만 채운다 */
   affiliate_url?: unknown
 }
 
@@ -150,7 +150,7 @@ export interface CuratedListItem {
   hasEnEdition: boolean
   /** 요청 locale의 확인된 언어판 제목이 아닐 때 제목 앞에 붙는 표시 */
   titleBadge: TitleBadge | null
-  /** 한국어판 쿠팡 파트너스 링크. 없으면 구매 단추를 흐리게 둔다 — 단추 자리는 늘 지킨다 */
+  /** 한국어판 쿠팡 파트너스 링크. 없으면 구매 버튼을 흐리게 둔다 — 버튼 자리는 늘 지킨다 */
   coupangUrl: string | null
 }
 

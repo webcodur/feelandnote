@@ -28,7 +28,7 @@ interface HeaderProfileMenuProps {
   isLoggedIn?: boolean;
 }
 
-// 머리 단추와 메뉴 속 프로필 칸이 같은 얼굴을 크기만 달리해 쓴다
+// 머리 버튼과 메뉴 속 프로필 칸이 같은 얼굴을 크기만 달리해 쓴다
 function ProfileAvatar({ url, alt, className }: { url: string | null | undefined; alt: string; className: string }) {
   return url ? (
     <div className={`relative shrink-0 overflow-hidden rounded-full ring-2 ring-white/10 ${className}`}>

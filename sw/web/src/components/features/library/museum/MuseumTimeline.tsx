@@ -84,7 +84,7 @@ export default function MuseumTimeline({
   const viewType = SUB_CATEGORY_VIEW_TYPE[timelineKey] ?? 'timeline';
   const eras = erasProp ?? data.timelines[timelineKey] ?? data.defaultTimeline;
 
-  /* 시대 목차 — 공용 아틀라스 내비(넓은 화면 옆 레일·좁은 화면 하단 띠+시트).
+  /* 시대 목차 — 공용 아틀라스 내비(넓은 화면 옆 레일·좁은 화면 하단 바+시트).
      현재 시대 추적·부드러운 이동·해시 새김도 같은 공용 엔진이 쥔다 */
   const eraSectionIds = useMemo(() => eras.map((era) => `era-${era.id}`), [eras]);
   const { activeSectionId, navigate } = useSectionNavigation(eraSectionIds);

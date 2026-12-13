@@ -16,7 +16,7 @@ import { useHegemonyAudio } from "./hooks/useHegemonyAudio";
 import { useHegemonyGame } from "./hooks/useHegemonyGame";
 import { useHegemonyText } from "./text";
 
-/** 머리줄 경로에 붙는 단계 이름 (shared.game.phase) */
+/** 헤더 경로에 붙는 단계 이름 (shared.game.phase) */
 const PHASE_CRUMB: Record<Phase, string | null> = {
   title: null,
   loading: "loading",

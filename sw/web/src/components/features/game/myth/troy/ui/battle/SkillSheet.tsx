@@ -1,7 +1,7 @@
 /*
   파일명: components/features/game/myth/troy/ui/battle/SkillSheet.tsx
   기능: 트로이 전쟁 기술 확인 칸
-  책임: 기술 단추를 누르면 곧바로 쓰지 않고 이름·설명을 먼저 보여 준다. 스스로 거는 기술은 「쓰기」로 쓰고,
+  책임: 기술 버튼을 누르면 곧바로 쓰지 않고 이름·설명을 먼저 보여 준다. 스스로 거는 기술은 「쓰기」로 쓰고,
         대상을 고르는 기술은 판에서 대상을 누르라고 알린다. 휴대폰에서도 기술 설명을 읽을 수 있게 하려는 칸이다.
 */ // ------------------------------
 "use client";
@@ -16,7 +16,7 @@ interface Props {
   unit: Unit;
   skill: SkillKey;
   names: Names;
-  // 대상을 고르는 중이면 true(쓰기 단추 대신 안내를 보인다)
+  // 대상을 고르는 중이면 true(쓰기 버튼 대신 안내를 보인다)
   picking: boolean;
   onUse: () => void;
   onCancel: () => void;

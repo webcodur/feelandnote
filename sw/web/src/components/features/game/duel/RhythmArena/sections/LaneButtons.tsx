@@ -1,7 +1,7 @@
 /*
   파일명: components/features/game/duel/RhythmArena/sections/LaneButtons.tsx
-  기능: 격돌 칸 단추 줄
-  책임: 놀이 칸과 같은 세 칸 격자로 단추를 둔다. 누르는 순간(pointerdown) 판정해 늦음을 줄이고,
+  기능: 격돌 칸 버튼 줄
+  책임: 놀이 칸과 같은 세 칸 격자로 버튼을 둔다. 누르는 순간(pointerdown) 판정해 늦음을 줄이고,
         지금 칠 원이 가까운 칸은 useRhythmLoop가 단 data-state로 즉시 밝힌다.
 */
 "use client";

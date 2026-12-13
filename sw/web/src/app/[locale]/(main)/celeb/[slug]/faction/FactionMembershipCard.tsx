@@ -6,7 +6,7 @@
  *
  * 탐색 세력도감 페이지의 뼈대를 따른다 — 중앙 제목(인원 수는 제목 우측에 떠 있다),
  * 테마 소개, 「세력과 이 인물」 위치 패널, 동료 인물 격자.
- * 도감 이동은 제목 우측 끝의 화살표 단추가 맡는다.
+ * 도감 이동은 제목 우측 끝의 화살표 버튼이 맡는다.
  * ───────────────────────────────────────────── */
 "use client";
 
@@ -62,7 +62,7 @@ function useClipped(expanded: boolean, deps: readonly unknown[]) {
   const ref = useRef<HTMLDivElement | null>(null);
   const [clipped, setClipped] = useState(false);
   useLayoutEffect(() => {
-    if (expanded) return; // 펼친 동안은 접을 단추가 필요하니 다시 재지 않는다
+    if (expanded) return; // 펼친 동안은 접을 버튼이 필요하니 다시 재지 않는다
     const measure = () => {
       const el = ref.current;
       setClipped(el ? el.scrollHeight > el.clientHeight + 1 : false);
@@ -127,7 +127,7 @@ export default function FactionMembershipCard({
   return (
     <div>
       {/* 도감 머리 — 제목은 가운데, 인원 수는 제목 오른쪽에 떠 있어 가운데 맞춤에
-          끼어들지 않는다. 도감 이동은 우측 끝의 화살표 단추 하나다 */}
+          끼어들지 않는다. 도감 이동은 우측 끝의 화살표 버튼 하나다 */}
       <header className="relative border-b border-white/10 pb-5 md:pb-6">
         <div className="mx-auto max-w-3xl">
           <div className="px-14 text-center">

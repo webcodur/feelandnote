@@ -2,7 +2,7 @@
   파일명: /components/ui/SwipeControls.tsx
   기능: 옆으로 넘기는 줄의 조작대
   책임: 바로 앞 형제인 가로 스냅 줄을 붙잡아 세 가지를 맡는다.
-        지금 몇 번째 쪽인지 점으로 보이고, 좌우 단추로 옮기고, 마우스로 끌어 밀게 한다.
+        지금 몇 번째 쪽인지 점으로 보이고, 좌우 버튼으로 옮기고, 마우스로 끌어 밀게 한다.
         가로 스크롤은 손가락과 트랙패드만 받으므로, 작은 창을 마우스로 보는 사람은
         끌어도 아무 일이 없다 — 그 자리를 이 부품이 메운다.
 */ // ------------------------------
@@ -173,8 +173,8 @@ export default function SwipeControls({
     const target = pageOffset(deck, bounded);
     if (target === null) return;
 
-    /* 손가락이 아니라 단추로 넘기는 자리다. 미끄러지는 연출을 넣으면 좁은 화면에서
-       옆 쪽이 스쳐 지나가며 어지럽고, 다 도착하기 전에 다음 단추를 누르면 중간에서 끊긴다 */
+    /* 손가락이 아니라 버튼으로 넘기는 자리다. 미끄러지는 연출을 넣으면 좁은 화면에서
+       옆 쪽이 스쳐 지나가며 어지럽고, 다 도착하기 전에 다음 버튼을 누르면 중간에서 끊긴다 */
     deck.scrollTo({ left: target, behavior: "instant" });
     setActive(bounded);
   }, [count]);
@@ -206,7 +206,7 @@ export default function SwipeControls({
 
       {count > MAX_DOTS ? (
         // 쪽이 많으면 점 줄이 화면을 넘는다. 숫자 한 칸으로 대신하고 폭을 미리 잡아
-        // 9→10처럼 자릿수가 늘어도 좌우 단추가 밀리지 않게 한다
+        // 9→10처럼 자릿수가 늘어도 좌우 버튼이 밀리지 않게 한다
         <span
           className={cn(
             "text-center font-mono tabular-nums text-text-secondary",

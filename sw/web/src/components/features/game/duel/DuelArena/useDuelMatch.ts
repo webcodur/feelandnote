@@ -55,7 +55,7 @@ export function useDuelMatch(playerCard: BattleCard, aiCard: BattleCard, command
   useEffect(() => clearTimers, [clearTimers]);
 
   const winner: DuelWinner = hp.player > hp.ai ? "player" : hp.ai > hp.player ? "ai" : "draw";
-  // 계속 단추와 저절로 넘어가는 시계가 겹쳐도 결과는 한 번만 알린다
+  // 계속 버튼과 저절로 넘어가는 시계가 겹쳐도 결과는 한 번만 알린다
   const finish = useCallback(() => {
     if (done.current) return;
     done.current = true;

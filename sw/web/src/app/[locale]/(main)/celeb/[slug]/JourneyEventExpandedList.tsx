@@ -87,7 +87,7 @@ export default function JourneyEventExpandedList({
               key={event.id ?? index}
               className="group w-full shrink-0 snap-start overflow-hidden rounded-xl border border-white/[0.08] bg-bg-secondary/35 md:w-auto md:shrink"
             >
-              {/* 머리: 번호 + 연도·지명 — 연대기 카드 머리줄과 같은 자리 */}
+              {/* 머리: 번호 + 연도·지명 — 연대기 카드 헤더와 같은 자리 */}
               <div className="relative flex items-center justify-center gap-3 border-b border-accent-dim/20 px-12 py-2.5 md:px-14">
                 <span
                   aria-label={t("timelineCurrent", { current: index + 1 })}

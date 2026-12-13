@@ -9,7 +9,7 @@ interface NoEditionBadgeProps {
   contentType: string | null | undefined;
   badge?: TitleBadge | null;
   className?: string;
-  /** chip: 제목 앞 고정 표기(목록 행) · cover: 표지 한가운데 가로 띠(표지 카드) */
+  /** chip: 제목 앞 고정 표기(목록 행) · cover: 표지 한가운데 가로 바(표지 카드) */
   variant?: "chip" | "cover";
 }
 
@@ -34,7 +34,7 @@ function EditionChip({ badge, className }: { badge: TitleBadge; className?: stri
   );
 }
 
-/** 표지 한가운데 가로 띠. 표지 그림 위에서도 읽히도록 어두운 바탕과 위아래 금색 선을 둔다. */
+/** 표지 한가운데 가로 바. 표지 그림 위에서도 읽히도록 어두운 바탕과 위아래 금색 선을 둔다. */
 function EditionCoverBand({ badge, className }: { badge: ReturnType<typeof getEditionAvailabilityBadge>; className?: string }) {
   const t = useTranslations("content.edition");
   if (badge === "out-of-print") return <OutOfPrintBadge badge={badge}

@@ -36,7 +36,7 @@ export default function PurchaseOpener({ type, onOpen, expanded, className, prim
   </button>;
 }
 
-/** 서점 선택창 없이 한 서점으로 곧바로 보내는 단추 — 크기·반응은 PurchaseOpener와 같다 */
+/** 서점 선택창 없이 한 서점으로 곧바로 보내는 버튼 — 크기·반응은 PurchaseOpener와 같다 */
 export function PurchaseDirectLink({ href, label, ariaLabel, storeClassName, affiliate, coupangPartners = false, className, onClick }: {
   href: string;
   label: string;
@@ -56,7 +56,7 @@ export function PurchaseDirectLink({ href, label, ariaLabel, storeClassName, aff
     className={cn(OPENER_BASE, OPENER_SIZE, "font-semibold tracking-tight [text-shadow:0_1px_1px_rgb(0_0_0/0.22)] shadow-[inset_0_1px_0_rgb(255_255_255/0.3),0_1px_2px_rgb(0_0_0/0.14)]", storeClassName, className)}>
     {/* 아이콘·이름·화살표를 한 덩어리로 묶어, 테두리·그림자(즉시)와 함께 하나의 반응으로 움직인다 */}
     <span className={cn("min-w-0 gap-1.5", BOOK_PURCHASE_LABEL_STYLE)}>
-      {/* 화살표는 이름이 잘리지 않는 폭(148px)부터 붙는다. 표지 폭(128px) 단추에서는 이름이 먼저다. */}
+      {/* 화살표는 이름이 잘리지 않는 폭(148px)부터 붙는다. 표지 폭(128px) 버튼에서는 이름이 먼저다. */}
       <ShoppingBag size={15} aria-hidden className="shrink-0" />
       <span className="min-w-0 truncate">{label}</span>
       <ArrowUpRight size={14} aria-hidden className="hidden shrink-0 opacity-80 @min-[148px]/purchase:block" />

@@ -19,7 +19,7 @@ interface ArchiveActionRowProps {
   onSearchChange: (query: string) => void;
   onSearch: () => void;
   onClearSearch: () => void;
-  /** 지금 목록에 적용된 검색어가 있는지. 검색대를 비운 뒤 검색 버튼을 초기화 단추로 살릴지 정한다 */
+  /** 지금 목록에 적용된 검색어가 있는지. 검색대를 비운 뒤 검색 버튼을 초기화 버튼으로 살릴지 정한다 */
   hasAppliedSearch: boolean;
   viewMode: ViewMode;
   onViewModeChange: (mode: ViewMode) => void;

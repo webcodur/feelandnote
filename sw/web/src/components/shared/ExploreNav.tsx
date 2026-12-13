@@ -1,7 +1,7 @@
 /*
   파일명: /components/shared/ExploreNav.tsx
   기능: 탐색 도감 선택기 — 신화 탐색(지역·신화·그룹)과 세력도감(섹션·테마·진영)이 함께 쓴다
-  책임: 줄 목록 하나로 넓은 화면의 칩 줄과 좁은 화면의 줄별 선택 단추·창(ExplorePickerSheet)을 그린다.
+  책임: 줄 목록 하나로 넓은 화면의 칩 줄과 좁은 화면의 줄별 선택 버튼·창(ExplorePickerSheet)을 그린다.
         항목은 주소 이동(href)이나 화면 안 선택(onSelect) 둘 다 받고, 고를 수 없는 항목은 누르면 잠깐 안내를 띄운다.
         선택을 풀 수 있는 줄(onClear)은 고른 항목을 다시 누르면 선택을 푼다.
         고른 칩은 줄 가운데로 옮긴다. 상자 안에 덧붙는 줄(신화 인물 줄)은 children으로 받는다.
@@ -35,7 +35,7 @@ export interface ExploreNavItem {
 
 export interface ExploreNavRow {
   id: string;
-  /** 줄 이름 — 넓은 화면 nav의 aria-label, 좁은 화면 창 제목·단추 설명 */
+  /** 줄 이름 — 넓은 화면 nav의 aria-label, 좁은 화면 창 제목·버튼 설명 */
   label: string;
   /** 윗줄 알약 · 아랫줄 네모 · 셋째 줄 그룹 칩 */
   shape: "pill" | "square" | "tab";
@@ -47,9 +47,9 @@ export interface ExploreNavRow {
   noticeId?: string | null;
   /** 고를 수 없는 항목의 안내 문구(예: 「작업 예정」) */
   noticeLabel?: string;
-  /** 고른 항목이 없을 때 좁은 화면 단추에 보일 글 */
+  /** 고른 항목이 없을 때 좁은 화면 버튼에 보일 글 */
   emptyLabel?: string;
-  /** 좁은 화면 단추를 한 줄 전체 폭으로 — 기본은 반 폭 */
+  /** 좁은 화면 버튼을 한 줄 전체 폭으로 — 기본은 반 폭 */
   wide?: boolean;
   /** 항목이 적은 줄은 좁은 화면에서도 선택 창으로 접지 않고 칩으로 표시한다. */
   alwaysShowChips?: boolean;

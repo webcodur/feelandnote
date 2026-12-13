@@ -41,7 +41,7 @@ export default function PortraitPersonStepper({ containerRef, listKey }: Props) 
       frame = undefined;
       const items = cards();
       const top = headerBottom();
-      // 하단 탭뿐 아니라 그 위 목차 띠까지 합친 실측 높이를 따른다.
+      // 하단 탭뿐 아니라 그 위 목차 바까지 합친 실측 높이를 따른다.
       const chromeHeight = Number.parseFloat(document.documentElement.style.getPropertyValue("--layer-bottom-chrome-h")) || 64;
       const bottom = window.innerHeight - chromeHeight - 16;
       const first = items[0]?.getBoundingClientRect();

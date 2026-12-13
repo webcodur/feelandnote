@@ -1,7 +1,7 @@
 /*
   파일명: components/features/game/myth/troy/ui/battle/ActionBar.tsx
-  기능: 트로이 전쟁 행동 단추 줄
-  책임: 고른 우리 장수가 할 수 있는 행동(기술·성문 열기·대기·취소)을 단추로 늘어놓는다. 공격은 적을 눌러 예측을 띄워서 한다.
+  기능: 트로이 전쟁 행동 버튼 줄
+  책임: 고른 우리 장수가 할 수 있는 행동(기술·성문 열기·대기·취소)을 버튼으로 늘어놓는다. 공격은 적을 눌러 예측을 띄워서 한다.
         쓸 수 없는 기술은 흐리게 두되 이유(대기·한 판 한 번)를 알 수 있게 이름 곁에 남은 차례를 적는다.
 */ // ------------------------------
 "use client";
@@ -30,7 +30,7 @@ export default function ActionBar({ state, unit, interactables, onSkill, onInter
   const t = useTranslations("gameMythTroy");
   const active = unit.skills.filter((key) => SKILLS[key].use !== "passive");
   return (
-    // 줄은 휴대폰에서 화면 폭을 다 차지한다 — 단추 밖 빈자리는 판 누름을 가로채지 않는다
+    // 줄은 휴대폰에서 화면 폭을 다 차지한다 — 버튼 밖 빈자리는 판 누름을 가로채지 않는다
     <div className="pointer-events-none flex flex-wrap items-center justify-center gap-2 sm:justify-end">
       {active.map((key) => {
         const info = SKILLS[key];

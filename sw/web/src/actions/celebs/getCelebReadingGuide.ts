@@ -6,7 +6,7 @@ import { cachedDetail } from '@/lib/cache'
 /* ── 인물 안내 ──
    인물 안내 본문(celeb_explanations.plain_text·_en). 인물 상세 「읽어보기」 밖에서도
    — 세력도감 인물 모달, 신화의 세계 인물 상세 — 읽을 수 있도록 인물 한 명 몫만 따로 읽는다.
-   낭독 음원(reading.mp3)이 이 본문을 읽는다 — 단추의 초록 표시와 모달 낭독이 이 텍스트를 기준으로 한다.
+   낭독 음원(reading.mp3)이 이 본문을 읽는다 — 버튼의 초록 표시와 모달 낭독이 이 텍스트를 기준으로 한다.
    명단 캐시(getFeaturedFactions)에 싣지 않는 이유는 긴 소개와 같다: 명단이 캐시 상한 2MB를 넘는다. */
 
 interface GuideRow {

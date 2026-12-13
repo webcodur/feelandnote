@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * 도감 편집 공용 잔부품 — 폼 한 줄·아바타·사진 추가 단추·개인샷 썸네일.
+ * 도감 편집 공용 잔부품 — 폼 한 줄·아바타·사진 추가 버튼·개인샷 썸네일.
  *
  * 세력도감 편집 화면과 신화 편집 화면이 함께 쓴다.
  */
@@ -39,7 +39,7 @@ export function Avatar({ url, name }: { url?: string | null; name?: string }) {
   )
 }
 
-/** 단체 사진 추가 단추 (끌어놓기/클릭) */
+/** 단체 사진 추가 버튼 (끌어놓기/클릭) */
 export function ImagePickerButton({ busy, onPick }: { busy: boolean; onPick: (file: File) => void }) {
   const [dragging, setDragging] = useState(false)
   return (
