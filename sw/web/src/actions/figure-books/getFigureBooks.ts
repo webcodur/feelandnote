@@ -8,6 +8,8 @@ import { createStaticClient } from '@/lib/db/static'
 import {
   CL_SELECT_LIST_WITH_AFFILIATE,
   flattenLocales,
+  getEditionAvailabilityBadge,
+  resolveBookDisplayBadge,
   type ContentLocaleRow,
   type TitleBadge,
 } from '@/lib/utils/content-locale'
@@ -193,32 +195,31 @@ async function fetchSourcesByCeleb(
       [content.figureBook?.workTitle,content.figureBook?.originalTitle].filter((value): value is string => typeof value==='string'),
       (content.content_locales ?? []).map(card => ({ ...card, content_id: content.id })),
     )
-    // 인물의 등장·연관 도서는 요청 언어 판본이 없어도 관계 자체를 보여준다.
-    // 창작 목록은 기존대로 해당 언어의 작품 메타가 있을 때만 판본 없이 허용한다.
+    // 등장·창작 도서 모두 요청 언어 판본이 없어도 리뷰와 동일한 미번역·절판 배지로 관계를 보여준다.
     const exactLocale = content.content_locales?.find((row) => row.locale === locale)
-    const isRelatedBook = content.type === 'BOOK' && assignment.relation_type !== 'authored'
-    if (editions.length === 0 && (!includeCatalogOnly || (!isRelatedBook && !exactLocale?.title?.trim()))) return []
+    if (editions.length === 0 && (!includeCatalogOnly || content.type !== 'BOOK')) return []
 
     const flat = flattenLocales(content.content_locales, locale, content.type)
     const leadEdition = editions[0]
     const missingStart = !leadEdition && (editionRowsByContent.has(content.id) || optionRowsByContent.has(content.id))
     const localeExcluded = content.type === 'BOOK' && !!exactLocale && !!blockedBookEditionReason({ ...exactLocale, contentId: content.id })
-    const title = (flat.title_badge && flat.title_badge !== 'out-of-print' && leadEdition?.title)
+    const titleBadge = resolveBookDisplayBadge(flat.title_badge, Boolean(leadEdition))
+    const isOutOfPrint = Boolean(titleBadge && getEditionAvailabilityBadge(titleBadge) === 'out-of-print')
+    const title = (flat.title_badge && !isOutOfPrint && leadEdition?.title)
       || flat.title || content.figureBook?.workTitle || leadEdition?.title || ''
     if (!title.trim()) return []
+    const unavailable = Boolean(titleBadge)
     return [{
       id: content.id,
       title,
       creator: flat.creator || content.figureBook?.workCreator || leadEdition?.creator || null,
-      thumbnailUrl: leadEdition?.thumbnailUrl || (missingStart || localeExcluded ? null : flat.thumbnail_url),
+      thumbnailUrl: (unavailable ? null : leadEdition?.thumbnailUrl) || (missingStart || localeExcluded ? null : flat.thumbnail_url),
       type: content.type,
       category: TYPE_TO_CATEGORY[content.type],
       relationType: assignment.relation_type,
-      // 표시용 번역 제목 행이 남아 있어도 요청 언어의 실제 판본이 있으면 번역본 없음이 아니다.
-      // 절판은 판본 존재와 별개인 유통 상태이므로 유지한다.
-      titleBadge: leadEdition && flat.title_badge !== 'out-of-print' ? null : flat.title_badge,
+      titleBadge,
       ...selectBookIntroduction(locale, null, missingStart || localeExcluded ? null : exactLocale),
-      editions: editions.map((edition) => ({
+      editions: unavailable ? [] : editions.map((edition) => ({
         ...attachFigureBookLocaleLinks(edition, exactLocale),
         ...selectBookIntroduction(locale,
           editionRowsByContent.get(content.id)?.find((row) => row.id === edition.id)
@@ -237,9 +238,9 @@ async function fetchSourcesByCeleb(
         ...(content.content_locales ?? []).map((row) => row.creator),
         content.figureBook?.workCreator,
       ].filter((name): name is string => Boolean(name?.trim())))],
-      affiliateLinks: missingStart || localeExcluded ? [] : toAffiliateLinks(flat.affiliate_url),
+      affiliateLinks: unavailable || missingStart || localeExcluded ? [] : toAffiliateLinks(flat.affiliate_url),
       metadata: { figureBook: content.figureBook }, sources: exactLocale?.sources,
-      bookPurchaseBlocked: !leadEdition && (missingStart || localeExcluded),
+      bookPurchaseBlocked: unavailable || (!leadEdition && (missingStart || localeExcluded)),
     }]
   })
 
@@ -300,7 +301,7 @@ export async function getFigureBooksForCeleb(
   return cachedDetail(
     CACHE_TAGS.CELEBS,
     celebId,
-    ['figure-books-by-celeb-v25-two-relations', isDeveloperMode() ? 'dev-intro-layout-v3' : 'standard', celebId, locale, String(includeCatalogOnly)],
+    ['figure-books-by-celeb-v26-review-parity', isDeveloperMode() ? 'dev-intro-layout-v3' : 'standard', celebId, locale, String(includeCatalogOnly)],
     () => fetchSourcesByCeleb(celebId, locale, includeCatalogOnly),
     { extraTags: [CACHE_TAGS.FIGURE_BOOKS, CACHE_TAGS.CONTENTS] },
   )

@@ -1,5 +1,5 @@
 import type { FigureBookContent } from '@/actions/figure-books/getFigureBooks'
-import { isBookShelfAvailable } from '@/lib/books/bookShelf'
+import { sortByEditionAvailability } from '@/lib/books/bookShelf'
 
 /**
  * 인물 도서를 관계 유형으로 가른다. 등장(appearance)·창작(authored).
@@ -21,13 +21,14 @@ export function partitionFigureBooks(books: FigureBookContent[]): {
 }
 
 /**
- * 「참고도서」 구획의 작품 목록은 요청 언어의 실제 판본이 있는 작품만 세운다 — 판본이 없는
- * 미번역본과 절판(유통 판본 없음, 살 수 없는 책)은 어떤 언어 화면에서도 보여 주지 않는다.
+ * 「참고도서」 구획의 작품 목록은 리뷰와 동일한 미번역·절판 판정(SSoT)을 따른다.
+ * 확인된 요청 언어 판본이 있는 책을 앞에 세우고, 미번역·절판 도서도 배지와 함께 뒤에 노출한다.
+ * 데이터 오류로 판본이 모두 차단돼 판본도 배지도 없는 항목만 제외한다.
  */
 export function pickDisplayFigureBooks<T extends Pick<FigureBookContent, 'titleBadge' | 'editions'>>(
   books: readonly T[],
 ): T[] {
-  return books.filter((book) => book.editions.length > 0 && isBookShelfAvailable(book))
+  return sortByEditionAvailability(books.filter((book) => book.editions.length > 0 || book.titleBadge != null))
 }
 
 // 인물 상세와 신화·팩션 모달의 작품 분류·노출 기준을 함께 쥔다.

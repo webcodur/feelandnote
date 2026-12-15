@@ -7,7 +7,7 @@ import type { BookIntroductionReference, BookIntroductionAttribution } from '@/l
 import type { TitleBadge } from '@/lib/utils/content-locale'
 import type { UserContentPublic } from '@/actions/contents/getUserContents'
 import type { ProfessionBookOverview } from '@/lib/books/professionBookGuides'
-import { isBookShelfAvailable } from '@/lib/books/bookShelf'
+import { isBookPurchaseAvailable, sortByEditionAvailability } from '@/lib/books/bookShelf'
 
 /** 관계 유형과 무관하게 책장 안의 모든 책이 사용하는 표시 자료. */
 export interface BookShelfBook {
@@ -91,9 +91,9 @@ export interface BookShelfGroup {
   context?: BookShelfContext
 }
 
-/** 책장에 실제로 놓이는 책. 확인된 판본이 없는 책을 빼고 같은 작품은 한 번만 둔다. */
+/** 책장에 놓이는 책. 같은 작품은 한 번만 두고, 확인된 언어판을 앞에·미번역/절판은 뒤에 세운다(리뷰와 동일 SSoT). */
 export function availableShelfBooks<T extends { id: string; titleBadge?: TitleBadge | null }>(books: T[]): T[] {
-  return [...new Map(books.filter(isBookShelfAvailable).map((book) => [book.id, book])).values()]
+  return sortByEditionAvailability([...new Map(books.map((book) => [book.id, book])).values()])
 }
 
 export function figureBookToShelfBook(book: FigureBookContent): BookShelfBook {
@@ -111,6 +111,7 @@ export function affiliateBookToShelfBook(book: AffiliateBook): BookShelfBook {
     professionCategory: book.professionCategory,
     selectionReason: book.selectionReason,
     selectionSourceUrl: book.selectionSourceUrl,
-    affiliateLinks: book.url ? [{ platform: /(?:amazon\.|amzn\.to)/.test(book.url) ? 'amazon' : 'coupang', url: book.url }] : [],
+    bookPurchaseBlocked: !isBookPurchaseAvailable({ titleBadge: book.titleBadge }),
+    affiliateLinks: isBookPurchaseAvailable({ titleBadge: book.titleBadge }) && book.url ? [{ platform: /(?:amazon\.|amzn\.to)/.test(book.url) ? 'amazon' : 'coupang', url: book.url }] : [],
   }
 }

@@ -37,6 +37,12 @@ const REVIEWED_EXTRA_WORK_AUTHORS: Readonly<Record<string, { authors: readonly s
   // Radical Chic & Mau-Mauing the Flak Catchers: Tom Wolfe 단독 저작. Harold N. Cropp은 다른 판의 낭독자, David Brooks는 2024년 Picador판 서문 필자다.
   // https://openlibrary.org/works/OL1925473W.json · https://us.macmillan.com/books/9781250321886/radicalchicandmaumauingtheflakcatchers/
   '/works/OL1925473W': { authors: ['/authors/OL230834A'], extras: ['/authors/OL9102398A', '/authors/OL2589896A'] },
+  // The World is Round: Gertrude Stein 단독 저작. Clement Hurd(OL2256597A)는 삽화가다.
+  // https://openlibrary.org/works/OL37262W.json · https://www.aladin.co.kr/shop/wproduct.aspx?ISBN=9791192004020
+  '/works/OL37262W': { authors: ['/authors/OL21095A'], extras: ['/authors/OL2256597A'] },
+  // Picasso: Gertrude Stein 단독 저작. John Abberton(OL9135321A)은 오디오북 낭독자다.
+  // https://openlibrary.org/works/OL37272W.json · https://store.doverpublications.com/products/9780486247151
+  '/works/OL37272W': { authors: ['/authors/OL21095A'], extras: ['/authors/OL9135321A'] },
 }
 
 /** 서로 다른 판의 인물이 연결 원전의 저자 목록에 섞이면 자동 선택하지 않는다. */

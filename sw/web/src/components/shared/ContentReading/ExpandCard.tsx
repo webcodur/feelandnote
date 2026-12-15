@@ -14,6 +14,8 @@ import { Star } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
 import ContentCover from "@/components/ui/ContentCover";
+import NoEditionBadge from "@/components/ui/NoEditionBadge";
+import { isBookPurchaseAvailable } from "@/lib/books/bookShelf";
 import { TYPE_ICONS } from "@/components/ui/cards/ContentCard/constants";
 import ContentReadingBody from "@/components/shared/ContentReading/ContentReadingBody";
 import ContentReadingText from "@/components/ui/ContentReadingText";
@@ -103,7 +105,7 @@ function ExpandCard({
   const category = getCategoryByDbType(item.content.type)?.id ?? "book";
   const coverUrl = item.content.thumbnail_url;
   const purchaseLinks = toAffiliateLinks(item.content.affiliate_url);
-  const hasBookPurchase = item.content.type === "BOOK";
+  const hasBookPurchase = item.content.type === "BOOK" && isBookPurchaseAvailable({ titleBadge: item.content.title_badge });
   const combineBookReading = showMedia && hasBookPurchase && !reviewHeader;
   const musicDetails = item.content.type === "MUSIC" && !isBriefLoading
     && brief?.contentId === item.content_id && brief.category === "music" && brief.metadata ? (
@@ -202,10 +204,12 @@ function ExpandCard({
                 sizes="(max-width: 639px) 96px, 192px" className="object-contain" loading="eager"
               />}
             </ContentCoverLink>
+            <NoEditionBadge contentType={item.content.type} variant="cover" badge={item.content.title_badge} />
           </div>
 
           <ContentPurchaseAction contentId={item.content_id} type={item.content.type} placement="library-expand"
-            title={title} creator={creator} thumbnail={coverUrl} links={purchaseLinks} enabled={hasBookPurchase || isActive}
+            title={title} creator={creator} thumbnail={coverUrl} links={purchaseLinks}
+            enabled={item.content.type === "BOOK" ? hasBookPurchase : isActive}
             className="mt-1 w-full sm:col-span-1 sm:col-start-1 sm:row-start-2 sm:mt-0 sm:self-start" />
           </div>}
 

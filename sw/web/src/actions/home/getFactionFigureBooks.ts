@@ -101,14 +101,14 @@ async function fetchFactionFigureBooks(factionId: string, locale: string, affili
 /** Personal affiliation tabs preserve title-based picks without hydrating every member's books. */
 export async function getFactionAffiliationBooks(factionId: string, locale: string, name: string): Promise<FactionFigureBook[]> {
   const language = locale === 'en' ? 'en' : 'ko';
-  return cachedList(CACHE_TAGS.FACTIONS, ['faction-affiliation-books-v1', factionId, language, name],
+  return cachedList(CACHE_TAGS.FACTIONS, ['faction-affiliation-books-v2-review-parity', factionId, language, name],
     () => fetchFactionFigureBooks(factionId, language, name),
     { revalidate: STATIC_REVALIDATE, extraTags: [CACHE_TAGS.CELEBS, CACHE_TAGS.CONTENTS, CACHE_TAGS.FIGURE_BOOKS] });
 }
 
 const getFactionFigureBooksCached = unstable_cache(
   (factionId: string, locale: string) => coalesceCacheQuery(`faction-books:${factionId}:${locale}`, () => fetchFactionFigureBooks(factionId, locale)),
-  ["faction-figure-books-v16-indexed-catalog"],
+  ["faction-figure-books-v17-review-parity"],
   // faction_member_rows(편성) + figure_book_characters(배정) + contents + 판본·구매 상품
   { revalidate: STATIC_REVALIDATE, tags: [CACHE_TAGS.FACTIONS, CACHE_TAGS.CELEBS, CACHE_TAGS.CONTENTS, CACHE_TAGS.FIGURE_BOOKS] },
 );
@@ -119,7 +119,7 @@ export async function getFactionFigureBooks(factionId: string, locale: string): 
 
 /** 개인 소속 탭은 주제책만 필요하므로 세력 전원의 등장·집필 작품을 조회하지 않는다. */
 export async function getFactionThemeBooks(factionId: string, locale: string): Promise<FactionFigureBook[]> {
-  return cachedDetail(CACHE_TAGS.FACTIONS, factionId, ['faction-theme-books-v8-embedded-catalog', factionId, locale], async () => {
+  return cachedDetail(CACHE_TAGS.FACTIONS, factionId, ['faction-theme-books-v9-review-parity', factionId, locale], async () => {
     const db = createStaticClient();
     const { data, error } = await db.from('faction_lv2').select('slug,theme_book_ids').eq('id', factionId).single();
     throwOnQueryError('getFactionThemeBooks', error);

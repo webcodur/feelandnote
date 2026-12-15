@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { resolveBookShelfBook } from './bookShelf'
+import { isBookPurchaseAvailable, resolveBookShelfBook, sortByEditionAvailability } from './bookShelf'
 import type { FigureBookEdition } from '@/actions/figure-books/figureBookLocale'
 import type { ContentLocaleRow } from '@/lib/utils/content-locale'
 
@@ -14,9 +14,15 @@ const row = (locale: string, sources: unknown = { primary: 'kakao_book' }): Cont
   locale, title: '작품 제목', creator: '저자', thumbnail_url: null, sources,
 })
 
-test('다른 언어의 판본이나 표시용 번역 제목은 개인·테마 책장의 구매 후보가 아니다', () => {
-  assert.equal(resolveBookShelfBook(content([row('ko')]), [], 'en'), null)
-  assert.equal(resolveBookShelfBook(content([row('en', { primary: 'none', title: 'translated' })]), [], 'en'), null)
+test('다른 언어의 판본이나 표시용 번역 제목은 리뷰와 동일하게 미번역 배지를 달아 노출하고 구매 링크는 비운다', () => {
+  const noEn = resolveBookShelfBook(content([row('ko')]), [], 'en')
+  assert.equal(noEn?.titleBadge, 'no-en')
+  assert.equal(noEn?.url, '')
+  assert.equal(isBookPurchaseAvailable(noEn!), false)
+  const translated = resolveBookShelfBook(content([row('en', { primary: 'none', title: 'translated' })]), [], 'en')
+  assert.equal(translated?.titleBadge, 'no-en-translated')
+  assert.equal(translated?.url, '')
+  assert.equal(isBookPurchaseAvailable(translated!), false)
 })
 
 test('등록된 실제 언어판은 표시용 제목의 번역본 없음 판정을 바로잡는다', () => {
@@ -27,10 +33,24 @@ test('등록된 실제 언어판은 표시용 제목의 번역본 없음 판정�
   assert.match(book?.url ?? '', /amazon\.com/)
 })
 
-test('절판 표식은 판본·제휴 링크가 남아 있어도 구매 후보에서 제외한다', () => {
+test('절판 표식은 판본·제휴 링크가 남아 있어도 절판 배지를 유지하고 구매 링크를 비운다', () => {
   const out = row('ko', { primary: 'kakao_book', availability: 'out_of_print' })
   out.affiliate_url = [{ platform: 'coupang', url: 'https://link.coupang.com/a/old' }]
-  assert.equal(resolveBookShelfBook(content([out]), [edition], 'ko'), null)
+  const book = resolveBookShelfBook(content([out]), [edition], 'ko')
+  assert.equal(book?.titleBadge, 'out-of-print')
+  assert.equal(book?.editionId, undefined)
+  assert.equal(book?.url, '')
+  assert.equal(isBookPurchaseAvailable(book!), false)
+})
+
+test('확인된 언어판을 앞에 두고 미번역·절판 도서를 뒤에 안정 정렬한다', () => {
+  const ordered = sortByEditionAvailability([
+    { id: 'untranslated-1', titleBadge: 'no-ko' as const },
+    { id: 'available-1', titleBadge: null },
+    { id: 'out-of-print', titleBadge: 'out-of-print' as const },
+    { id: 'available-2', titleBadge: null },
+  ])
+  assert.deepEqual(ordered.map(item => item.id), ['available-1', 'available-2', 'untranslated-1', 'out-of-print'])
 })
 
 test('카탈로그 밖 감상 도서는 확인된 locale과 ISBN으로 카드화한다', () => {
