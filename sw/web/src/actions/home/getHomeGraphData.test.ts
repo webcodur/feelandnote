@@ -39,7 +39,7 @@ function fixture(emptyLocal = false, media: ContentType = 'BOOK', validSlugs?: s
     '@/actions/celebs/getCelebFactionBooks': { getCelebFactionBooks: async () => [] },
     '@/actions/books/getProfessionBooks': { getProfessionBooks: async (profession: string) => { professions.push(profession); return [] } },
     '@/lib/celeb/authoredBooks': { getDisplayFigureBookGroups: () => ({ appeared: [], authored: [] }) },
-    '@/lib/books/bookShelf': { isBookShelfAvailable: () => true },
+    '@/lib/books/bookShelf': { isBookPurchaseAvailable: () => true, isBookShelfAvailable: () => true },
     '@feelandnote/content-search/book-edition-policy': { blockedBookEditionReason: () => null },
   }
   const source = ts.transpileModule(readFileSync(new URL('./getHomeGraphData.ts', import.meta.url), 'utf8'), {

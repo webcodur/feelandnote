@@ -7,7 +7,7 @@ import type { FactionFigureBook } from '@/actions/home/getFactionFigureBooks'
 import BookShelf from '@/components/shared/BookShelf/BookShelf'
 import { affiliateBookToShelfBook, type BookShelfGroup } from '@/components/shared/BookShelf/types'
 import { isThemeBook } from '@/lib/figure-books/themeBooks'
-import { isBookShelfAvailable } from '@/lib/books/bookShelf'
+import { sortByEditionAvailability } from '@/lib/books/bookShelf'
 import { getProfessionShelfChoices } from '@/lib/books/professionShelf'
 import type { AtlasWorld } from '@/components/features/user/explore/myth/atlasNavigationData'
 
@@ -44,7 +44,7 @@ export default function ThemeBookShelf({ books, memberIds, name, mode }: Props) 
   }, [memberKey, locale])
 
   const memberSet = new Set(memberIds)
-  const available = books.filter(isBookShelfAvailable)
+  const available = sortByEditionAvailability(books)
   const own = available.filter((book) => isThemeBook(book, name, isMyth))
   const ownIds = new Set(own.map((book) => book.contentId))
   const appeared = available.filter((book) => !ownIds.has(book.contentId) && book.appearedIds.some((id) => memberSet.has(id)))

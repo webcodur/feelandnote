@@ -51,6 +51,20 @@ export function getBookTitleBadge(
   return contentType === 'BOOK' ? badge ?? null : null
 }
 
+/**
+ * 리뷰·책장·카탈로그 공통 도서 판본 배지 판정(SSoT).
+ * 요청 언어의 실제 판본이 확인되면 표시용 제목 행 때문에 붙은 「번역본 없음」 표식을 바로잡고,
+ * 절판(out-of-print)은 판본 존재와 별개인 유통 상태이므로 유지한다.
+ */
+export function resolveBookDisplayBadge(
+  titleBadge: TitleBadge | null | undefined,
+  hasConfirmedLocaleEdition: boolean,
+): TitleBadge | null {
+  if (!titleBadge) return null
+  if (hasConfirmedLocaleEdition && getEditionAvailabilityBadge(titleBadge) !== 'out-of-print') return null
+  return titleBadge
+}
+
 /** sources JSONB에서 표시용 제목 표기만 좁혀 읽는다. */
 interface LocaleSources {
   primary?: unknown

@@ -4,7 +4,6 @@ import { useTranslations } from "next-intl";
 import type { CelebBookShelf } from "@/actions/celebs/getCelebBookShelf";
 import type { VirtualMonologueCeleb } from "@/actions/celebs/getVirtualMonologueCelebs";
 import CelebBookShelfView from "@/components/features/celeb/CelebBookShelf";
-import { isBookShelfAvailable } from "@/lib/books/bookShelf";
 import ReadingPlayer from "@/components/shared/ReadingPlayer";
 
 interface Props {
@@ -17,10 +16,10 @@ interface Props {
 
 export default function VoicedMonologueCard({ celeb, text, shelf, shelfFailed, onShelfRetry }: Props) {
   const tMono = useTranslations("explore.monologue");
-  const hasBooks = shelf && [
-    ...shelf.appeared, ...shelf.authored, ...shelf.readBooks, ...shelf.professionBooks,
-    ...shelf.factionGroups.flatMap(group => group.books),
-  ].some(isBookShelfAvailable);
+  const hasBooks = Boolean(shelf && (
+    shelf.appeared.length || shelf.authored.length || shelf.readBooks.length || shelf.professionBooks.length
+    || shelf.factionGroups.some(group => group.books.length > 0)
+  ));
 
   return (
     <article className="min-w-0">

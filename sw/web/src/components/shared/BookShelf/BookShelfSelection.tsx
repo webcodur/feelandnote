@@ -155,7 +155,7 @@ export default function BookShelfSelection({ selectionKey, intro, listSubtitle, 
         selectedGroupKey={listGroups?.find((group) => group.selectionKey === selectionKey)?.key} selectedId={selected.id} onSelect={selectListBook} onClose={closeList} pagination={pagination} categoryPicker={categoryPicker} indexId={indexId} />}
       <div ref={detailRef} className={desktopNavigation ? LIBRARY_DETAIL_FRAME_CLASS : 'overflow-hidden rounded-xl border border-white/20 bg-bg-card'} data-bookshelf-detail>
         {desktopNavigation && <LibraryArrowButton direction="previous" label={previousLabel} disabled={disabled || allItemsPosition?.index === 0} placement="desktop" onClick={goPrevious} testPrefix="bookshelf" />}
-        <LibraryTitleHeader title={selected.title} creator={selected.creator?.replace(/\^/g, ', ') ?? null}
+        <LibraryTitleHeader title={selected.title} titleBadge={selected.titleBadge} creator={selected.creator?.replace(/\^/g, ', ') ?? null}
           previousLabel={previousLabel} nextLabel={nextLabel} disabled={disabled} onPrevious={goPrevious} onNext={goNext} testPrefix="bookshelf"
           hideArrows={!showNavigation} indexControl={showNavigation ? { label: t('bookShelfBookList'), isOpen: listOpen, indexId, onToggle: () => onListOpenChange(!listOpen), pulseRequest: titlePulseRequest } : undefined} />
         <div className="col-start-1 row-start-2 min-w-0 md:col-start-2">

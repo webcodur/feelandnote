@@ -10,6 +10,7 @@ export default function BookShelfListItem({ book, selected, onSelect, editionId,
 }) {
   const thumbnail = book.editions.find((edition) => edition.id === book.preferredEditionId)?.thumbnailUrl ?? book.thumbnailUrl
   return <LibraryIndexItem title={book.title} creator={book.creator} metadata={metadata} selected={selected} onClick={onSelect}
+    unavailable={Boolean(book.titleBadge)} titleBadge={book.titleBadge}
     thumbnailUrl={thumbnail} number={number}
     data-bookshelf-list-book={editionId === undefined ? book.id : undefined} data-bookshelf-edition-option={editionId}
     className={arriving ? styles.listArrival : undefined} />

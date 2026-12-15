@@ -7,7 +7,7 @@ import { getPublicUserContents, type UserContentPublic } from '@/actions/content
 import { getFigureBookPresentationsForCeleb } from '@/actions/figure-books/getFigureBookPresentations'
 import { getCelebFactionBooks } from '@/actions/celebs/getCelebFactionBooks'
 import { getDisplayFigureBookGroups } from '@/lib/celeb/authoredBooks'
-import { isBookShelfAvailable } from '@/lib/books/bookShelf'
+import { isBookPurchaseAvailable } from '@/lib/books/bookShelf'
 import { cachedList, STATIC_REVALIDATE, throwOnQueryError } from '@/lib/cache'
 import { createStaticClient } from '@/lib/db/static'
 import { HOME_PEOPLE_COUNT, HOME_PEOPLE_GRAPH_ATTEMPTS } from '@/lib/homePeople'
@@ -33,7 +33,7 @@ function displayableRecord(row: UserContentPublic) {
   if (!row.content.thumbnail_url) return false
   const edition = row.content.bookLocale
   return !!edition?.title && !!edition.thumbnail_url
-    && isBookShelfAvailable({ titleBadge: row.content.title_badge })
+    && isBookPurchaseAvailable({ titleBadge: row.content.title_badge })
     && !blockedBookEditionReason({ ...edition, contentId: row.content_id })
 }
 
@@ -53,9 +53,11 @@ async function fetchHomeGraph(locale: string, slug: string): Promise<HomeGraphDa
     profession && profession !== 'other' ? getProfessionBooks(profession, locale) : [],
     getCelebFactionBooks(person.id, locale),
   ])
-  const { appeared, authored } = getDisplayFigureBookGroups(references)
-  const professionItems = professionBooks.filter(book => isBookShelfAvailable({ titleBadge: book.titleBadge })).map(homeProfessionBookItem)
-  const affiliationItems = uniqueHomeGraphItems(affiliations.flatMap(group => group.books.map(book =>
+  const { appeared: rawAppeared, authored: rawAuthored } = getDisplayFigureBookGroups(references)
+  const appeared = rawAppeared.filter(isBookPurchaseAvailable)
+  const authored = rawAuthored.filter(isBookPurchaseAvailable)
+  const professionItems = professionBooks.filter(book => isBookPurchaseAvailable({ titleBadge: book.titleBadge })).map(homeProfessionBookItem)
+  const affiliationItems = uniqueHomeGraphItems(affiliations.flatMap(group => group.books.filter(book => isBookPurchaseAvailable({ titleBadge: book.titleBadge })).map(book =>
     homeAffiliationBookItem(book, group.factionSlug, group.factionName, { description: group.factionDescription, group: group.memberGroup }))))
   return { person, branches: [
     ...media,

@@ -2,7 +2,7 @@
 import { getPublicUserContents } from '@/actions/contents/getUserContents'
 import { findAffiliateLink } from '@/actions/home/affiliateLinks'
 import { figureBookToShelfBook, type BookShelfBook } from '@/components/shared/BookShelf/types'
-import { isBookShelfAvailable } from '@/lib/books/bookShelf'
+import { isBookPurchaseAvailable, sortByEditionAvailability } from '@/lib/books/bookShelf'
 import { getCelebReferenceBooks, type CelebReferenceBooks } from './getCelebReferenceBooks'
 import { blockedBookEditionReason, excludedBookWorkReason } from '@feelandnote/content-search/book-edition-policy'
 
@@ -31,21 +31,24 @@ export async function getCelebBookShelf(
     const readingRecord = { ...record, public_record: null }
     const existing = related.get(record.content_id)
     if (existing) return [{ ...existing, readingRecord }]
-    if (!record.content.bookLocale || blockedBookEditionReason({ ...record.content.bookLocale, contentId: record.content_id })) return []
+    if (record.content.bookLocale && blockedBookEditionReason({ ...record.content.bookLocale, contentId: record.content_id })) return []
+    const titleBadge = record.content.title_badge ?? null
+    const purchasable = isBookPurchaseAvailable({ titleBadge })
     const platform = locale === 'en' ? 'amazon' : 'coupang'
-    const link = findAffiliateLink(record.content.affiliate_url, platform)
-    const url = httpsUrl(record.content.affiliate_url)
+    const link = purchasable ? findAffiliateLink(record.content.affiliate_url, platform) : undefined
+    const url = purchasable ? httpsUrl(record.content.affiliate_url) : ''
     return [{
       id: record.content_id,
       title: record.content.title,
       creator: record.content.creator,
       thumbnailUrl: record.content.thumbnail_url,
       editions: [],
-      isbn: locale === 'en' ? record.content.isbn_en : record.content.isbn_ko,
+      isbn: purchasable ? (locale === 'en' ? record.content.isbn_en : record.content.isbn_ko) : null,
       affiliateLinks: link ? [link] : url ? [{ platform, url }] : [],
-      titleBadge: record.content.title_badge,
+      titleBadge,
+      bookPurchaseBlocked: !purchasable,
       readingRecord,
     }]
   })
-  return { ...reference, appeared, authored, readBooks: read.filter(isBookShelfAvailable) }
+  return { ...reference, appeared, authored, readBooks: sortByEditionAvailability(read) }
 }

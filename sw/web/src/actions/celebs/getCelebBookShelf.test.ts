@@ -22,7 +22,14 @@ async function shelf(records: ReturnType<typeof record>[], appeared: object[] = 
     '@/actions/contents/getUserContents': { getPublicUserContents: async () => ({ items: records, total: records.length }) },
     '@/actions/home/affiliateLinks': { findAffiliateLink: () => undefined },
     '@/components/shared/BookShelf/types': { figureBookToShelfBook: (book: object) => book },
-    '@/lib/books/bookShelf': { isBookShelfAvailable: (book: { titleBadge?: string | null }) => book.titleBadge == null },
+    '@/lib/books/bookShelf': {
+      isBookPurchaseAvailable: (book: { titleBadge?: string | null }) => book.titleBadge == null,
+      isBookShelfAvailable: (book: { titleBadge?: string | null }) => book.titleBadge == null,
+      sortByEditionAvailability: <T extends { titleBadge?: string | null }>(books: T[]) => [
+        ...books.filter(book => book.titleBadge == null),
+        ...books.filter(book => book.titleBadge != null),
+      ],
+    },
     './getCelebReferenceBooks': { getCelebReferenceBooks: async () => ({ appeared, authored: [] }) },
     '@feelandnote/content-search/book-edition-policy': policy,
   }
@@ -66,4 +73,16 @@ test('정체성이 바뀐 뒤 남은 옛 작품 제외 근거는 정상 책장�
     explanation: '출판사 원문과 본문을 대조하여 유아 전용 그림책임을 독립적으로 확인하였다.',
   }] } }
   assert.deepEqual((await shelf([normal])).readBooks.map(book => book.id), ['work'])
+})
+
+test('미번역 감상 도서는 배지와 구매 차단을 유지한 채 확인 판본 뒤에 노출한다', async () => {
+  const untranslated = record('en-only')
+  untranslated.content.title_badge = 'no-ko' as unknown as null
+  untranslated.content.bookLocale = null as unknown as ReturnType<typeof record>['content']['bookLocale']
+  const available = record('ko-ok')
+  const result = await shelf([untranslated, available])
+  assert.deepEqual(result.readBooks.map(book => book.id), ['ko-ok', 'en-only'])
+  const tail = result.readBooks[1] as { titleBadge?: string | null; bookPurchaseBlocked?: boolean }
+  assert.equal(tail.titleBadge, 'no-ko')
+  assert.equal(tail.bookPurchaseBlocked, true)
 })

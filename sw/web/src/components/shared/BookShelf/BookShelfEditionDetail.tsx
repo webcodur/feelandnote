@@ -6,6 +6,8 @@ import type { BookShelfBook } from "./types";
 import type { FigureBookEdition } from "@/actions/figure-books/figureBookLocale";
 import ContentCover from "@/components/ui/ContentCover";
 import ContentCoverLink from "@/components/shared/ContentCoverLink";
+import NoEditionBadge from "@/components/ui/NoEditionBadge";
+import { isBookPurchaseAvailable } from "@/lib/books/bookShelf";
 import BookShelfEditionHeading from "./BookShelfEditionHeading";
 import BookShelfArrival from "./BookShelfArrival";
 import ContentIntro from "@/components/shared/ContentReading/ContentIntro";
@@ -75,8 +77,9 @@ export default function BookShelfEditionDetail({ source, edition: selectedEditio
               sizes="(max-width: 639px) 96px, 192px" className="object-contain"
               fallback={<BookOpenText size={28} className="absolute inset-0 m-auto text-text-tertiary" aria-hidden />} />
           </ContentCoverLink>
+          <NoEditionBadge contentType="BOOK" variant="cover" badge={source.titleBadge} />
         </div></div>
-        <ContentPurchaseAction type="BOOK" placement="bookshelf-edition" bookLocale={edition.locale} contentId={source.id} editionId={edition.id} isbn={edition.isbn ?? undefined}
+        <ContentPurchaseAction type="BOOK" placement="bookshelf-edition" enabled={isBookPurchaseAvailable(source)} bookLocale={edition.locale} contentId={source.id} editionId={edition.id} isbn={edition.isbn ?? undefined}
           title={edition.title || source.title} creator={edition.creator || source.creator}
           thumbnail={edition.thumbnailUrl} links={purchaseLinks}
           metadata={source.metadata} sources={edition.sources} bookPurchaseBlocked={edition.id === undefined ? source.bookPurchaseBlocked : undefined}
