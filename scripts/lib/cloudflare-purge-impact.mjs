@@ -652,6 +652,8 @@ const NON_HTML_RUNTIME_FILES = new Set([
   'sw/web/src/actions/home/mythTypes.ts',
   // 세력 인물 모달을 연 뒤 서버 액션으로 읽는다. 앞단에 보관된 HTML에는 안내 본문이 없다.
   'sw/web/src/actions/celebs/getCelebReadingGuide.ts',
+  // 가상독백(/explore/monologue) 전용 카드이며 앞단 HTML 보관 대상이 아니다.
+  'sw/web/src/components/features/user/explore/monologue/VoicedMonologueCard.tsx',
 ])
 
 const CACHED_HTML_PREFIXES = [
