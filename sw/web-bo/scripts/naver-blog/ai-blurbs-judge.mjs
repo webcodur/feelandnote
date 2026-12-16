@@ -8,8 +8,9 @@ import {POLITE_ENDING,firstSentence,contractedCopula,expandCopula} from './lib/p
 
 const sentences=t=>t.split(/(?<=[.!?])\s+/).filter(Boolean);
 // 후보를 본문 관례에 맞춘다: 본문 속 제목은 《》(기존 소개의 『』 사용 0건), 첫 문장의 「…서다.」는 「…서이다.」.
+// 26.12월 구글이 답 끝에 붙이기 시작한 면책 문구는 수집 때 걸러지지 않은 기존 결과에서도 떼어 낸다.
 export function normalizeCandidate(text){
- let t=String(text).replace(/『([^』]+)』/g,'《$1》').replace(/\s+/g,' ').trim();
+ let t=String(text).replace(/\s*AI는 실수를 할 수 있으니 대답을 다시 한번 확인하세요\.?\s*$/,'').replace(/『([^』]+)』/g,'《$1》').replace(/\s+/g,' ').trim();
  const s=sentences(t);if(s.length&&contractedCopula(s[0]))s[0]=expandCopula(s[0]);
  return s.join(' ');
 }
