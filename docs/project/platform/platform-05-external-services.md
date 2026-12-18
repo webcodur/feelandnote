@@ -87,6 +87,7 @@ Oracle VM에서 PostgreSQL·Auth·PostgREST를 직접 운영한다. 앱은 `pack
 - 기질별 서재 조회는 짝(celeb_id, content_id)만 받은 뒤 뽑힌 작품에만 메타를 붙인다. 성향 분포·닮은 인물은 같은 명단 캐시(`celeb_metrics`)를 공유하고, `cachedList/cachedDetail` 만료 시각은 키별로 어긋나게 둔다(`spreadRevalidate`).
 - API 접속 역할 `authenticator`는 JIT를 끈다(`sw/web/database/migrations/20261218063000_disable_jit_for_api_connections.sql`). 접근 정책이 계획 비용을 부풀려 평범한 조회도 JIT 기준을 넘고 호출마다 다시 컴파일하기 때문이다. 함수마다 `set jit = off`를 붙이지 않는다.
 - 접근 정책의 `is_admin()`은 `(select public.is_admin())`으로 감싼다. 감싸지 않으면 읽는 행마다 실행된다.
+- 정책에서 다른 계정의 활성 여부는 `public.is_account_active(<계정 ID>)`로 묻는다. `user_accounts`는 본인 행만 읽히므로 정책 안에서 직접 조회하면 남의 계정이 늘 비활성으로 판정된다.
 - 배열 인자로 거르는 SQL 함수는 요청 ID를 펼쳐 ID마다 하위 조회로 센다. SQL 함수는 인자 값을 모른 채 계획을 세워 `= any($1)`의 크기를 오판한다. 재작성 전 측정은 `set local role anon`에서 `explain (analyze)`로 하고, 함수 안의 계획은 `prepare`와 `plan_cache_mode = force_generic_plan`으로 재현한다.
 - `get_chosen_scriptures`·`get_persona_extremes`는 재작성하지 않는다. 결과를 공개 데이터 캐시에 두고 갱신을 백그라운드에서 하므로 방문자가 조회를 기다리지 않는다.
 
