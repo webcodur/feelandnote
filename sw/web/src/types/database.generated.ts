@@ -3691,14 +3691,6 @@ export type Database = {
         }
         Returns: Json
       }
-      get_bucket_stats: {
-        Args: never
-        Returns: {
-          bucket_name: string
-          file_count: number
-          total_size: number
-        }[]
-      }
       get_celeb_content_counts: {
         Args: { p_content_ids: string[] }
         Returns: {
@@ -3932,7 +3924,6 @@ export type Database = {
           title_en: string
         }[]
       }
-      get_total_storage_size: { Args: never; Returns: number }
       get_tracker_candidates: {
         Args: { exclude_ids?: string[] }
         Returns: {
