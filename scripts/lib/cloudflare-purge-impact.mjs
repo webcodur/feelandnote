@@ -492,6 +492,8 @@ const NON_HTML_RUNTIME_FILES = new Set([
   'sw/web/src/components/features/user/explore/sections/SimilarSection.tsx',
   // 검색·등록과 서비스 소개는 앞단 보관 HTML 경로가 아니다.
   'sw/web/src/actions/contents/fetchBookMetadata.ts',
+  // 음악 소개는 봇 경로 렌더와 펼침 보기의 서버 액션에서만 받는다. 앞단 보관 HTML은 저장 자료만 읽는다.
+  'sw/web/src/actions/contents/fetchMusicIntros.ts',
   // 외부 도서 검색·등록과 외부 상세 대체 화면에서만 조회하며 보관하는 정식 작품 상세는 DB를 읽는다.
   'sw/web/src/lib/books/bookSearch.server.ts',
   'sw/web/src/actions/policy/getAboutShowcase.ts',
