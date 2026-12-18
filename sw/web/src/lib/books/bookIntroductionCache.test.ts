@@ -57,7 +57,7 @@ test('server cache does not retain empty or failed provider reads and separates 
       return { description: 'Recovered introduction' }
     } },
     '@feelandnote/content-search/book-introduction-contract': {},
-    '@/lib/cache': { STATIC_REVALIDATE: 604800 },
+    '@/lib/cache': { STATIC_REVALIDATE: 604800, LIST_REVALIDATE: 3600 },
     '@/lib/utils/book-description': {},
     '@/lib/utils/content-locale-text': { pickIntroForLocale: (_: unknown, values: unknown[]) => values[0] },
     '@/lib/developer-mode': {},
@@ -73,5 +73,50 @@ test('server cache does not retain empty or failed provider reads and separates 
   assert.equal(await read(...args), 'Recovered introduction')
   assert.equal(calls, 3)
   await read(args[0], args[1], 'KAKAO', 'https://example.test/other')
+  assert.equal(calls, 4)
+})
+
+test('server remembers an empty introduction in the short window but never a failed read', async () => {
+  const saved = new Map<string, { value: unknown, revalidate: number }>()
+  let calls = 0
+  let next: 'empty' | 'fail' | 'text' = 'empty'
+  const read = loadFunction('../../actions/contents/fetchBookMetadata.ts', 'readIntroductionOrEmpty', {
+    react: { cache: (fn: unknown) => fn },
+    'next/cache': { unstable_cache: (fn: (...args: unknown[]) => Promise<unknown>, keyParts: string[], options: { revalidate: number }) => async (...args: unknown[]) => {
+      const key = JSON.stringify([keyParts, args])
+      if (saved.has(key)) return saved.get(key)!.value
+      const value = await fn(...args)
+      saved.set(key, { value, revalidate: options.revalidate })
+      return value
+    } },
+    '@feelandnote/content-search/book-introduction': { fetchBookIntroduction: async () => {
+      calls++
+      if (next === 'fail') throw new Error('Provider temporarily unavailable')
+      return { description: next === 'text' ? 'Introduction' : null }
+    } },
+    '@feelandnote/content-search/book-introduction-contract': {},
+    '@/lib/cache': { STATIC_REVALIDATE: 604800, LIST_REVALIDATE: 3600 },
+    '@/lib/utils/book-description': {},
+    '@/lib/utils/content-locale-text': { pickIntroForLocale: (_: unknown, values: unknown[]) => values[0] },
+    '@/lib/developer-mode': {},
+    '@/lib/books/developerBookIntroductionLayout': {},
+    '@/lib/cacheQuery': {},
+  })
+
+  const empty = ['9780060008765', 'en', 'OPEN', null]
+  assert.equal(await read(...empty), null)
+  assert.equal(await read(...empty), null)
+  assert.equal(calls, 1)
+  assert.deepEqual([...saved.values()].map(entry => entry.revalidate), [3600])
+
+  next = 'fail'
+  const failing = ['9780000000002', 'en', 'OPEN', null]
+  await assert.rejects(read(...failing), /temporarily unavailable/)
+  await assert.rejects(read(...failing), /temporarily unavailable/)
+  assert.equal(calls, 3)
+  assert.equal(saved.size, 1)
+
+  next = 'text'
+  assert.equal(await read('9780000000019', 'en', 'OPEN', null), 'Introduction')
   assert.equal(calls, 4)
 })
