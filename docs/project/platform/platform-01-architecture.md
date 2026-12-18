@@ -51,7 +51,8 @@ app/
     (standalone)/      # search
     lab/               # 사내 실험 화면. 목록 SSoT는 constants/lab.tsx의 LAB_ITEMS. serviceLayout 실험은 실제 서비스 뼈대를 사용한다.
     layout.tsx  |  not-found.tsx
-  api/                 # avatar, celeb-works, cron/today-figure, revalidate, tts, wiki-summary
+  api/                 # 외부에서 부르는 일만 둔다: 캐시 무효화(revalidate·v2), 예약 작업(cron/today-figure),
+                       # 이미지·국기·표지 색, 구매 링크·커머스 추적, 위키 요약. 전체 목록은 디렉터리가 원천
   auth/callback/       # OAuth 콜백
   .well-known/         # assetlinks.json — 안드로이드 앱↔도메인 소유 검증. 지문은 환경변수로 읽는다
   feed.xml/            # RSS

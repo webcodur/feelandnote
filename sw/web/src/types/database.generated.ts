@@ -104,48 +104,6 @@ export type Database = {
           referencedColumns: ["id"]
         }]
       }
-      _backup_virtual_monologue_en_v1: {
-        Row: {
-          backed_up_at: string | null
-          id: string | null
-          slug: string | null
-          virtual_monologue_en: string | null
-        }
-        Insert: {
-          backed_up_at?: string | null
-          id?: string | null
-          slug?: string | null
-          virtual_monologue_en?: string | null
-        }
-        Update: {
-          backed_up_at?: string | null
-          id?: string | null
-          slug?: string | null
-          virtual_monologue_en?: string | null
-        }
-        Relationships: []
-      }
-      _backup_virtual_monologue_ko_v1: {
-        Row: {
-          backed_up_at: string | null
-          id: string | null
-          slug: string | null
-          virtual_monologue: string | null
-        }
-        Insert: {
-          backed_up_at?: string | null
-          id?: string | null
-          slug?: string | null
-          virtual_monologue?: string | null
-        }
-        Update: {
-          backed_up_at?: string | null
-          id?: string | null
-          slug?: string | null
-          virtual_monologue?: string | null
-        }
-        Relationships: []
-      }
       academy_lesson_progress: {
         Row: {
           category_id: string
@@ -3148,48 +3106,6 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
-      }
-      meta_reharvest_backup_20260801: {
-        Row: {
-          backed_up_at: string | null
-          content_id: string | null
-          creator: string | null
-          external_id: string | null
-          external_source: string | null
-          isbn: string | null
-          locale: string | null
-          sources: Json | null
-          thumbnail_url: string | null
-          title: string | null
-          type: string | null
-        }
-        Insert: {
-          backed_up_at?: string | null
-          content_id?: string | null
-          creator?: string | null
-          external_id?: string | null
-          external_source?: string | null
-          isbn?: string | null
-          locale?: string | null
-          sources?: Json | null
-          thumbnail_url?: string | null
-          title?: string | null
-          type?: string | null
-        }
-        Update: {
-          backed_up_at?: string | null
-          content_id?: string | null
-          creator?: string | null
-          external_id?: string | null
-          external_source?: string | null
-          isbn?: string | null
-          locale?: string | null
-          sources?: Json | null
-          thumbnail_url?: string | null
-          title?: string | null
-          type?: string | null
-        }
-        Relationships: []
       }
       note_sections: {
         Row: {
