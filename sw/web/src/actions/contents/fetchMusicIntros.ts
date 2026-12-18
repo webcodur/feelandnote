@@ -9,7 +9,7 @@
 import { unstable_cache } from 'next/cache'
 import { getAlbumIntro, getTrackIntro, isLastfmEnabled } from '@feelandnote/content-search/lastfm'
 import { getMusicIntro, MUSIC_INTRO_BUDGET_MS, type MusicUnit } from '@feelandnote/content-search/wikipedia'
-import { STATIC_REVALIDATE } from '@/lib/cache'
+import { LIST_REVALIDATE, STATIC_REVALIDATE } from '@/lib/cache'
 import { coalesceCacheQuery } from '@/lib/cacheQuery'
 
 export interface ContentIntroSource {
@@ -76,6 +76,8 @@ function sharePrefix(a: string, b: string): boolean {
   return left.startsWith(right.slice(0, 40)) || right.startsWith(left.slice(0, 40))
 }
 
+const MUSIC_INTRO_UNAVAILABLE = 'Music introduction temporarily unavailable'
+
 const getCachedMusicIntros = unstable_cache(
   async (unit: MusicUnit, names: MusicNames, locale: string) => {
     const signal = AbortSignal.timeout(MUSIC_INTRO_BUDGET_MS)
@@ -86,7 +88,7 @@ const getCachedMusicIntros = unstable_cache(
     const [wikipedia, lastfm] = results.map(result => result.status === 'fulfilled' ? result.value : null)
     // 기한 종료를 정상적인 「소개 없음」으로 저장하지 않는다. 다른 출처의 성공은 유지한다.
     if (!wikipedia && !lastfm && results.some(result => result.status === 'rejected')) {
-      throw new Error('Music introduction temporarily unavailable')
+      throw new Error(MUSIC_INTRO_UNAVAILABLE)
     }
     // Last.fm 요약은 위키백과 복제가 흔하다 — 같은 글을 탭 두 개로 보여 주지 않는다
     const duplicated = wikipedia && lastfm && sharePrefix(wikipedia.text, lastfm.text)
@@ -96,6 +98,21 @@ const getCachedMusicIntros = unstable_cache(
   },
   ['music-intro-sources-v3-bounded'],
   { revalidate: STATIC_REVALIDATE },
+)
+
+// 기한 종료는 목록 수명만큼만 빈 결과로 기억한다. 7일 캐시에 「소개 없음」으로 굳히지 않으면서,
+// 문서 탐색이 늘 기한을 넘는 곡 때문에 렌더마다 외부 조회를 되풀이하지 않게 한다.
+const getMusicIntrosOrEmpty = unstable_cache(
+  async (unit: MusicUnit, names: MusicNames, locale: string) => {
+    try {
+      return await getCachedMusicIntros(unit, names, locale)
+    } catch (error) {
+      if (error instanceof Error && error.message === MUSIC_INTRO_UNAVAILABLE) return []
+      throw error
+    }
+  },
+  ['music-intro-sources-empty-window-v1'],
+  { revalidate: LIST_REVALIDATE },
 )
 
 /**
@@ -117,5 +134,5 @@ export async function fetchMusicIntros(
   if (!(filled.koTitle || filled.enTitle)) return []
   const language = locale === 'ko' ? 'ko' : 'en'
   return coalesceCacheQuery(JSON.stringify(['music-intros', unit, filled, language]),
-    () => getCachedMusicIntros(unit, filled, language))
+    () => getMusicIntrosOrEmpty(unit, filled, language))
 }
