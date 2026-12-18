@@ -13,6 +13,7 @@ feelandnote는 도서·영상·게임·음악 소비 기록과 인물 기반 큐
 | remotion | `sw/remotion` | 3002·8001 | 영상 제작 Studio·serve |
 | lab | `sw/lab` | 3004 | 2D·3D·게임 실험 |
 | audio-bo | `sw/audio-bo` | 3005 | 로컬 음원·받아쓰기·학습·합성 작업실 |
+| ipilot | `sw/ipilot` | 3006 | 항공 자격·취업 학습 플랫폼. feelandnote 서비스와 독립된 앱 |
 | android | `sw/android` | — | `sw/web`을 감싸는 TWA 셸. Node 워크스페이스가 아니며 Android Studio로 빌드 |
 
 명령어와 의존성 버전은 루트 및 각 앱의 `package.json`에서 확인한다.
