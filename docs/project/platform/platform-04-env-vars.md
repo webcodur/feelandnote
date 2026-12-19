@@ -158,7 +158,7 @@ ElevenLabs에는 콘솔의 API Key ID가 아니라 키 생성·회전 시 표시
 
 | 이름 | 들어가는 곳 | 설명 |
 |------|------------|------|
-| 웹 Cloudflare Tunnel 토큰 | Oracle 웹 VM `/etc/cloudflared/feelandnote-web.token` | Cloudflare의 웹 전용 터널에서 발급한다. root 소유 0600, 상위 디렉터리 0700으로 보관하고 `feelandnote-web-tunnel.service`의 `LoadCredential`·`--token-file`로 읽는다. 앱 환경변수·저장소·명령 인자에 값을 넣지 않는다. 유출 시 해당 터널의 토큰을 교체하고 이 파일을 갱신한 뒤 터널 서비스만 재시작한다 |
+| 웹 Cloudflare Tunnel 토큰 | Oracle VM(웹·DB 겸용) `/etc/cloudflared/feelandnote-web.token` | Cloudflare의 웹 전용 터널에서 발급한다. root 소유 0600, 상위 디렉터리 0700으로 보관하고 `feelandnote-web-tunnel.service`의 `LoadCredential`·`--token-file`로 읽는다. 앱 환경변수·저장소·명령 인자에 값을 넣지 않는다. 유출 시 해당 터널의 토큰을 교체하고 이 파일을 갱신한 뒤 터널 서비스만 재시작한다 |
 | `CLOUDFLARE_ZONE_ID` · `CLOUDFLARE_API_TOKEN` | web(Oracle), GitHub Secrets, 로컬 `.env` | Cloudflare 앞단 캐시 존과 퍼지 토큰. Oracle과 GitHub에는 해당 zone의 **Cache Purge만 허용한 전용 토큰**을 두고, Cache Rules·DNS·WAF까지 가진 운영 토큰은 로컬 규칙 관리에만 쓴다. 앞단 퍼지가 필요한 요청에서 자격증명이 없으면 `/api/revalidate`는 `complete: false`·503, Cloudflare API가 실패하면 `complete: false`·502를 돌려준다. 코드 배포 뒤에는 `cloudflare-purge.yml`을 필요한 범위로 수동 실행한다. 전체 존 퍼지는 `workflow_dispatch`의 `emergency-zone`과 정확한 확인문을 함께 입력한 경우에만 허용한다. Zone ID는 같아야 하지만 API token 값은 배치별 최소 권한으로 분리해도 된다 |
 | `tistory_kakao_id` · `tistory_kakao_password` | Oracle DB VM의 `secrets/services.json` (`.env`에 두지 않는다) | 티스토리 「필앤노트 시네마」 발행용 카카오 계정. 사용자가 티스토리 작업을 지시하면 에이전트는 전용 Chrome·어사이드의 카카오 로그인 화면에 보관된 계정과 비밀번호를 직접 입력한다. 값은 로그·문서·명령 인자·로컬 파일에 남기지 않는다. 유출 시 카카오 비밀번호를 바꾸고 비밀 파일을 갱신한다 |
 | `naver_blog_id` · `naver_blog_password` | Oracle DB VM의 `secrets/services.json` | 네이버 블로그 발행 계정. 값을 저장소나 문서에 적지 않는다 |
