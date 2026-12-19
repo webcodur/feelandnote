@@ -70,8 +70,8 @@
     "@feelandnote/db": "workspace:*"
   },
   "optionalDependencies": {
-    "@img/sharp-libvips-linux-x64": "1.3.4",
-    "@img/sharp-linux-x64": "0.35.5"
+    "@img/sharp-libvips-linux-arm64": "1.3.4",
+    "@img/sharp-linux-arm64": "0.35.5"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.1.17",

@@ -8,11 +8,11 @@ const repoRoot = resolve(webRoot, '../..')
 const distDir = process.env.NEXT_DIST_DIR || '.next'
 const standaloneRoot = join(webRoot, distDir, 'standalone')
 const runtimeModules = join(webRoot, distDir, 'standalone', 'sw', 'web', 'node_modules', '@img')
-const sharpDir = join(runtimeModules, 'sharp-linux-x64', 'lib')
+const sharpDir = join(runtimeModules, 'sharp-linux-arm64', 'lib')
 const sharpBinary = existsSync(sharpDir) ? readdirSync(sharpDir)
-  .filter(name => /^sharp-linux-x64(?:-[\d.]+)?\.node$/.test(name))
+  .filter(name => /^sharp-linux-arm64(?:-[\d.]+)?\.node$/.test(name))
   .map(name => join(sharpDir, name)).find(file => statSync(file).isFile()) : undefined
-const libvipsDir = join(runtimeModules, 'sharp-libvips-linux-x64', 'lib')
+const libvipsDir = join(runtimeModules, 'sharp-libvips-linux-arm64', 'lib')
 
 function assertMaterialFile(path, minimumBytes) {
   if (!existsSync(path) || !statSync(path).isFile() || statSync(path).size < minimumBytes) {
@@ -47,7 +47,7 @@ for (const file of flagFiles) assertMaterialFile(join(flagsOutput, '3x2', file),
 // sharp 0.35는 네이티브 .node 앞에 index.cjs를 사용한다. 바이너리 존재만
 // 확인하지 않고 sharp가 실제로 쓰는 의존성 경로와 export 진입점도 검사한다.
 const sharpRequire = createRequire(standaloneRequire.resolve('sharp'))
-for (const specifier of ['@img/sharp-linux-x64/sharp.node', '@img/sharp-libvips-linux-x64/binary']) {
+for (const specifier of ['@img/sharp-linux-arm64/sharp.node', '@img/sharp-libvips-linux-arm64/binary']) {
   const resolved = realpathSync(sharpRequire.resolve(specifier))
   const fromOutput = relative(standaloneRoot, resolved)
   const fromRepo = relative(repoRoot, resolved)

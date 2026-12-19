@@ -607,7 +607,7 @@ function assertPreparedRelease(releaseRoot) {
     '--require',
     'sharp',
     '-e',
-    'if(process.platform!=="linux"||process.arch!=="x64")process.exit(41)',
+    'if(process.platform!=="linux"||process.arch!=="arm64")process.exit(41)',
   ], { cwd: appRoot })
   if (sharpProbe.status !== 0) throw new Error('Oracle Linux sharp runtime probe failed')
 
