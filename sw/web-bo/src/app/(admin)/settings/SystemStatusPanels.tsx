@@ -115,7 +115,7 @@ export function SystemStatusPanels({ status }: { status: SystemStatus }) {
       <section className="rounded-xl border border-border bg-bg-card p-4 md:p-5">
         <div className="mb-4 flex items-center gap-2">
           <Server className="h-5 w-5 text-accent" />
-          <h2 className="text-lg font-bold text-text-primary">Oracle 사용자 웹 VM</h2>
+          <h2 className="text-lg font-bold text-text-primary">Oracle 사용자 웹</h2>
         </div>
         <ErrorNotice message={status.web.endpoint.error ?? web.error} />
         <div className="mt-3 space-y-3">
@@ -135,7 +135,7 @@ export function SystemStatusPanels({ status }: { status: SystemStatus }) {
       <section className="rounded-xl border border-border bg-bg-card p-4 md:p-5">
         <div className="mb-4 flex items-center gap-2">
           <Database className="h-5 w-5 text-accent" />
-          <h2 className="text-lg font-bold text-text-primary">Oracle DB VM</h2>
+          <h2 className="text-lg font-bold text-text-primary">Oracle DB</h2>
         </div>
         <ErrorNotice message={status.database.api.error ?? database.error} />
         <div className="mt-3 space-y-3">

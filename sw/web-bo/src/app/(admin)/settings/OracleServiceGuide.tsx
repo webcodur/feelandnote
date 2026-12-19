@@ -77,7 +77,7 @@ export function OracleServiceGuide() {
             <div><dt className="inline">할당: </dt><dd className="inline">{server.ocpus} OCPU · 메모리 {server.memoryGB}GB · 부트 디스크 {server.bootVolumeGB}GB</dd></div>
             <div><dt className="inline">공인 IP: </dt><dd className="inline font-mono">{server.address}</dd></div>
           </dl>
-          <p className="mt-3">A1 기종은 계정 전체에서 월 CPU 3,000시간·메모리 18,000GB시간까지 무료이며, 이 서버 한 대는 그 절반을 씁니다. 무료 한도와 적용 조건은 계정에서 확인합니다.</p>
+          <p className="mt-3">Oracle 무료 안내는 A1 기종을 계정 전체에서 2 OCPU·메모리 12GB(월 CPU 1,500시간·메모리 9,000GB시간)까지 무료로 두며, 이 서버 한 대가 그 한도를 다 씁니다. 가격표에는 그 두 배까지 0원으로 나오지만, A1 서버를 더 만들거나 키우면 요금이 붙을 수 있습니다.</p>
         </div>
         <p>CPU를 일부만 보장하는 burstable 기종은 쓰지 않습니다. 평균 사용량이 기준을 넘으면 여유분이 바닥나 CPU가 기준치로 묶이고, 화면 응답이 수십 초까지 늘어납니다.</p>
         <ReferenceLink href="https://docs.oracle.com/en-us/iaas/Content/Compute/References/burstable-instances.htm">Burstable 공식 설명</ReferenceLink>
