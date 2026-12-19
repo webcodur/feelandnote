@@ -9,7 +9,7 @@ import { createClient } from '@/lib/db/server'
 import { parseDatabaseHostOutput, parseWebHostOutput } from './system-status-format'
 import type { DatabaseApiStatus, EndpointStatus, SystemStatus } from './system-status-types'
 import { STORAGE_PROBE } from './system-status-storage-probe'
-import { ORACLE_SERVERS } from './oracle-config'
+import { ORACLE_SERVER } from './oracle-config'
 
 const PUBLIC_WEB_URL = 'https://feelandnote.com'
 const SSH_TIMEOUT_MS = 12_000
@@ -134,9 +134,9 @@ export async function getSystemStatus(): Promise<SystemStatus> {
 
   const [endpoint, webCommand, databaseApi, databaseCommand] = await Promise.all([
     probeEndpoint(),
-    runSsh(`ubuntu@${ORACLE_SERVERS.web.address}`, WEB_PROBE),
+    runSsh(`ubuntu@${ORACLE_SERVER.address}`, WEB_PROBE),
     probeDatabaseApi(),
-    runSsh(`ubuntu@${ORACLE_SERVERS.database.address}`, DATABASE_PROBE),
+    runSsh(`ubuntu@${ORACLE_SERVER.address}`, DATABASE_PROBE),
   ])
 
   return {
