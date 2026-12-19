@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
-# Feel&Note 사용자 웹 VM(Oracle x86_64, Ubuntu 24.04 Oracle 이미지) 프로비저닝. 실행: PUB_IP=<공인IP> bash provision-web-vm.sh (VM 안에서)
-# 기존 VM(168.107.58.90) 조사 결과를 재현한다. 비밀 파일(web.env, origin.key)과 인증서, 슬롯은
+# Feel&Note 사용자 웹 호스트(Oracle Ubuntu 24.04, arm64·x86_64) 프로비저닝. 실행: PUB_IP=<공인IP> bash provision-web-vm.sh (VM 안에서)
+# 웹은 DB VM(Ampere A1)에 함께 올라간다. 비밀 파일(web.env, origin.key)과 인증서, 슬롯은
 # 이 스크립트가 아니라 로컬 경유 scp / rsync 로 따로 넣는다. 여러 번 실행해도 안전하다.
+# 웹 요청은 Cloudflare Tunnel로만 들어오므로 공인 80·443 방화벽은 OPEN_PUBLIC_WEB=1일 때만 연다.
+# Docker가 있는 호스트에서 netfilter-persistent를 다시 읽으면 컨테이너 규칙이 지워진다.
 set -euo pipefail
 SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 # Copy this script together with the runtime helpers, units and retention configs below.
@@ -29,10 +31,11 @@ sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq ca-certificates curl 
 if systemctl is-enabled ufw >/dev/null 2>&1; then sudo ufw --force disable || true; sudo systemctl disable --now ufw || true; fi
 
 log "2. Node ${NODE_VER} tarball"
-if [ ! -x /opt/node-${NODE_VER}-linux-x64/bin/node ]; then
-  curl -fsSL https://nodejs.org/dist/${NODE_VER}/node-${NODE_VER}-linux-x64.tar.xz | sudo tar -xJ -C /opt --no-same-owner
+NODE_DIST=node-${NODE_VER}-linux-$(uname -m | sed 's/^aarch64$/arm64/; s/^x86_64$/x64/')
+if [ ! -x /opt/${NODE_DIST}/bin/node ]; then
+  curl -fsSL https://nodejs.org/dist/${NODE_VER}/${NODE_DIST}.tar.xz | sudo tar -xJ -C /opt --no-same-owner
 fi
-for b in node npm npx corepack; do sudo ln -sfn /opt/node-${NODE_VER}-linux-x64/bin/$b /usr/local/bin/$b; done
+for b in node npm npx corepack; do sudo ln -sfn /opt/${NODE_DIST}/bin/$b /usr/local/bin/$b; done
 /usr/local/bin/node --version
 
 log "3. 스왑 2G + sysctl"
@@ -119,7 +122,8 @@ http://:8080 {
 }
 EOF
 
-log "6. 방화벽 — iptables 한 곳. 80·443 은 Cloudflare 대역만"
+log "6. 방화벽 — iptables 한 곳. 80·443 은 Cloudflare 대역만 (OPEN_PUBLIC_WEB=1)"
+if [ "${OPEN_PUBLIC_WEB:-0}" = 1 ]; then
 CF4=$(curl -fsSL https://www.cloudflare.com/ips-v4); CF6=$(curl -fsSL https://www.cloudflare.com/ips-v6)
 write_rules() { # $1=family(4|6) $2=cidrs
   local f=/etc/iptables/rules.v$1 tmp; tmp=$(mktemp)
@@ -135,6 +139,9 @@ write_rules() { # $1=family(4|6) $2=cidrs
 write_rules 4 "$CF4"; write_rules 6 "$CF6"
 sudo netfilter-persistent reload >/dev/null
 (sudo iptables -S INPUT | grep -c 'Feel&Note' || true) | sed 's/^/ipv4 Feel\&Note rules: /'
+else
+  echo 'skipped: tunnel-only origin'
+fi
 
 log "7. systemd 유닛"
 sudo tee /etc/systemd/system/feelandnote-web.service >/dev/null <<EOF
@@ -264,9 +271,5 @@ if sudo test -s /etc/feelandnote/disk-alert.json; then
   sudo systemctl enable --now feelandnote-disk-alert.timer
 fi
 # 타이머는 DNS 전환 뒤에 켠다(옛 VM 과 이중 실행 방지)
-
-log "8. hostname"
-sudo hostnamectl set-hostname feelandnote-web
-grep -q 'feelandnote-web' /etc/hosts || echo '127.0.1.1 feelandnote-web' | sudo tee -a /etc/hosts >/dev/null
 
 log "done. 다음: 비밀·인증서 scp → caddy validate/enable → 슬롯 rsync → 서비스 start"

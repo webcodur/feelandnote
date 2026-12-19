@@ -482,10 +482,10 @@ importers:
         specifier: ^5.9.3
         version: 5.9.3
     optionalDependencies:
-      '@img/sharp-libvips-linux-x64':
+      '@img/sharp-libvips-linux-arm64':
         specifier: 1.3.4
         version: 1.3.4
-      '@img/sharp-linux-x64':
+      '@img/sharp-linux-arm64':
         specifier: 0.35.5
         version: 0.35.5
 
@@ -6260,6 +6260,7 @@ packages:
 
   po-parser@2.1.1:
     resolution: {integrity: sha512-ECF4zHLbUItpUgE3OTtLKlPjeBN+fKEczj2zYjDfCGOzicNs0GK3Vg2IoAYwx7LH/XYw43fZQP6xnZ4TkNxSLQ==}
+    deprecated: Moved to @eloqnt/po-parser, which continues from 2.2.1 with the same API
 
   possible-typed-array-names@1.1.0:
     resolution: {integrity: sha512-/+5VFTchJDoVj3bhoqi6UeymcD00DAwb1nJwamzPvHEszJ4FpF6SNNbUbOS8yI56qHzdV8eK0qEfOSiodkTdxg==}
