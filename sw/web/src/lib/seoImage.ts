@@ -2,7 +2,7 @@ import 'server-only'
 
 import sharp from 'sharp'
 import { rawFetch } from '@/lib/rawFetch'
-import { isAllowedSeoImageUrl, normalizeSeoImageUrl } from '@/lib/seoImageOrigin'
+import { assertPublicImageHost, isAllowedSeoImageUrl, normalizeSeoImageUrl } from '@/lib/seoImageOrigin'
 
 export const SEO_IMAGE_SIZE = 800
 
@@ -19,6 +19,7 @@ async function fetchImageBuffer(sourceUrl: string): Promise<Buffer> {
     if (!isAllowedSeoImageUrl(currentUrl)) {
       throw new Error(`허용되지 않은 이미지 호스트: ${currentUrl.hostname}`)
     }
+    await assertPublicImageHost(currentUrl.hostname)
 
     // 원본 fetch 를 쓴다 — Next 데이터 캐시(2MB 한도)에 이미지 본문이 들어가지도 않았고,
     // 패치된 fetch 의 중복제거 캐시가 응답 버퍼를 붙들어 heap 이 샜다(lib/rawFetch.ts 참조).
