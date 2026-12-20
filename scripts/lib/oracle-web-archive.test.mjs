@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { spawnSync } from 'node:child_process'
 import test from 'node:test'
-import { collectStandaloneLinks, createReleaseArchive, normalizeStandaloneCacheHandler, removeTaskRoot } from '../oracle-web-deploy.mjs'
+import { addMissingPnpmLinks, collectStandaloneLinks, createReleaseArchive, normalizeStandaloneCacheHandler, removeTaskRoot } from '../oracle-web-deploy.mjs'
 
 test('archive uses its own gzip path and preserves files plus dereferenced directory links', t => {
   const root = mkdtempSync(path.join(tmpdir(), 'fn-archive-'))
@@ -52,6 +52,32 @@ test('link manifests distinguish internal POSIX links from source worktree junct
   t.after(() => rmSync(outside, { recursive: true, force: true }))
   symlinkSync(outside, path.join(appModules, 'outside'), 'junction')
   assert.throws(() => collectStandaloneLinks(repo, standalone), /outside its build worktree/)
+})
+
+test('pnpm links the trace missed are restored only when their target was traced', t => {
+  const repo = mkdtempSync(path.join(tmpdir(), 'fn-pnpm-links-'))
+  t.after(() => rmSync(repo, { recursive: true, force: true }))
+  const standalone = path.join(repo, 'sw/web/.next-verify/standalone')
+  const pkg = (root, id, name) => path.join(root, 'node_modules/.pnpm', id, 'node_modules', name)
+  for (const root of [repo, standalone]) {
+    for (const [id, name] of [['@smithy+smithy-client@4', '@smithy/smithy-client'], ['@smithy+core@3', '@smithy/core']]) {
+      mkdirSync(pkg(root, id, name), { recursive: true })
+      writeFileSync(path.join(pkg(root, id, name), 'index.js'), name)
+    }
+  }
+  mkdirSync(pkg(repo, 'untraced@1', 'untraced'), { recursive: true })
+  for (const name of ['@smithy/core', 'untraced']) {
+    const id = name === 'untraced' ? 'untraced@1' : '@smithy+core@3'
+    mkdirSync(path.dirname(pkg(repo, '@smithy+smithy-client@4', name)), { recursive: true })
+    symlinkSync(pkg(repo, id, name), pkg(repo, '@smithy+smithy-client@4', name), 'junction')
+  }
+  assert.equal(addMissingPnpmLinks(repo, standalone), 1)
+  assert.equal(readFileSync(path.join(pkg(standalone, '@smithy+smithy-client@4', '@smithy/core'), 'index.js'), 'utf8'), '@smithy/core')
+  assert.equal(existsSync(pkg(standalone, '@smithy+smithy-client@4', 'untraced')), false)
+  assert.deepEqual(collectStandaloneLinks(repo, standalone).links, [
+    { link: 'node_modules/.pnpm/@smithy+smithy-client@4/node_modules/@smithy/core', target: 'node_modules/.pnpm/@smithy+core@3/node_modules/@smithy/core' },
+  ])
+  assert.equal(addMissingPnpmLinks(repo, standalone), 0)
 })
 
 test('temporary cleanup resolves parent aliases before validating the temp boundary', t => {

@@ -31,6 +31,7 @@ const RELEASE_METADATA_FILE = '.feelandnote-release.json'
 const SLOT_NAMES = ['blue', 'green']
 const CADDY_ADMIN_URL = 'http://127.0.0.1:2019'
 const CANARY_MEMORY_MAX_MB = 850
+const RUNTIME_PROBE_MODULES = ['sharp', '@aws-sdk/client-s3']
 const CANARY_MEMORY_RESERVE_MB = 256
 // 기본 주소는 한국어를 데우고, /en 주소는 명시된 영어를 데운다.
 const WARMUP_HEADERS = { 'user-agent': 'feelandnote-deploy-warmup/1.0', 'accept-language': 'ko-KR,ko;q=0.9' }
@@ -603,13 +604,13 @@ function assertPreparedRelease(releaseRoot) {
     throw new Error(`Secret files entered the release: ${secretFiles.join(', ')}`)
   }
 
-  const sharpProbe = run('/usr/local/bin/node', [
-    '--require',
-    'sharp',
+  // 서버 라우트가 불러오는 네이티브·SDK 모듈이 이 슬롯의 연결만으로 풀리는지 본다(프로필 사진 업로드가 S3 SDK를 쓴다).
+  const runtimeProbe = run('/usr/local/bin/node', [
+    ...RUNTIME_PROBE_MODULES.flatMap((name) => ['--require', name]),
     '-e',
     'if(process.platform!=="linux"||process.arch!=="arm64")process.exit(41)',
   ], { cwd: appRoot })
-  if (sharpProbe.status !== 0) throw new Error('Oracle Linux sharp runtime probe failed')
+  if (runtimeProbe.status !== 0) throw new Error(`Oracle Linux runtime probe failed (${RUNTIME_PROBE_MODULES.join(', ')})`)
 
   return appRoot
 }
