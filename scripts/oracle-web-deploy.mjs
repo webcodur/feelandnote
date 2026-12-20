@@ -3,6 +3,7 @@ import {
   copyFileSync,
   cpSync,
   existsSync,
+  lstatSync,
   mkdtempSync,
   mkdirSync,
   readFileSync,
@@ -11,6 +12,7 @@ import {
   realpathSync,
   rmSync,
   statSync,
+  symlinkSync,
   writeFileSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -372,6 +374,46 @@ export function normalizeStandaloneCacheHandler(appRoot) {
   return normalized
 }
 
+function pnpmPackageNames(modulesDir) {
+  const names = []
+  for (const entry of readdirSync(modulesDir, { withFileTypes: true })) {
+    if (entry.name.startsWith('.')) continue
+    if (entry.name.startsWith('@') && entry.isDirectory()) {
+      for (const scoped of readdirSync(path.join(modulesDir, entry.name))) names.push(`${entry.name}/${scoped}`)
+    } else {
+      names.push(entry.name)
+    }
+  }
+  return names
+}
+
+// Next 추적은 조건부 subpath export(`@smithy/core/protocols` 등)를 부르는 패키지 옆의 pnpm 연결을 빠뜨린다.
+// 대상 패키지 파일이 standalone에 있어도 그 연결이 없으면 운영에서 MODULE_NOT_FOUND가 난다.
+// 원본 작업 트리의 pnpm 연결 가운데 대상이 이미 standalone에 있는 것만 같은 자리에 채운다.
+export function addMissingPnpmLinks(repoRoot, standaloneRoot) {
+  const store = path.join(standaloneRoot, 'node_modules', '.pnpm')
+  if (!existsSync(store)) return 0
+  const repoReal = realpathSync(repoRoot)
+  let added = 0
+  for (const entry of readdirSync(store, { withFileTypes: true })) {
+    if (!entry.isDirectory() || entry.name === 'node_modules') continue
+    const sourceModules = path.join(repoRoot, 'node_modules', '.pnpm', entry.name, 'node_modules')
+    if (!existsSync(sourceModules)) continue
+    for (const name of pnpmPackageNames(sourceModules)) {
+      const linkPath = path.join(store, entry.name, 'node_modules', name)
+      try { lstatSync(linkPath); continue } catch { /* 연결이 없다 */ }
+      const sourceLink = path.join(sourceModules, name)
+      if (!lstatSync(sourceLink).isSymbolicLink()) continue
+      const target = path.join(standaloneRoot, path.relative(repoReal, realpathSync(sourceLink)))
+      if (!existsSync(target)) continue
+      mkdirSync(path.dirname(linkPath), { recursive: true })
+      symlinkSync(target, linkPath, 'junction')
+      added++
+    }
+  }
+  return added
+}
+
 export function collectStandaloneLinks(repoRoot, standaloneRoot) {
   const links = []
   const pending = [standaloneRoot]
@@ -514,6 +556,7 @@ function createIsolatedBuild(repoRoot, commit, releaseId) {
     copyRuntimeAssets(worktreeRoot, standaloneRoot)
     normalizeStandaloneCacheHandler(path.join(standaloneRoot, WEB_RELATIVE_PATH))
     const removedSecrets = removeSecretFiles(standaloneRoot)
+    const addedPnpmLinks = addMissingPnpmLinks(worktreeRoot, standaloneRoot)
     const manifest = collectStandaloneLinks(worktreeRoot, standaloneRoot)
     assertStandaloneReady(standaloneRoot)
 
@@ -533,6 +576,7 @@ function createIsolatedBuild(repoRoot, commit, releaseId) {
       archivePath,
       manifestPath,
       manifestLinks: manifest.links.length,
+      addedPnpmLinks,
       removedSecrets,
       archiveBytes: statSync(archivePath).size,
     }
