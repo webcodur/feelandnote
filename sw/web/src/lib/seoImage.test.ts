@@ -11,7 +11,7 @@ const compiled = ts.transpileModule(readFileSync(new URL('./seoImage.ts', import
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true },
 }).outputText
 
-function loadImageModule(fetcher: (url: URL) => Promise<Response>) {
+function loadImageModule(fetcher: (url: URL) => Promise<Response>, privateHosts: ReadonlySet<string> = new Set()) {
   const loaded = { exports: {} as {
     createSquareSeoImage: (url: string | null, variant: string) => Promise<Buffer>
     createSeoImageResponse: (image: Buffer) => Response
@@ -19,7 +19,9 @@ function loadImageModule(fetcher: (url: URL) => Promise<Response>) {
   } }
   new Function('require', 'module', 'exports', compiled)((id: string) => {
     if (id === 'server-only') return {}
-    if (id === '@/lib/seoImageOrigin') return imageOrigin
+    if (id === '@/lib/seoImageOrigin') return { ...imageOrigin, assertPublicImageHost: async (host: string) => {
+      if (privateHosts.has(host)) throw new Error(`허용되지 않은 이미지 호스트: ${host}`)
+    } }
     if (id === '@/lib/rawFetch') return { rawFetch: fetcher }
     return require(id)
   }, loaded, loaded.exports)
@@ -45,8 +47,8 @@ test('Kakao wrappers and redirects cannot bypass the image origin policy', async
   const images = loadImageModule(async () => {
     fetched++
     return new Response(null, { status: 302, headers: { location: 'http://127.0.0.1/private' } })
-  })
-  for (const target of ['http://127.0.0.1/private', 'https://t1.daumcdn.net.attacker.example/cover.jpg']) {
+  }, new Set(['rebind.attacker.example']))
+  for (const target of ['http://127.0.0.1/private', 'https://rebind.attacker.example/cover.jpg']) {
     const wrapper = 'https://search1.kakaocdn.net/thumb/?fname=' + encodeURIComponent(target)
     await assert.rejects(images.createSquareSeoImage(wrapper, 'content'), /허용되지 않은 이미지 호스트/)
   }

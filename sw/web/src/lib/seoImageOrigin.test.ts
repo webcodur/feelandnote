@@ -1,27 +1,31 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { isAllowedSeoImageUrl, normalizeSeoImageUrl } from './seoImageOrigin'
+import { assertPublicImageHost, isAllowedSeoImageUrl, normalizeSeoImageUrl } from './seoImageOrigin'
 
-test('allows configured cover providers and Open Library archive redirects', () => {
+test('allows public HTTPS cover hosts, including publisher and bookstore CDNs', () => {
   for (const value of [
     'https://covers.openlibrary.org/b/id/123-L.jpg',
-    'https://archive.org/download/example/page/n0_w400.jpg',
     'https://ia801234.us.archive.org/view_archive.php?archive=/example.zip',
-    'https://assets.example.r2.dev/cover.webp',
     'https://assets.feelandnote.com/celebs/example/avatar.webp',
+    'https://images-na.ssl-images-amazon.com/images/I/41abc.jpg',
+    'https://cdn.shopify.com/s/files/1/cover.jpg',
+    'https://images.penguinrandomhouse.com/cover/9780143127741',
   ]) {
     assert.equal(isAllowedSeoImageUrl(new URL(value)), true, value)
   }
 })
 
-test('rejects insecure, local, and suffix-confusion URLs', () => {
+test('rejects insecure, local, literal-address and credentialed URLs', () => {
   for (const value of [
     'http://archive.org/download/example.jpg',
-    'https://archive.org.attacker.example/cover.jpg',
-    'https://legacy-storage.example/avatar.webp',
     'https://localhost/cover.jpg',
+    'https://intranet/cover.jpg',
+    'https://printer.local/cover.jpg',
+    'https://metadata.internal/cover.jpg',
     'https://127.0.0.1/cover.jpg',
+    'https://10.0.0.5/cover.jpg',
+    'https://[::1]/cover.jpg',
     'https://user:password@t1.daumcdn.net/cover.jpg',
     'https://t1.daumcdn.net:8080/cover.jpg',
   ]) {
@@ -29,7 +33,15 @@ test('rejects insecure, local, and suffix-confusion URLs', () => {
   }
 })
 
-test('legacy HTTP covers upgrade to HTTPS only for allowed providers', () => {
+test('names that resolve to local or private addresses are refused', async () => {
+  const resolver = (addresses: string[]) => async () => addresses.map((address) => ({ address, family: address.includes(':') ? 6 : 4 }))
+  await assertPublicImageHost('cdn.example.com', resolver(['93.184.216.34', '2606:2800:220:1::248']))
+  for (const addresses of [['10.0.0.178'], ['93.184.216.34', '127.0.0.1'], ['169.254.169.254'], ['::ffff:127.0.0.1'], ['fd00::1'], []]) {
+    await assert.rejects(assertPublicImageHost('rebind.example.com', resolver(addresses)), /허용되지 않은 이미지 호스트/, addresses.join(','))
+  }
+})
+
+test('legacy HTTP covers upgrade to HTTPS unless the host is local', () => {
   for (const host of ['t1.daumcdn.net', 'books.google.com']) {
     const normalized = normalizeSeoImageUrl(new URL(`http://${host}/cover.jpg`))
     assert.equal(normalized.href, `https://${host}/cover.jpg`)
@@ -37,7 +49,6 @@ test('legacy HTTP covers upgrade to HTTPS only for allowed providers', () => {
   }
   for (const source of [
     'http://127.0.0.1/cover.jpg',
-    'http://t1.daumcdn.net.attacker.example/cover.jpg',
     'http://user:password@t1.daumcdn.net/cover.jpg',
     'http://t1.daumcdn.net:8080/cover.jpg',
   ]) {
