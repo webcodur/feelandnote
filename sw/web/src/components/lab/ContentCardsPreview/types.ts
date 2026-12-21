@@ -86,11 +86,6 @@ export const PAGE_CARD_MAP: PageCardInfo[] = [
         description: "직업/분야별 콘텐츠 분류. 인라인 래퍼로 모달 연동.",
       },
       {
-        name: "오늘의 인물",
-        card: "ContentCard",
-        description: "데일리 셀럽 추천 콘텐츠.",
-      },
-      {
         name: "시대의 작품 (시대별)",
         card: "ContentCard",
         description: "시대별 콘텐츠 분류.",

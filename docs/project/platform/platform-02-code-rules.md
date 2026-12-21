@@ -80,7 +80,7 @@ export default function Page() {
 - 상태: `status-watching`·`status-completed`·`status-paused`(위험 동작에도 쓴다)·`status-wish`
 
 ## 정렬
-- 허브·홈의 머리(배너 제목, 구획 제목·부제, 목차, 모드 탭, 오늘의 인물 머리)는 **가운데 정렬**이 이 서비스의 기본 문법이다. 한 화면에서 일부 머리만 왼쪽으로 돌리지 않는다 — 가운데와 왼쪽이 섞이면 둘 다 어긋나 보인다
+- 허브·홈의 머리(배너 제목, 구획 제목·부제, 목차, 모드 탭)는 **가운데 정렬**이 이 서비스의 기본 문법이다. 한 화면에서 일부 머리만 왼쪽으로 돌리지 않는다 — 가운데와 왼쪽이 섞이면 둘 다 어긋나 보인다
 - 여러 줄로 읽는 본문(소개·감상배경·게시글)은 가운데 영역 안에서 왼쪽 정렬한다. 한두 줄짜리 부제·안내만 가운데로 둔다
 - 카드 안의 제목·제작자는 가운데, 카드 안 본문은 왼쪽이다
 
@@ -231,7 +231,6 @@ background(-10) < base(0) < sticky(10) < cardBadge(20) < cardMenu(30) < fab(50)
 | 전체 기록가 | 전체 감상가 | All Chroniclers | All Connoisseurs |
 | 전체 사색가 | 사색가 | All Thinkers | Philosophers |
 | 비범한 기록가 | 비범한 인물 | Extraordinary Chroniclers | Extraordinary Figures |
-| — | 오늘의 인물(유지) | Today's Figure | Today |
 | 스포트라이트 | 세력도감 | Spotlight | Faction |
 
 > 유래: 26.03 explore 용어 통폐합.

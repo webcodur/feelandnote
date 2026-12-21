@@ -11,12 +11,10 @@ import { SITE_NAME } from '@feelandnote/shared/constants/site-brand'
 const TWA_UTM = 'utm_source=android_app&utm_medium=twa'
 
 // 런처 바로가기 — 실재하는 경로만 등록한다
-// /explore/today  오늘의 인물
 // /search         검색
 // /login          내 기록관 (로그인 사용자는 미들웨어가 /{userId}/reading 으로 보낸다)
 // 빠른 기록은 홈 탭 안에서만 열리는 화면이라 고유 주소가 없어 제외했다
 const SHORTCUTS = [
-  { name: '오늘의 인물', short_name: '오늘', description: '오늘 소개하는 인물을 본다', path: '/explore/today', tag: 'today' },
   { name: '검색', short_name: '검색', description: '인물과 작품을 검색한다', path: '/search', tag: 'search' },
   { name: '내 기록관', short_name: '기록관', description: '내가 남긴 감상 기록을 본다', path: '/login', tag: 'chamber' },
 ] as const

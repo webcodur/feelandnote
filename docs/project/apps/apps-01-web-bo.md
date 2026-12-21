@@ -226,7 +226,6 @@ pnpm dev:bo
 | 라우트 | 화면 | 하는 일 | 주요 테이블 |
 | --- | --- | --- | --- |
 | `/analytics` | 서비스 이용 현황 | 기간·유입 조건별 GA 유입·행동·기능 결과와 Clarity 문제 유형별 레코딩·히트맵 연결. 의심 패턴은 보고서에서만 분리하며 만족도·미연결 행동을 측정값으로 만들지 않는다 | GA4 Data API (`lib/analytics/load.ts`·`model.ts`), Clarity 원본 화면 (`clarity-links.ts`) |
-| `/today-figure` | 오늘의 인물 | 오늘 기준 앞뒤 7일(15건) 날짜별 선정 셀럽 확인. 출처 배지(뉴스·시드·예측). 조회 전용 | `daily_figures`, `celebs`, `celeb_contents` |
 | `/guestbooks` | 방명록 관리 | 회원·셀럽 방명록 목록, 비공개·미확인 필터와 미확인 배지 | `member_guestbook_entries`, `celeb_guestbook_entries`, `member_profiles`, `celebs` |
 | `/free-board` | 자유게시판 관리 | 글·댓글 탭, 노출·숨김 필터. 부적절한 글과 댓글을 숨김 처리 | `free_posts`, `free_post_comments`, `member_profiles` |
 | `/reports` | 신고 관리 | 신고 목록. 상태·대상 종류 필터, 대기 건 우선 배치, 신고 대상 작성자 표시, 같은 대상에 쌓인 신고 묶음, 반복 신고·남발 집계(카운트 조회) | `reports`, `user_accounts`, `member_profiles` |
@@ -237,7 +236,7 @@ pnpm dev:bo
 ⚠️ **관리자는 남의 차단 내역을 볼 수 없다.** `blocks`의 RLS가 차단한 본인 행만 select를 허용한다. 운영 화면에서 차단 관계를 다뤄야 하면 `SECURITY DEFINER` RPC 신설이 선행돼야 한다.
 | `/titles` | 칭호 안내 | 코드 상수의 칭호 카드 그리드. DB 편집·획득자 수 집계는 제공하지 않는 읽기 전용 화면 | `sw/web/src/constants/titles.ts` |
 
-`/free-board`는 `(admin)` **화면** 중 유일하게 service-role 클라이언트(`createAdminClient()`)를 직접 사용한다. 다른 화면은 모두 일반 클라이언트로 읽는다. 단 서버 액션은 별개다 — `celebs.ts`, `contents.ts`, `records.ts`, `reports/`, `dialogues.ts`, `today-figure.ts`, `members.ts`가 service-role을 쓴다.
+`/free-board`는 `(admin)` **화면** 중 유일하게 service-role 클라이언트(`createAdminClient()`)를 직접 사용한다. 다른 화면은 모두 일반 클라이언트로 읽는다. 단 서버 액션은 별개다 — `celebs.ts`, `contents.ts`, `records.ts`, `reports/`, `dialogues.ts`, `members.ts`가 service-role을 쓴다.
 
 ### 시스템
 
@@ -290,7 +289,7 @@ pnpm dev:bo
 | `actions/admin/dialogues.ts` | `/celebs/voice-gen` + 죽은 `/celebs/dialogues` |
 | `actions/admin/api-keys.ts` | `/celebs` (아래 결함 참조) |
 
-조회 전용 화면(`/`, `/notes`, `/playlists`, `/guestbooks`, `/today-figure`, `/blind-game`, `/scores`, `/tier-lists`, `/activity-logs`, `/settings`)은 무효화 대상이 없다.
+조회 전용 화면(`/`, `/notes`, `/playlists`, `/guestbooks`, `/blind-game`, `/scores`, `/tier-lists`, `/activity-logs`, `/settings`)은 무효화 대상이 없다.
 
 서비스(web) 쪽 캐시 정책과 `/api/revalidate` 사용은 [platform-05-external-services.md](../platform/platform-05-external-services.md)를 참조한다.
 

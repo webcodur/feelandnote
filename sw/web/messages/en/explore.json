@@ -274,7 +274,6 @@
       "navFaction": "Faction",
       "navDirectory": "Directory",
       "navTimeline": "Timeline by Country",
-      "navToday": "Today's Figure",
       "navOthers": "Other Figures",
       "myth": {
         "eyebrow": "SPECIAL EXPLORATION",
@@ -500,10 +499,6 @@
     "timelinePage": {
       "metaTitle": "Figure Timeline by Country",
       "metaDescription": "See who lived in the same era, country by country in chronological order, then follow each figure to the books, films, and music they loved."
-    },
-    "today": {
-      "metaTitle": "Today's Figure",
-      "metaDescription": "Each day features one figure and the books, films, and music they read, watched, and heard."
     },
     "faction": {
       "metaTitle": "Faction",

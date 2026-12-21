@@ -20,7 +20,7 @@ import { aboutSection } from "./aboutSections";
 const VISION_DOORS: Record<1 | 2 | 3 | 4, string> = {
   1: "/explore",
   2: "/explore/faction",
-  3: "/explore/today",
+  3: "/explore",
   4: "/login",
 };
 

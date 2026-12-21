@@ -132,7 +132,7 @@ TMDB·IGDB의 API 키 발급과 상업 이용 절차는 별개다. feelandnote�
 - 서비스 키: `KAKAO_REST_API_KEY`. 로컬과 Oracle 운영의 보관 위치·교체는 [환경변수 문서](platform-04-env-vars.md#3-3-외부-콘텐츠-검색-api)를 따른다. 책 검색은 별도 제품 설정·심사 없이 REST API 키만으로 호출된다. 책 검색 키 교체는 인증 서버의 카카오 로그인 `providers.kakao` 설정과 별개다.
 - **개인 연구·조사에는 `KAKAO_RESEARCH_REST_API_KEY`를 쓴다.** 앱에 붙이지 않는 자료 조사·검색용이며, 로컬 보관 위치는 [환경변수 문서](platform-04-env-vars.md#3-3-외부-콘텐츠-검색-api)를 따른다. 서비스 연동과 앱·DB 등록용 수집은 `KAKAO_REST_API_KEY`를 쓴다. 연구용 호출은 연구 키를 명시적으로 읽고, `kakao-books.ts`를 재사용할 때는 해당 조사 프로세스에서만 모듈을 불러오기 전에 `process.env.KAKAO_REST_API_KEY = process.env.KAKAO_RESEARCH_REST_API_KEY`로 지정한다. 연구 키가 없으면 설정 오류로 멈춘다.
 - BOOK 신규 메타는 한국어판 카카오와 영문 원서 OpenLibrary에서만 수집한다. 영문판 표지가 OpenLibrary에 없으면 같은 ISBN의 카카오 표지를, 그것도 없으면 작업자가 같은 판본임을 눈으로 확인한 서점·출판사 표지를 쓴다. `contents.external_source`와 locale `sources`의 과거 `aladin`·`naver_book` 표기는 기존 데이터의 출처이며 신규 수집 허용 목록이 아니다. 출판사·도서관·서점의 독립 서지는 작품과 판본의 정체성을 확인하는 근거로 사용한다. 등록 경계는 [콘텐츠 등록](../celeb/celeb-02-02-content-registration.md)을 따른다.
-- 네이버 검색 API의 「쇼핑·책·전문자료」는 2026-07-31에 종료됐고(HTTP 404 `SE05`), API 문서 페이지는 종료 문구 없이 남아 있다. 문서가 아니라 실제 호출을 믿는다. 도서 관련 네이버 코드는 전량 제거했으며 되살리지 않는다. 같은 키의 **뉴스·블로그·이미지 검색**은 정상이라 계속 쓴다(블로그는 기록 참고 자료, 이미지는 인물 사진 찾기, 뉴스는 오늘의 인물).
+- 네이버 검색 API의 「쇼핑·책·전문자료」는 2026-07-31에 종료됐고(HTTP 404 `SE05`), API 문서 페이지는 종료 문구 없이 남아 있다. 문서가 아니라 실제 호출을 믿는다. 도서 관련 네이버 코드는 전량 제거했으며 되살리지 않는다. 같은 키의 **블로그·이미지 검색**은 정상이라 계속 쓴다(블로그는 기록 참고 자료, 이미지는 인물 사진 찾기).
 
 **종료 일정과 대체 후보** (26.12.09 조사)
 
@@ -228,16 +228,6 @@ TMDB·IGDB의 API 키 발급과 상업 이용 절차는 별개다. feelandnote�
 - web 클라이언트: `sw/web/src/lib/game/voice/voiceUrl.ts` (동일 패턴)
 
 # 크론잡
-
-## Oracle systemd timer
-
-| 경로 | 스케줄 | 설명 |
-|------|--------|------|
-| `/api/cron/today-figure` | `5 15 * * *` (매일 00:05 KST) | 백오피스의 세계 공통 참고 편성 (뉴스 → 생일 → seed). 사용자 홈의 국가별 선정은 이 편성을 읽지 않는다. 순위와 임계값은 라우트 머리 주석이 쥔다 |
-
-- `feelandnote-today-figure.timer`가 `feelandnote-today-figure.service`를 실행한다. `Persistent=true`라 예약 시각에 VM이 꺼져 있었으면 복구 뒤 누락 실행을 보완한다.
-- 인증: `/etc/feelandnote/web.env`의 `CRON_SECRET`
-- 추천 노출 제외 인물(학살 책임자·독재자)은 `packages/shared/src/constants/celeb-feature-exclusion.ts` 명단이 쥔다. 크론과 화면의 되짚기(생일·seed)가 같은 명단을 본다. 이미 저장된 `daily_figures` 행은 명단을 거치지 않으므로, 당일 교체는 그 행을 직접 고치고 `celebs` 태그를 무효화한다.
 
 ## GitHub Actions (.github/workflows/)
 

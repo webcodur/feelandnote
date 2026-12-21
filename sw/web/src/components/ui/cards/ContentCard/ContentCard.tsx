@@ -12,7 +12,6 @@
 
 import type { ContentCardProps } from "./types";
 import { useContentCardState } from "./useContentCardState";
-import StackedReviewLayout from "./sections/StackedReviewLayout";
 import ReviewLayout from "./sections/ReviewLayout";
 import DefaultLayout from "./sections/DefaultLayout";
 import { ContentCardDisplayContext } from "./ContentCardDisplayContext";
@@ -27,7 +26,7 @@ export default function ContentCard(props: ContentCardProps) {
     available: !state.editionUnavailable,
   }}>
     {state.isReviewMode
-      ? props.reviewLayout === "stacked" ? <StackedReviewLayout props={props} state={state} /> : <ReviewLayout props={props} state={state} />
+      ? <ReviewLayout props={props} state={state} />
       : <DefaultLayout props={props} state={state} />}
   </ContentCardDisplayContext.Provider>;
 }

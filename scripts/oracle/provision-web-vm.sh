@@ -171,44 +171,6 @@ PrivateTmp=true
 [Install]
 WantedBy=multi-user.target
 EOF
-sudo tee /etc/systemd/system/feelandnote-today-figure.service >/dev/null <<'EOF'
-[Unit]
-Description=Refresh Feel&Note today figure
-After=network-online.target
-Wants=network-online.target
-
-[Service]
-Type=oneshot
-User=ubuntu
-Group=ubuntu
-EnvironmentFile=/etc/feelandnote/web.env
-ExecStart=/usr/local/sbin/feelandnote-today-figure
-
-[Install]
-WantedBy=multi-user.target
-EOF
-sudo tee /etc/systemd/system/feelandnote-today-figure.timer >/dev/null <<'EOF'
-[Unit]
-Description=Refresh Feel&Note today figure every day
-
-[Timer]
-OnCalendar=*-*-* 15:05:00 UTC
-Persistent=true
-AccuracySec=1min
-Unit=feelandnote-today-figure.service
-
-[Install]
-WantedBy=timers.target
-EOF
-sudo tee /usr/local/sbin/feelandnote-today-figure >/dev/null <<'EOF'
-#!/bin/sh
-set -eu
-[ -n "${CRON_SECRET:-}" ] || { echo "CRON_SECRET missing" >&2; exit 1; }
-curl --fail --silent --show-error --max-time 600 --retry 2 \
-  -H "Authorization: Bearer $CRON_SECRET" \
-  https://feelandnote.com/api/cron/today-figure -o /dev/null
-EOF
-sudo chmod 0755 /usr/local/sbin/feelandnote-today-figure
 sudo tee /etc/systemd/system/feelandnote-rendercache-clean.service >/dev/null <<'EOF'
 [Unit]
 Description=Prune Feel&Note web render cache

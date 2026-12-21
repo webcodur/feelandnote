@@ -406,22 +406,6 @@
     "archiveSuffix": "의 기록관",
     "archiveEnglish": "Official Sacred Record"
   },
-  "todayFigure": {
-    "dateLabel": "{month}월 {day}일 오늘의 인물",
-    "subtitle": "매일 새로운 인물과 그가 즐긴 콘텐츠를 소개합니다",
-    "leaveSignature": "서명 남기기",
-    "emptyCategory": "해당 카테고리의 기록이 존재하지 않습니다",
-    "viewAll": "전체보기",
-    "libraryLabelEmpty": "{profession} {nickname}의 감상 기록",
-    "greet": "인사 건네기",
-    "browseLibrary": "서재 둘러보기",
-    "viewContent": "콘텐츠 상세",
-    "birthdayChip": "생일",
-    "newsChip": "뉴스 {count}건",
-    "reviewBackground": "감상배경",
-    "readReview": "감상 전체 보기",
-    "openReview": "{title} 감상 전체 보기"
-  },
   "landing": {
     "factions": "세력도감",
     "viewAll": "View All",

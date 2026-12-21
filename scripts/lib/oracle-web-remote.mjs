@@ -826,7 +826,6 @@ const MAIN_WARMUP_ROUTES = (probeSlug) => [
   '/explore/directory', '/en/explore/directory',
   '/explore/monologue', '/en/explore/monologue',
   // 내비에는 안 달렸지만 사이트맵에 실린 live 주소 — 첫 타자가 크롤러일 수 있다
-  '/explore/today', '/en/explore/today',
   '/explore/feed', '/en/explore/feed',
   `/celeb/${encodeURIComponent(probeSlug)}`, `/en/celeb/${encodeURIComponent(probeSlug)}`,
   // 작품 첫 화면이 베스트셀러다 — 옛 /explore/works/popular(베스트셀러)는 이 주소로 옮겨 가는 이동이라 데우지 않는다

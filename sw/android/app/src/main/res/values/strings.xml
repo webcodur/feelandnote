@@ -11,8 +11,6 @@
     <!-- 웹 manifest 의 start_url 과 같은 계측 표시를 붙여 앱 실행과 웹 방문을 구분한다. -->
     <string name="default_url">https://feelandnote.com/?utm_source=android_app&amp;utm_medium=twa</string>
 
-    <string name="shortcut_today_short">오늘의 인물</string>
-    <string name="shortcut_today_long">오늘의 인물 보기</string>
     <string name="shortcut_search_short">검색</string>
     <string name="shortcut_search_long">인물과 작품 검색</string>
     <string name="shortcut_chamber_short">내 기록관</string>

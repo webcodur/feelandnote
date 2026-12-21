@@ -2,7 +2,6 @@
 export * from './types'
 export * from './chosen'
 export * from './profession'
-export * from './today-figure'
 export * from './era'
 export * from './celebs'
 export * from './samples'

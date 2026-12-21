@@ -2,7 +2,7 @@
 
 인물의 선택과 매체의 역사를 진열하는 **작품** 화면이다. 정본 주소는 `/explore/works`이며, 주요 메뉴에서 직접 연다. 메뉴 배치는 [서비스 화면 지도](README.md)가 쥔다. 서버 액션·컴포넌트·번역의 내부 이름은 `library`를 유지한다.
 
-옛 `/library`·`/scriptures` 계열은 `sw/web/next.config.ts`가 새 주소로 직접 308 이전한다. `figure`는 오늘의 인물, `era`·`profession`은 인기 작품으로 보낸 뒤 나머지 하위 경로를 처리한다. 한국어 접두어 `/ko`는 제거하고 영문 `/en`과 검색 조건은 유지한다.
+옛 `/library`·`/scriptures` 계열은 `sw/web/next.config.ts`가 새 주소로 직접 308 이전한다. `figure`는 인물 탐색, `era`·`profession`은 인기 작품으로 보낸 뒤 나머지 하위 경로를 처리한다. 한국어 접두어 `/ko`는 제거하고 영문 `/en`과 검색 조건은 유지한다.
 
 | 자리 | 현재 이름 |
 |------|------|
@@ -132,7 +132,6 @@ AI 학당의 데이터와 `/explore/works/academy/ai/{foundations|prompting|crea
 | `celebs.ts` | 시대 전반 상위 인물 |
 | `curated.ts` | 기관 선정 — 기관·목록·작품 조회 |
 | `samples.ts` | 직군별 콘텐츠 표본 |
-| `today-figure.ts` | 오늘의 인물. 접속 국가의 공개 감상 후보에서 영향력 하한을 통과한 인물을 날짜별 무작위로 소개하고 최근 재등장은 피한다. 생일은 선정에 사용하지 않는다. 영향력 하한·재등장 간격·선정은 `lib/celeb/todayFigureSelection.ts`가 쥔다. 후보가 부족하거나 국가를 알 수 없으면 미국 인물로 채운다. 후보 명단은 국가·언어 공통 캐시로 공유한다. 추천 노출 제외와 감상 자격을 유지하며, 조회 결과의 KST 편성일을 홈·상세 날짜 표시에 그대로 사용한다 |
 | `academyProgress.ts` | 학당 진도 |
 | `helpers.ts` · `types.ts` · `index.ts` | 공용 헬퍼·타입·배럴 |
 

@@ -10,7 +10,7 @@ const cases = [
   ['/curated/example/list?tag=a', '/explore/works/curated/example/list?tag=a'],
   ['/museum?cat=music', '/explore/works/museum?cat=music'],
   ['/academy/video/composition', '/explore/works/academy/video/composition'],
-  ['/figure', '/explore/today'],
+  ['/figure', '/explore'],
   ['/era', '/explore/works/popular'],
   ['/profession?type=BOOK', '/explore/works/popular?type=BOOK&view=profession'],
 ] as const
@@ -54,5 +54,21 @@ test('old figure list aliases retain filters', async () => {
     })
     assert.equal(response.status, 308)
     assert.equal(response.headers.get('location'), `${origin}/en/explore?profession=actor&page=2`)
+  }
+})
+
+test('removed today figure routes and app shortcuts land on explore', async () => {
+  for (const [from, to] of [
+    ['/explore/today', '/explore'],
+    ['/ko/explore/today', '/ko/explore'],
+    ['/en/explore/today', '/en/explore'],
+    ['/explore/figure', '/explore'],
+    ['/explore/today?utm_source=android_app&utm_content=shortcut_today', '/explore?utm_content=shortcut_today&utm_source=android_app'],
+  ]) {
+    const response = await unstable_getResponseFromNextConfig({ url: `${origin}${from}`, nextConfig })
+    assert.equal(response.status, 308)
+    const actual = new URL(response.headers.get('location')!)
+    actual.searchParams.sort()
+    assert.equal(`${actual.pathname}${actual.search}`, to)
   }
 })

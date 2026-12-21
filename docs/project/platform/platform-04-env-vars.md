@@ -102,7 +102,7 @@ pnpm dev:bo      # :3001 — 로그인 후 대시보드 숫자가 나오면 성�
 | `YES24_AUDIT_SECONDARY_API_KEY` | 같은 연구의 보조 키(애드온 미가입 계정). 주 키의 일일 할당량 소진을 실제 응답으로 확인한 때 전환한다. 로컬 `sw/web/.env`·`sw/web-bo/.env`에 보관한다 | [예스24 개발자센터](https://developers.yes24.com/) |
 | `YES24_CHARTS_ENABLED` | web 운영의 예스24 순위 활성화. 상업 이용 조건 확인 후 `true`로 설정하며, 개발 환경은 키만 있으면 검증 가능 | 운영자 설정 |
 | `YES24_PURCHASE_ENABLED` | web 운영의 ISBN별 예스24 구매 링크 활성화. 이용 조건 확인 후 `true`로 설정하며, 개발 환경은 키만 있으면 검증 가능 | 운영자 설정 |
-| `NAVER_CLIENT_ID` / `NAVER_CLIENT_SECRET` | 블로그·이미지·뉴스 검색. **책 검색에는 더 쓰지 않는다.** 운영 웹의 「오늘의 인물」 뉴스도 이 키로 부르므로 Oracle `/etc/feelandnote/web.env`에도 들어간다 — 빠지면 매일 0시 인물 수만큼 「네이버 API 키 미설정」이 저널에 쌓이고 뉴스 칸이 빈다 | 네이버 개발자센터 |
+| `NAVER_CLIENT_ID` / `NAVER_CLIENT_SECRET` | 블로그·이미지 검색. **책 검색에는 더 쓰지 않는다.** 운영 웹의 인물 사진·자료 검색도 이 키로 부르므로 Oracle `/etc/feelandnote/web.env`에도 들어간다 | 네이버 개발자센터 |
 | `LASTFM_API_KEY` | 음악 메타 보강 (web만. 없으면 조용히 건너뜀) | Last.fm API |
 | `TMDB_API_KEY` | 영화·드라마 | TMDB |
 | `TWITCH_CLIENT_ID` / `TWITCH_CLIENT_SECRET` | 게임(IGDB는 트위치 인증을 쓴다) | Twitch 개발자 콘솔 |
@@ -163,8 +163,6 @@ ElevenLabs에는 콘솔의 API Key ID가 아니라 키 생성·회전 시 표시
 | `tistory_kakao_id` · `tistory_kakao_password` | Oracle DB VM의 `secrets/services.json` (`.env`에 두지 않는다) | 티스토리 「필앤노트 시네마」 발행용 카카오 계정. 사용자가 티스토리 작업을 지시하면 에이전트는 전용 Chrome·어사이드의 카카오 로그인 화면에 보관된 계정과 비밀번호를 직접 입력한다. 값은 로그·문서·명령 인자·로컬 파일에 남기지 않는다. 유출 시 카카오 비밀번호를 바꾸고 비밀 파일을 갱신한다 |
 | `naver_blog_id` · `naver_blog_password` | Oracle DB VM의 `secrets/services.json` | 네이버 블로그 발행 계정. 값을 저장소나 문서에 적지 않는다 |
 | `CRON_SECRET` | web(Oracle), web-bo, Oracle DB VM의 `secrets/web-revalidate`·`services.json`의 `web_revalidate_secret` | 정해진 시각에 도는 작업과 `/api/revalidate`의 암호. 비어 있으면 갱신 창구가 거부한다. DB는 읽기 전용 마운트 `/run/secrets/web-revalidate`에서 같은 값을 읽는다. 회전할 때 Oracle `/etc/feelandnote/web.env`·로컬 `.env`·두 비밀 파일을 함께 바꾸고 `web-revalidate`의 UID 999·0600을 유지한다. 파일을 원자 교체했다면 DB 컨테이너를 재생성해 마운트를 갱신한다 |
-
-오늘의 인물은 Oracle의 `feelandnote-today-figure.timer`가 매일 15:05 UTC(한국시각 0시 5분)에 `/api/cron/today-figure`를 호출한다.
 
 ### 3-8. 유입 통계(GA4)
 
