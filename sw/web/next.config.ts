@@ -109,8 +109,9 @@ const nextConfig: NextConfig = {
       { source: '/:locale(ko|en)/explore/celebs', destination: '/:locale/explore', permanent: true },
       { source: '/explore/people', destination: '/agora/social', permanent: true },
       { source: '/:locale(ko|en)/explore/people', destination: '/:locale/agora/social', permanent: true },
-      { source: '/explore/figure', destination: '/explore/today', permanent: true },
-      { source: '/:locale(ko|en)/explore/figure', destination: '/:locale/explore/today', permanent: true },
+      // 오늘의 인물 화면은 없앴다. 옛 주소와 앱 바로가기는 인물 탐색으로 보낸다.
+      { source: '/explore/:path(figure|today)', destination: '/explore', permanent: true },
+      { source: '/:locale(ko|en)/explore/:path(figure|today)', destination: '/:locale/explore', permanent: true },
       { source: '/explore/celeb-feed', destination: '/explore', permanent: true },
       { source: '/:locale(ko|en)/explore/celeb-feed', destination: '/:locale/explore', permanent: true },
       { source: '/explore/top-by-type', destination: '/explore/ranking', permanent: true },
@@ -126,7 +127,7 @@ const nextConfig: NextConfig = {
         ['', '/ko', '/en'].flatMap((prefix) => {
           const destinationPrefix = prefix === '/ko' ? '' : prefix;
           return [
-            ['figure', '/explore/today'],
+            ['figure', '/explore'],
             ['era', '/explore/works/popular'],
             ['profession', '/explore/works/popular?view=profession'],
             ['', '/explore/works'],

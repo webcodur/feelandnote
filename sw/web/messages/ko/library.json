@@ -308,7 +308,6 @@
       "newsMention": "뉴스 {count}건 언급",
       "celebCount": "(인물 {count}명)",
       "empty": {
-        "noFigure": "오늘의 인물이 없습니다",
         "noRecords": "감상 기록이 없습니다",
         "noCategory": "해당 카테고리의 작품이 없습니다",
         "noProfession": "해당 분야의 작품이 없습니다",

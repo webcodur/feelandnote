@@ -61,7 +61,7 @@ export function trackEvent(name: TrackEventName, params: EventParams = {}) {
 }
 
 export interface CommerceClickParams {
-  /** 어느 화면에서 눌렀나 (home-today-figure · celeb-library · content-detail …) */
+  /** 어느 화면에서 눌렀나 (celeb-library · content-detail …) */
   screen: string;
   /** 무엇을 보고 눌렀나 (작품ID·선택 맥락) */
   target: string;

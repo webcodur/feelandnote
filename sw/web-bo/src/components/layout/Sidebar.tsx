@@ -21,7 +21,6 @@ import {
   Gamepad2,
   Trophy,
   BarChart3,
-  Calendar,
   Menu,
   X,
   ChevronDown,
@@ -125,7 +124,6 @@ const menuGroups: MenuGroup[] = [
   {
     key: 'operations', label: '운영', icon: Megaphone,
     children: [
-      { href: '/today-figure', label: '오늘의 인물', icon: Calendar },
       { href: '/guestbooks', label: '방명록', icon: BookOpen },
       { href: '/free-board', label: '자유게시판', icon: MessageSquare },
       { href: '/reports', label: '신고 관리', icon: Flag },

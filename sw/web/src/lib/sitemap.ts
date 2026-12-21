@@ -227,7 +227,6 @@ const staticPaths: [string, SitemapEntry['changeFrequency'], number][] = [
     (field): [string, SitemapEntry['changeFrequency'], number] => [getInfluenceRankingHref(field), 'weekly', 0.7],
   ),
   [exploreModeHref('myth'), 'weekly', 0.6],
-  ['/explore/today', 'daily', 0.7],
   ['/explore/directory', 'weekly', 0.8],
   ['/explore/monologue', 'weekly', 0.6],
   ['/explore/feed', 'daily', 0.7],

@@ -406,22 +406,6 @@
     "archiveSuffix": "'s Archives",
     "archiveEnglish": "Official Sacred Record"
   },
-  "todayFigure": {
-    "dateLabel": "Today's Figure · {month}/{day}",
-    "subtitle": "Discover a new figure and the content they enjoyed every day",
-    "leaveSignature": "Leave a note",
-    "emptyCategory": "No records in this category",
-    "viewAll": "View all",
-    "libraryLabelEmpty": "{profession} {nickname}'s collection",
-    "greet": "Say Hello",
-    "browseLibrary": "Browse Library",
-    "viewContent": "View Details",
-    "birthdayChip": "Birthday",
-    "newsChip": "{count} in news",
-    "reviewBackground": "Reading experience",
-    "readReview": "Read full review",
-    "openReview": "Read the full review of {title}"
-  },
   "landing": {
     "factions": "Factions",
     "viewAll": "View All",

@@ -15,19 +15,6 @@
     <shortcut
         android:enabled="true"
         android:icon="@mipmap/ic_launcher"
-        android:shortcutId="today"
-        android:shortcutLongLabel="@string/shortcut_today_long"
-        android:shortcutShortLabel="@string/shortcut_today_short">
-        <intent
-            android:action="android.intent.action.VIEW"
-            android:data="https://feelandnote.com/explore/today?utm_source=android_app&amp;utm_medium=twa&amp;utm_content=shortcut_today"
-            android:targetClass="com.google.androidbrowserhelper.trusted.LauncherActivity"
-            android:targetPackage="com.feelandnote.app" />
-    </shortcut>
-
-    <shortcut
-        android:enabled="true"
-        android:icon="@mipmap/ic_launcher"
         android:shortcutId="search"
         android:shortcutLongLabel="@string/shortcut_search_long"
         android:shortcutShortLabel="@string/shortcut_search_short">

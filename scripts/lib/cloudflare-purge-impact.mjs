@@ -431,9 +431,9 @@ const NON_HTML_RUNTIME_FILES = new Set([
   'sw/web/src/components/features/faction/entry/FactionPersonHeader.tsx',
   'sw/web/src/components/features/faction/entry/factionPersonLayout.ts',
   'sw/web/src/lib/scroll/useContainerSectionNavigation.ts',
-  // 오늘의 인물은 홈에서만 고르며 홈 HTML은 앞단 캐시를 쓰지 않는다.
+  // 오늘의 인물을 걷어 내며 지운 선정 규칙·제외 명단·전용 화면이다. 이전 배포본과의 diff에 삭제로 나타나므로 분류를 남긴다.
   'sw/web/src/lib/celeb/todayFigureSelection.ts',
-  // 오늘의 인물 전용 페이지도 홈과 같은 감상 뷰를 쓰며 앞단 HTML 보관 대상이 아니다.
+  'sw/web/src/lib/celeb-feature-exclusion.ts',
   'sw/web/src/app/[locale]/(main)/explore/today/page.tsx',
   // 직업별 도서·박물관·구매 화면과 그 전용 부품은 앞단 HTML 보관 대상이 아니다.
   'sw/web/src/actions/books/getProfessionBookCatalog.ts',
@@ -560,6 +560,7 @@ const NON_HTML_RUNTIME_FILES = new Set([
   'sw/web/src/actions/library/today-figure.ts',
   'sw/web/src/actions/spectrum/getSimilarByCelebId.ts',
   'sw/web/src/components/lab/CelebMaterialsPreview.tsx',
+  'sw/web/src/components/lab/ContentCardsPreview/types.ts',
   'sw/web/src/components/lab/CelebWorldsPreview.tsx',
   'sw/web/src/components/lab/SeaWavesBackground.tsx',
   'sw/web/src/lib/game/voice/voiceUrl.ts',
@@ -589,12 +590,13 @@ const NON_HTML_RUNTIME_FILES = new Set([
   'sw/web/src/components/features/home/HomeFeaturedReview.tsx',
   'sw/web/src/components/features/home/HomeFeaturedReviewSample.tsx',
   'sw/web/src/components/features/home/HomeFreeBoardSection.tsx',
-  // stacked 표현을 선택하는 곳은 TodayFigureSection(홈·오늘의 인물)뿐이다.
+  // 오늘의 인물 구획이 쓰던 감상 카드 배치다. 구획과 함께 지웠고 diff 분류용으로 남긴다.
   'sw/web/src/components/ui/cards/ContentCard/sections/StackedReviewLayout.tsx',
   'sw/web/src/components/features/home/IntroFrame.tsx',
   'sw/web/src/components/features/home/QuickRecordDock.tsx',
-  // 오늘의 인물 구획은 홈과 explore/today에만 선다. 둘 다 보관 대상이 아니다.
+  // 지운 오늘의 인물 구획이다. diff 분류용으로 남긴다.
   'sw/web/src/components/features/figure/TodayFigureSection.tsx',
+  'sw/web/src/components/features/figure/TodayFigurePending.tsx',
   // 기관 선정 허브·목록은 서재 화면 전용이다.
   'sw/web/src/components/features/library/curated/CuratedBrowseTabs.tsx',
   'sw/web/src/components/features/library/curated/CuratedHubView.tsx',
@@ -611,7 +613,7 @@ const NON_HTML_RUNTIME_FILES = new Set([
   'sw/web/src/components/features/library/curated/curatorBrandPalettes.ts',
   'sw/web/src/components/features/library/curated/useCuratedBrowse.ts',
   'sw/web/src/components/features/library/hub/CuratedHubBrowse.tsx',
-  // 종류별 개수 칩의 소비자는 오늘의 인물 구획(홈·explore/today)뿐이다.
+  // 종류별 개수 칩은 오늘의 인물 구획만 썼고 함께 지웠다. diff 분류용으로 남긴다.
   'sw/web/src/components/ui/ContentTypeSummary.tsx',
   'sw/web/src/app/[locale]/(main)/explore/works/curated/page.tsx',
   'sw/web/src/app/[locale]/(main)/explore/works/popular/page.tsx',

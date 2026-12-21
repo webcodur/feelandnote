@@ -308,7 +308,6 @@
       "newsMention": "Mentioned in {count} news",
       "celebCount": "({count} figures)",
       "empty": {
-        "noFigure": "No figure of the day",
         "noRecords": "No records found",
         "noCategory": "No works in this category",
         "noProfession": "No works in this field",

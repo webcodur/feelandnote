@@ -274,7 +274,6 @@
       "navFaction": "세력도감",
       "navDirectory": "디렉토리",
       "navTimeline": "국가별 연대기",
-      "navToday": "오늘의 인물",
       "navOthers": "기타 인물",
       "myth": {
         "eyebrow": "특별 탐색",
@@ -500,10 +499,6 @@
     "timelinePage": {
       "metaTitle": "국가별 인물 연대기",
       "metaDescription": "나라별로 같은 시대를 산 인물을 연대순으로 살펴보고, 각 인물이 감상한 책·영화·음악으로 이어가세요."
-    },
-    "today": {
-      "metaTitle": "오늘의 인물",
-      "metaDescription": "매일 한 명의 인물을 골라 그가 읽고, 보고, 들은 작품과 감상 기록을 소개합니다."
     },
     "faction": {
       "metaTitle": "세력도감",

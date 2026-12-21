@@ -51,7 +51,7 @@ app/
     (standalone)/      # search
     lab/               # 사내 실험 화면. 목록 SSoT는 constants/lab.tsx의 LAB_ITEMS. serviceLayout 실험은 실제 서비스 뼈대를 사용한다.
     layout.tsx  |  not-found.tsx
-  api/                 # 외부에서 부르는 일만 둔다: 캐시 무효화(revalidate·v2), 예약 작업(cron/today-figure),
+  api/                 # 외부에서 부르는 일만 둔다: 캐시 무효화(revalidate·v2),
                        # 이미지·국기·표지 색, 구매 링크·커머스 추적, 위키 요약. 전체 목록은 디렉터리가 원천
   auth/callback/       # OAuth 콜백
   .well-known/         # assetlinks.json — 안드로이드 앱↔도메인 소유 검증. 지문은 환경변수로 읽는다
@@ -116,7 +116,7 @@ types/                 # academy, content, database, database.generated, home, l
 
 ### 레거시 리다이렉트
 
-현재 리다이렉트는 `sw/web/next.config.ts`와 해당 페이지가 쥔다. `/explore/figures`는 조건을 보존해 `/explore`로 영구 이동한다. 문서·메뉴·워밍 점검에는 최종 정본 주소를 쓴다. 오늘의 인물과 인물 피드는 탐색 메뉴에서 빠졌지만 기존 화면 주소는 유지한다.
+현재 리다이렉트는 `sw/web/next.config.ts`와 해당 페이지가 쥔다. `/explore/figures`는 조건을 보존해 `/explore`로 영구 이동한다. 문서·메뉴·워밍 점검에는 최종 정본 주소를 쓴다. 인물 피드는 탐색 메뉴에서 빠졌지만 기존 화면 주소는 유지한다. 오늘의 인물은 없앴고 옛 주소 `/explore/today`는 `/explore`로 영구 이동한다.
 
 ### 콘텐츠 상세 라우팅
 
@@ -132,7 +132,7 @@ types/                 # academy, content, database, database.generated, home, l
 src/app/
   (admin)/     # activity-logs, blind-game, book-recommend, celebs, contents, free-board,
                # guestbooks, members, notes, playlists, records, reports, scores,
-               # settings, tier-lists, titles, today-figure, users
+               # settings, tier-lists, titles, users
   api/         # book-recommend 제작 API, celebs/search, contents/search, image-proxy, voice/[...path]
   login/
 src/actions/admin/

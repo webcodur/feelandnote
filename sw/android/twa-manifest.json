@@ -24,12 +24,6 @@
   "appVersionCode": 1,
   "shortcuts": [
     {
-      "name": "오늘의 인물",
-      "short_name": "오늘의 인물",
-      "url": "/explore/today?utm_source=android_app&utm_medium=twa&utm_content=shortcut_today",
-      "chosenIconUrl": "https://feelandnote.com/icons/android-512.png"
-    },
-    {
       "name": "검색",
       "short_name": "검색",
       "url": "/search?utm_source=android_app&utm_medium=twa&utm_content=shortcut_search",
