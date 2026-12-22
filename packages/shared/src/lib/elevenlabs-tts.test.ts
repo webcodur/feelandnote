@@ -32,3 +32,16 @@ test('shared transport preserves provider errors for callers and encodes voice I
     globalThis.fetch = original
   }
 })
+
+test("shared transport sends an explicit model when given", async () => {
+  const original = globalThis.fetch
+  globalThis.fetch = async (_url, init) => {
+    assert.equal(JSON.parse(String(init?.body)).model_id, "eleven_multilingual_v2")
+    return new Response("ok")
+  }
+  try {
+    await fetchElevenlabsSpeech("test-key", "voice", "Hello", undefined, "eleven_multilingual_v2")
+  } finally {
+    globalThis.fetch = original
+  }
+})

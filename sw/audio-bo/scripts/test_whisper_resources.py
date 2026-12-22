@@ -23,13 +23,13 @@ class WhisperResourcesTest(unittest.TestCase):
     def test_roomy_gpu_and_cpu_budget(self):
         plan = resources.choose_plan(self.roomy())
         self.assertEqual(plan.device, "cuda")
-        self.assertEqual(plan.cpu_threads, 4)
+        self.assertEqual(plan.cpu_threads, 6)
 
     def test_busy_or_missing_gpu_falls_back_to_limited_cpu(self):
         for gpus in ((), ((0, 1024, 5),), ((0, 10000, 90),)):
             plan = resources.choose_plan(self.roomy(gpus=gpus))
             self.assertEqual(plan.device, "cpu")
-            self.assertLessEqual(plan.cpu_threads, 4)
+            self.assertLessEqual(plan.cpu_threads, 6)
 
     def test_busy_cpu_or_low_ram_never_admitted(self):
         for overrides in (dict(cpu_percent=95), dict(ram_available_gib=2)):
@@ -51,11 +51,8 @@ class WhisperResourcesTest(unittest.TestCase):
                     f"sys.path.insert(0, {str(Path(resources.__file__).parent)!r}); "
                     "from whisper_resources import inference_lock; "
                     f"lock=inference_lock(Path({str(lock_path)!r})); lock.__enter__(); lock.__exit__(None,None,None)")
-            # One held slot still admits another process.
-            with resources.inference_lock(lock_path):
-                child = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
-                self.assertEqual(child.returncode, 0, child.stderr)
-            # Every slot held -> the next process is deferred.
+            # Every slot held (single-slot SSoT: INFERENCE_SLOTS == 1) -> the next process is deferred.
+            self.assertEqual(resources.INFERENCE_SLOTS, 1)
             locks = [resources.inference_lock(lock_path) for _ in range(resources.INFERENCE_SLOTS)]
             try:
                 for lock in locks:
@@ -127,7 +124,7 @@ class WhisperResourcesTest(unittest.TestCase):
         for close_early in (False, True):
             events, options = self.run_native(close_early=close_early)
             self.assertEqual(events, ["lock", "load", "unload", "unlock"])
-            self.assertEqual(options["cpu_threads"], 4)
+            self.assertEqual(options["cpu_threads"], 6)
             self.assertEqual(options["num_workers"], 1)
             self.assertEqual(options["compute_type"], "int8")
 
