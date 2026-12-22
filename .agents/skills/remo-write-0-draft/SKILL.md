@@ -7,7 +7,8 @@ description: 에피소드 초안을 작성한다. 테마 설계부터 필드별 
 
 실행 전 반드시 아래 문서를 Read tool로 읽는다:
 
-- `docs/project/remotion/book-recommend/writer/0-draft.md` — 초안 작성 가이드 (SSoT)
+- `docs/project/remotion/book-recommend/writer/0-draft.md` — 초안 작성 가이드 (도끼 설계·문장 규칙)
+- `docs/project/remotion/book-recommend/writer/0-draft-fields.md` — 필드별 작성 기준
 - `docs/project/remotion/book-recommend/br-01-rules.md` — 불변 규칙
 
 초안은 JSON 안에서 쓰지 않는다. 기존 에피소드는 `remo-write-story-dump`로 Markdown 원고를 만든 뒤 작업하고, 새 에피소드도 먼저 Markdown으로 이야기와 자료를 확정한다. 확정 후에만 필드별 JSON으로 옮긴다.

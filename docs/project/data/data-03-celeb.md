@@ -4,7 +4,7 @@
 
 조사·생성 과정의 부가데이터를 인물별 파일이나 R2 객체로 보관하지 않는다. 반영 뒤 작업 자료 전량 폐기는 [`데이터 원칙`](README.md)을 따른다.
 
-## 인물 원본
+## 1. 인물 원본
 
 `celebs`는 Auth 계정과 독립된 인물 원본이다. 인물에게 로그인 계정이나 저장형 `profile_type`을 만들지 않는다.
 
@@ -24,7 +24,7 @@
 
 `birth_date`와 `death_date`는 기원전 음수 표기와 연도만 있는 값을 담기 위해 `text`다. 사망 기록 없음은 `null`과 `''` 두 표기가 섞여 있어 생존 판정은 `nullif(death_date, '') is null`로 한다. `slug`는 `nickname_en`과 선택적인 `slug_suffix`에서 계산되는 열이므로 직접 쓰지 않는다. 영문 이름을 바꾸면 공개 URL도 바뀐다.
 
-### 허용값 SSoT
+### 1.1 허용값 SSoT
 
 | 값 | SSoT |
 |---|---|
@@ -36,7 +36,7 @@
 
 신규 인물은 `inactive`다. active 전환에는 아바타가 필요하고, full 전환에는 `celeb_contents`가 한 건 이상 필요하다. 첫 감상 관계는 light를 full로 자동 승격한다. 트리거 이름과 공개 작업은 [`../celeb/celeb-00-05-publication.md`](../celeb/celeb-00-05-publication.md)에서 관리한다.
 
-## 인물별 1:1 데이터
+## 2. 인물별 1:1 데이터
 
 | 저장소 | 물리 원본과 파생값 | 작성 규칙 |
 |---|---|---|
@@ -52,7 +52,7 @@
 
 `celeb_explanations.plain_text(_en)`가 현재 화면의 인물 안내다. 별도 게시 조건 없이 인물 상세페이지의 기존 공개 판정을 사용한다. `interpretive_*`는 화면에서 닫힌 보존값이다.
 
-## 여러 행을 갖는 인물 데이터
+## 3. 여러 행을 갖는 인물 데이터
 
 | 저장소 | 관계 | 규칙 |
 |---|---|---|
@@ -68,13 +68,13 @@
 
 누적 조회수는 `celebs.view_count`, 기간별 순위는 `celeb_views_daily`에서 계산한다. 조회 증가와 최근 인기 조회는 공개 테이블 직접 쓰기 대신 전용 RPC를 사용한다.
 
-## 다른 도메인에 속하는 연결
+## 4. 다른 도메인에 속하는 연결
 
 - `celeb_contents`와 `figure_book_*`: [`data-02-content.md`](data-02-content.md)
 - `faction_lv1`·`faction_lv2`·`faction_lv3`·`faction_members`·`faction_member_rows`(세력도감): [`../apps/apps-01-web-bo.md`](../apps/apps-01-web-bo.md) 「세력도감」. 층 이름이 곧 테이블명이며, 신화와 세력은 `is_myth`로 가른다. 아래는 이관(옛 `celeb_tags` 계열 → `faction_*`)에서 남은 불변사항이다.
   - 행 id는 옛 `celeb_tags`·`celeb_tag_groups`·`celeb_tag_assignments`의 id를 이어받았다. URL·RPC 인자가 이 id를 쓴다.
   - 외부 계약이라 옛 이름을 남긴 것: URL 파라미터 `?tag=`(`/explore/faction` 리다이렉트)·`?tagId=`(`/explore/figures` 공유 링크), 랭킹 JSON `themeSlug`, 정적 자산 경로 `/images/myth-atlas/`, revalidate 요청 본문의 `tag` 필드. 게시판 태그 도메인 `searchTags`는 세력과 무관하다.
-  - `count_celebs_filtered`·`get_celebs_sorted`는 `p_faction_id`와 롤백용 `p_tag_id`를 함께 받는다(coalesce). `p_tag_id` 제거는 [세력도감 웹 남은 일](../../todo/faction-web.md)이 쥔다.
+  - `count_celebs_filtered`·`get_celebs_sorted`는 `p_faction_id`와 롤백용 `p_tag_id`를 함께 받는다(coalesce). `p_tag_id` 제거는 [세력도감 웹 남은 일](../../todo/todo-11-faction-web.md)이 쥔다.
   - 공개 RLS·트리거는 뷰 `faction_member_rows`와 `faction_members`를 본다. `web_revalidate_trigger`의 인자는 `lv2_id`·`celeb_id`다.
 - BookRecommend 영상 데이터: [`../remotion/book-recommend/README.md`](../remotion/book-recommend/README.md)
 - 이미지 파일 규격과 fallback: [`../celeb/celeb-08-00-image-map.md`](../celeb/celeb-08-00-image-map.md)

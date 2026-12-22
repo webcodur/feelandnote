@@ -1,6 +1,6 @@
 # 가상 담화 DB 단일원천
 
-가상 담화의 텍스트·구성은 DB가 원본이고, 렌더가 읽는 파일은 DB에서 만들어 내는 산출물이다. 편집 화면은 web-bo `/discourses`가 쥔다([`apps-01-web-bo.md`](../../apps/apps-01-web-bo.md) 「가상 담화」). 시리즈 기획·연출은 [`README.md`](README.md)가 쥔다.
+가상 담화의 텍스트·구성은 DB가 원본이고, 렌더가 읽는 파일은 DB에서 만들어 내는 산출물이다. 편집 화면은 web-bo `/discourses`가 쥔다([`apps-01-web-bo.md`](../../apps/apps-01-web-bo.md) 「가상 담화」). 시리즈 기획·연출은 [시리즈 규격](discourse-00-series.md)이 쥔다.
 
 ## 1. 원본과 산출물
 

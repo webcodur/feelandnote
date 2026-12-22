@@ -47,7 +47,7 @@
 
 ## 5. 남은 작업
 
-[`docs/todo/remotion.md`](../../../todo/remotion.md) 「카드뉴스」가 쥔다.
+[`docs/todo/todo-31-remotion.md`](../../../todo/todo-31-remotion.md) 「카드뉴스」가 쥔다.
 
 ## 6. 데이터 흐름
 

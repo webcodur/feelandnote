@@ -2,14 +2,14 @@
 
 fiction 인물의 연표를 연결된 원전의 독립 전환점 기준으로 교정하고 운영 DB까지 반영하는 실행 계약이다. 공통 사건 규격은 [`celeb-06-01-timeline.md`](celeb-06-01-timeline.md), 원전·등장 작품 연결은 [`celeb-02-05-figure-books.md`](celeb-02-05-figure-books.md)가 쥔다.
 
-## 경계
+## 1. 경계
 
 - 기본 대상은 `publication_status='active'`인 fiction 인물이다. 비활성 대상은 사용자가 확정한 slug와 `--allow-inactive`를 함께 지정한다.
 - 연결 작품별로 인물을 묶어 원전을 이해하되 각 인물의 실제 등장 범위를 따로 판정한다.
 - 한 인물의 후보 작성·dry-run·반영·readback을 끝내기 전에 같은 작업자에게 다음 인물을 배정하지 않는다.
 - 다른 인물의 사건을 이름만 바꿔 복제하지 않는다.
 
-## 준비
+## 2. 준비
 
 `sw/web-bo`에서 실행한다.
 
@@ -26,7 +26,7 @@ pnpm exec tsx scripts/celeb/timeline/prepare-fiction-candidates.ts \
 
 산출물은 원전별 묶음 `source-index.json`, 인물별 현재값과 지문 `seed.json`, 최종 후보 `candidate.json`이다. 기존 후보가 있으면 준비 도구가 덮어쓰지 않는다. 라이브 연표·프로필·원전 스냅샷이 바뀌었으면 현재값과 후보를 비교한 뒤 다시 시작한다.
 
-## 후보 작성
+## 3. 후보 작성
 
 런타임 계약은 `sw/web-bo/scripts/celeb/timeline/fiction-candidate-contract.ts`다.
 
@@ -43,7 +43,7 @@ pnpm exec tsx scripts/celeb/timeline/prepare-fiction-candidates.ts \
 
 원전이 연결되지 않은 인물은 예외로 진행하지 않는다. 먼저 실제 등장 근거가 있는 작품과 관계를 등록한 뒤 그 콘텐츠 ID를 사용한다.
 
-## 검증·반영·복구
+## 4. 검증·반영·복구
 
 후보 한 명부터 dry-run한다.
 

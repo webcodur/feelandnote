@@ -6,17 +6,17 @@
 
 | 문서 | 지속 과제 |
 |---|---|
-| [`google-indexing.md`](google-indexing.md) | Google·네이버·Bing의 현재 검색 문제, 마지막 접수·다음 주소·미확정 주소 |
-| [`celeb-tts-dialogue.md`](celeb-tts-dialogue.md) | 인물 대사 검수·한영 음성 합성·게시 규칙과 도달점(명단은 DB 조회) |
-| [`celeb-tts-reading.md`](celeb-tts-reading.md) | 읽어보기 한영 음성 일일 생성·검수·등록과 타이밍 불량분 폐기·재대기 도달점 |
-| [`faction-desc-voice.md`](faction-desc-voice.md) | 세력·신화 개요 한영 음성 생성·검수·등록 도달점 |
-| [`celeb-tts-monologue.md`](celeb-tts-monologue.md) | 가상독백 한영 음성 문단별 합성·검수·등록 도달점 |
-| [`blog-naver-book.md`](blog-naver-book.md) | 신규 인물 확장·책 중심 글 시험·기존 인물 갱신 순서와 운영·편집 도달점 |
-| [`blog-tistory-cinema.md`](blog-tistory-cinema.md) | 티스토리 「필앤노트 시네마」 — 26.11.11 닫음(전 글 비공개·발행 중단). 닫은 근거와 원고·도구 기록 |
-| [`book-person.md`](book-person.md) | 「책과 사람」 한 권 형식 쇼츠의 제작 순서와 편별 도달점 |
-| [`figure-books.md`](figure-books.md) | 인물 연결·판본 교정의 현재 상태와 보류 사항 |
-| [`content-introductions.md`](content-introductions.md) | 소개 없는 책의 남은 수와 수집·검수·반영 명령 |
-| [`celeb-review-deep-dive.md`](celeb-review-deep-dive.md) | 인물 감상배경 딥다이브 — 얕게 등록된 review를 원문 수준으로 깊게 만드는 도달점 |
-| [`celeb-reading-way.md`](celeb-reading-way.md) | 독서 방식의 현재 재개 지점·다시 쓸 인물·책장 대기 목록과 실행 진입점 |
-| [`free-posts.md`](free-posts.md) | 운영자 아가톤의 자유글 — 유튜브 커뮤니티·자유게시판에 내는 홍보·업데이트·잡소리 초안과 도달점 |
-| [`social-four-grid.md`](social-four-grid.md) | 필앤노트 웹의 선택 게임과 유튜브 게시물·X를 오가는 시리즈와 다음 편 |
+| [`cont-01-blog-naver-book.md`](cont-01-blog-naver-book.md) | 네이버 블로그(책)의 다음 할 일 — 신규 인물 확장·기존 인물 갱신·기관 글 순서와 도달점. 운영 규칙·양식·도구는 [`project/blog/`](../project/blog/README.md) |
+| [`cont-02-blog-naver-econ.md`](cont-02-blog-naver-econ.md) | 네이버 경제연구 블로그(`tlwns5598`, `ego lite` `feelandnote` 프로필) — 거시경제·미국주식·경영/경제 자격증 운영과 도달점 |
+| [`cont-04-google-indexing.md`](cont-04-google-indexing.md) | Google·네이버·Bing의 현재 검색 문제, 마지막 접수·다음 주소·미확정 주소 |
+| [`cont-05-free-posts.md`](cont-05-free-posts.md) | 운영자 아가톤의 자유글 — 유튜브 커뮤니티·자유게시판에 내는 홍보·업데이트·잡소리 초안과 도달점 |
+| [`cont-06-social-four-grid.md`](cont-06-social-four-grid.md) | 필앤노트 웹의 선택 게임과 유튜브 게시물·X를 오가는 시리즈와 다음 편 |
+| [`cont-11-celeb-reading-way.md`](cont-11-celeb-reading-way.md) | 독서 방식의 현재 재개 지점·다시 쓸 인물과 실행 진입점 |
+| [`cont-12-celeb-review-deep-dive.md`](cont-12-celeb-review-deep-dive.md) | 인물 감상배경 딥다이브 — 얕게 등록된 review를 원문 수준으로 깊게 만드는 도달점 |
+| [`cont-13-figure-books.md`](cont-13-figure-books.md) | 인물 연결·판본 교정의 현재 상태와 보류 사항 |
+| [`cont-14-content-introductions.md`](cont-14-content-introductions.md) | 소개 없는 책의 남은 수와 수집·검수·반영 명령 |
+| [`cont-21-celeb-tts-dialogue.md`](cont-21-celeb-tts-dialogue.md) | 인물 대사 검수·한영 음성 합성·게시 규칙과 도달점(명단은 DB 조회) |
+| [`cont-22-celeb-tts-reading.md`](cont-22-celeb-tts-reading.md) | 읽어보기 한영 음성 일일 생성·검수·등록과 타이밍 불량분 폐기·재대기 도달점 |
+| [`cont-23-celeb-tts-monologue.md`](cont-23-celeb-tts-monologue.md) | 가상독백 한영 음성 문단별 합성·검수·등록 도달점 |
+| [`cont-24-faction-desc-voice.md`](cont-24-faction-desc-voice.md) | 세력·신화 개요 한영 음성 생성·검수·등록 도달점 |
+| [`cont-31-book-person.md`](cont-31-book-person.md) | 「책과 사람」 한 권 형식 쇼츠의 제작 순서와 편별 도달점 |

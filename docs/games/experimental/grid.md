@@ -32,6 +32,8 @@
 - **조건 축**: 국적(nationality), 직군(profession), 세기(century), 세력 태그(tag) 4종 중 2종을 교차.
 - **행 축과 열 축은 항상 다른 종류**다 (예: 행=세기, 열=직군).
 - **각 칸에 정답이 최소 1명 존재함을 보장**한다 — 그리디 구축으로 검증 통과한 조합만 출제.
+- **조건은 인원이 충분한 값만 쓴다.** 축별 최소 인원(세기는 범위가 넓어 교차가 드물어 더 높다)은 `sw/web/src/actions/game/grid.ts`의 `buildConditions`가 쥔다.
+- **정답이 1명뿐인 칸을 줄인다.** `engine.ts`의 `generatePuzzle`이 `MAX_ATTEMPTS`번까지 만들어 1명 칸이 `MAX_SINGLE_ANSWER_CELLS` 이하인 퍼즐을 바로 채택하고, 없으면 1명 칸이 가장 적은 후보를 낸다. 1명 칸을 0으로 만들려 하지 않는다 — 희소한 교차는 게임의 도전 요소다.
 - 같은 인물을 두 칸에 쓸 수 없다(used set).
 - 오답도 기록 — 한 칸에 한 번만 답할 수 있다.
 - **반복 플레이** 가능 (매번 랜덤 생성). 하루 한 판 제한 없음.
@@ -45,15 +47,15 @@
 
 | 테이블 | 컬럼 | 용도 |
 |--------|------|------|
-| `celebs` | id, nickname, nickname_en, slug, nationality, profession, birth_date, death_date, publication_status, celeb_tier | 인물 후보 + 자동완성 목록 |
+| `celebs` | id, nickname, nickname_en, slug, nationality, profession, birth_date, death_date, publication_status, celeb_reality | 인물 후보 + 자동완성 목록 |
 | `faction_members` | celeb_id, lv2_id, hidden | 세력 소속 (조건 축 "tag") |
 | `faction_lv2` | id, name, name_en, slug, is_featured | 세력 라벨 표시 |
 
 ## 조회 설계
 
 1. **`getGridGameData()` 서버 액션** (캐시 7일, CELEBS 태그)
-   - celebs: `publication_status=active`, `celeb_tier in (full, light)`, `nationality IS NOT NULL`, `profession IS NOT NULL` → limit 1000 (단일 조회, 정렬 `id asc`)
-   - faction_members: `hidden=false` → limit 5000
+   - celebs: `publication_status=active`, `celeb_reality ∈ LISTING_DEFAULT_REALITIES`, `nationality IS NOT NULL`, `profession IS NOT NULL`, 정렬 `id asc`. PostgREST 1,000행 상한에 걸리지 않게 `selectAllPages`로 전량 페이징한다
+   - faction_members: `hidden=false`, `selectAllPages`로 전량
    - faction_lv2: `is_featured=true` → limit 100
 2. 환경값 부재 시 catch → fixture 데이터 반환 + `isFixture: true`
 3. 클라이언트에서 전체 celeb 목록을 받아 자동완성 필터링 (서버 왕복 없음)
@@ -114,7 +116,7 @@
 ## 위험과 미해결
 
 1. **체험 표본의 다양성 한계** — 57명으로는 축 조합이 century×profession과 nationality×profession에 집중된다. 실 DB(1,700명+)에서는 문제없을 것.
-2. **자동완성 목록 크기** — 실 DB에서 1,000명 목록을 클라이언트에 전송한다 (약 50KB 추정). 7일 캐시이므로 부담은 낮지만, 추후 이름+id만으로 경량화 가능.
+2. **자동완성 목록 크기** — 실 DB의 활성 인물 전량을 클라이언트에 전송한다. 7일 캐시이므로 부담은 낮지만, 추후 이름+id만으로 경량화 가능.
 3. **9칸 완주 가능 보장** — 각 칸에 정답이 있어도 "같은 인물 금지" 규칙으로 후반 칸에서 막힐 수 있다. 현재는 정답이 매우 많아(인물 풀 크기) 실질 문제 없음. 엄밀한 풀이 보장은 미구현.
 4. **날짜 시드 미적용** — 반복 플레이 방식 채택. 하루 한 판이 필요하면 서버 상태 또는 localStorage 날짜 시드 추가 필요.
 
@@ -124,71 +126,3 @@
 - 태그 축 활성화 여부 — 현재 fixture에 tag 조건 없음(실 DB에는 76개 테마)
 - 난이도 조절 — 행·열에 같은 축(예: 국적 × 국적) 허용 시 더 어려워짐
 - 점수 기록(localStorage best score) 추가 여부
-
-## 검증: 1,000행 교정 후 재시험 (26.07.31)
-
-### 배경
-
-1차 감사에서 `grid.ts`가 `.limit(1000)`으로 조회해 **활성 인물 1,476명 중 476명을 조용히 누락**하던 것을 `selectAllPages`로 교정했다. 교정 후 퍼즐 품질을 측정한다.
-
-### 실측 (실 DB, 200회 생성)
-
-| 지표 | 값 |
-|------|-----|
-| 인물 수 | 1,476명 (전량) |
-| 조건 수 | 103 (국적 30, 직군 15, 세기 20, 태그 38) |
-| 생성 실패 | **0/200 (0%)** |
-| 정답 1명뿐인 칸 | **507/1,800 (28.2%)** |
-| 칸당 정답 수 평균 | 8.7 |
-| 칸당 정답 수 중앙값 | 3 |
-| p10 | 1 |
-| p90 | 19 |
-| 최대 | 362 |
-
-### 정답 수 분포
-
-| 범위 | 비율 |
-|------|------|
-| 1명 (막힌 목) | 28.2% |
-| 2명 | 14.2% |
-| 3~5명 | 24.9% |
-| 6~10명 | 15.7% |
-| 11~20명 | 8.4% |
-| 21명 이상 | 8.6% |
-
-### 축 조합 빈도
-
-| 조합 | 비율 |
-|------|------|
-| century × profession | 18.0% |
-| century × nationality | 17.0% |
-| profession × century | 16.0% |
-| nationality × profession | 15.5% |
-| profession × nationality | 14.5% |
-| nationality × century | 10.0% |
-| tag × (기타) | 9.0% |
-
-편향 없음. 6개 주요 조합이 각 10~18%로 분산.
-
-### 교정 내용
-
-1. **조건 최소 기준 인상** (`grid.ts` `buildConditions`):
-   - 국적·직군: 3명 → **5명** 이상
-   - 세기: 3명 → **10명** 이상 (세기는 범위가 넓어 교차 확률이 낮으므로 기준 상향)
-   - 태그: 3명 → **5명** 이상
-
-2. **퍼즐 품질 선택** (`engine.ts` `generatePuzzle`):
-   - 최대 300회 시도 중 1명 칸이 4개 이하인 퍼즐을 즉시 채택.
-   - 못 찾으면 1명 칸이 가장 적은 후보를 반환 (생성 실패 방지).
-
-### 판단: 28% 단일 정답 칸은 자연적 하한
-
-1,476명을 40개 국적 × 15개 직군 × 20개 세기 × 38개 태그로 나누면, 교차 시 희소 셀이 불가피하다. 이는 원형(Immaculate Grid)에서도 동일한 특성이며, "한 명밖에 모르겠는 칸"이 바로 게임의 도전 요소다.
-
-**28%는 "모든 칸이 막힘"이 아니다**: 9칸 중 평균 2.5칸이 1명뿐이고, 나머지 6.5칸은 여러 정답이 있어 완주 가능성을 보장한다. 전체 칸의 72%가 복수 정답을 가진다.
-
-### 국적·직군 편향 확인
-
-- 국적 상위 5: CN(46), KR(33), IT(31), JP(29), US(25) — 데이터 분포에 비례.
-- 직군 상위 5: commander(60), politician(59), humanities_scholar(52), author(45), scientist(34) — 해당 직군의 인원이 많아 교차 빈도가 높은 것은 자연스러움.
-- 극단적 편향(한 조건이 50% 이상 차지) 없음.

@@ -1,74 +1,101 @@
 ---
 name: remo-image-anchor-sync
-description: 에피소드 이미지 폴더를 전수 분석하여 품질 기준을 통과하는 이미지에 ko 앵커(file+field+text)를 자동 부착하고, 이어서 en 에피소드에 대응 앵커를 동기화한다. SUMMARY/CONTEXT 시작 이미지 1장 이상 보장. /image-anchor-sync <에피소드명> 으로 실행.
+description: 에피소드 이미지 폴더를 전수 분석하여 품질 기준을 통과하는 이미지에 ko 앵커(file+field+text)를 자동 부착하고, 이어서 en 에피소드에 대응 앵커를 동기화한다. SUMMARY/CONTEXT 시작 이미지 1장 이상 보장. /remo-image-anchor-sync <에피소드명> 으로 실행.
 ---
 
 # 이미지 앵커 동기화 (이미지 폴더 → ko → en)
 
-**상세 가이드**: `docs/project/remotion/book-recommend/br-41-image-anchor-sync.md`
+실행 전 [이미지 앵커 동기화 규격](../../../docs/project/remotion/book-recommend/br-41-image-anchor-sync.md)을 읽는다. 파일 경로·앵커 규칙·품질 기준·시작 이미지 보장·en 앵커 규칙·기존 앵커 보호는 그 문서가 쥐고, 이 스킬은 실행 순서와 보고 형식만 쥔다.
 
-실행 전 반드시 위 문서를 Read tool로 먼저 읽는다. 품질 기준, 데이터 구조, 앵커 규칙, 검증 포맷, 주의사항이 모두 그 문서에 있다.
+책 폴더마다 Phase A → B를 돈다. 이미지도 본문도 책 단위로 쪼개져 있다.
 
-## 실행
+## Phase A — ko 앵커 생성
 
-```
-/image-anchor-sync <에피소드명>
-```
+1. **불러오기** — 대상 책의 `book.ko.json` 전문(쇼츠까지 다루면 `shorts.ko.json`도)을 읽고, 그 책의 `images/`를 `**/*.{jpg,jpeg,png,webp}`로 훑는다. 기존 앵커가 있으면 앵커 없는 이미지만 새로 배치한다.
+2. **시각 분석·품질 판정** — 이미지를 하나씩 열어 주요 피사체·배경·시대와 지리 단서·행동과 감정·구도를 한 문단으로 적고, 규격의 품질 기준으로 PASS/REJECT를 가린다. 50장 이상이면 10~15장 단위로 나눠 분석하고 결과를 JSON으로 모아 합친다. 서브에이전트 병렬 분석은 사용자가 위임을 지시했을 때만 한다.
+3. **본문 매칭** — PASS 이미지만 대상이다.
+   - 롱폼: 장면 묘사를 `summary`·`contextMain`·`quotePairs[].quote`·`quotePairs[].after`와 대조해 field(`summary`/`context`/`quote`)를 고르고, 이미지가 등장해야 할 문장의 맨 첫 단어(중복 우려 시 2단어)를 앵커로 뽑는다. 같은 field 안에서 본문 등장 순서대로 정렬한다.
+   - 쇼츠: segment `text`와 대조해 segment 주제의 대표 장면 1장을 `seg.image`로, 문장 단위 교체 이미지를 `seg.imageChangeAt[]`(text 앵커 + `t: 0`)로 둔다. `t`는 `pnpm voice:align`이 다시 계산한다.
+4. **시작 이미지 보장** — 책마다 summary·context 시작 이미지를 확인하고, 모자라면 규격의 「시작 이미지 보장」대로 승격하거나 수동 배치 목록에 올린다.
+5. **ko 저장** — `book.ko.json`의 `images[]`(`{ file, field, text?, keyword? }`, field 안 본문 순서)와 `shorts.ko.json`의 `segments[].image`·`imageChangeAt[]`를 쓴다. 기존 앵커가 있었으면 diff를 보여 주고 승인을 받은 뒤 저장한다. 기존 앵커가 0건이면 바로 저장한다.
 
-예: `/image-anchor-sync alexander-the-great`
+## Phase B — en 앵커 동기화
 
-## 파이프라인 요약
+1. **롱폼** — `book.ko.json`의 `images[]`를 돌며 `file`·`field`·`keyword`를 그대로 옮기고 `text`는 아래 프롬프트로 en 앵커를 만든다. ko에 `text` 없는 항목이 있으면 데이터 오류로 경고한다.
+2. **쇼츠** — `seg.image`는 같은 경로로 옮기고, `seg.imageChangeAt[]`은 `image`를 옮긴 뒤 `text`를 en 앵커로 바꾸고 `t: 0`으로 둔다.
+3. **검증** — en 앵커가 en 본문에 `includes()`로 맞지 않으면 바로 다시 만든다(최대 2회). 그래도 실패하면 비우고 수동 보정 대상으로 보고한다.
+4. **en 저장** — `book.en.json`·`shorts.en.json`에 쓴다.
 
-책 폴더마다 A→B를 돈다. 이미지도 본문도 책 단위로 쪼개져 있다.
-
-| Phase | 작업 |
-|-------|------|
-| A-1 | `book.ko.json` 전문(+`shorts.ko.json`) + 그 책의 `images/` 폴더 Glob 스캔 |
-| A-2 | 이미지 시각 분석 + 품질 평가 (8개 기준, PASS/REJECT) |
-| A-3 | PASS 이미지 → `(field, 앵커)` 매칭 (롱폼 + 쇼츠) |
-| A-4 | SUMMARY·CONTEXT 시작 이미지 최소 1장 보장 |
-| A-5 | `book.ko.json`·`shorts.ko.json` 저장 (기존 앵커 보존, 전면 재작성은 승인 필요) |
-| B-1 | 롱폼 `images[]` 복사 + en 앵커 생성 |
-| B-2 | 쇼츠 `segments[].imageChangeAt[]` 복사 + en 앵커 생성 |
-| B-3 | en 앵커 `includes()` 검증, 실패 시 최대 2회 재시도 |
-| B-4 | `book.en.json`·`shorts.en.json` 저장 |
-
-## 전제 조건
-
-- 대상 책의 `images/` 폴더에 이미지 파일이 존재한다.
-- `book.ko.json` 본문과 `shorts.ko.json`의 `segments[].text`가 확정되어 있다.
-- `book.en.json`이 존재한다 (번역 완료).
-
-## 파일 경로
-
-에피소드는 인물 폴더 바로 아래에 있다. **단계(stage) 폴더는 없다.**
+en 앵커 프롬프트:
 
 ```
-sw/remotion/public/episodes/{인물}/
-  meta.ko.json / meta.en.json          ← narrator·host (책 본문 없음, 앵커 대상 아님)
-  books/{NN-책제목}/
-    book.ko.json / book.en.json        ← summary·contextMain·quotePairs·images
-    shorts.ko.json / shorts.en.json    ← segments (쇼츠 있는 책만)
-    images/                            ← 그 책 전용 이미지
+ko 필드({field}) 본문:
+"{ko 본문}"
+
+ko 앵커: "{ko 앵커 텍스트}"
+→ 이 앵커는 "{ko 앵커가 포함된 문장}" 에서 시작되는 이미지 전환점이다.
+
+en 필드({field}) 본문:
+"{en 본문}"
+
+위 ko 앵커 문장과 의미적으로 동일하게 대응하는 en 텍스트의 **문장 맨 첫부분(1~2단어)**을 답하라.
+규칙:
+- en 본문에 실제 존재하는 단어여야 한다.
+- 이미지가 문장 중간에 바뀌는 것을 막기 위해, 반드시 번역된 새 문장의 맨 첫부분(1~2단어)을 선택한다 (관사 the/a, 전치사 of/in 등 문장 시작 단어라면 포함해도 무방).
+- 해당 문장부터 이미지가 바뀌므로, 화면 전환 호흡에 맞는 정확한 시작 지점이어야 한다.
+- 앵커 텍스트만 출력하라 (따옴표, 설명 없이)
 ```
 
-- `done/`·`live/`는 존재하지 않고 `todo/`·`pre-todo/`는 빈 폴더다. **단계별 탐색을 하지 않는다.**
-- 인물 폴더 루트에서 `sw/remotion/public/episodes/{인물}/`을 바로 연다.
-- 이미지는 에피소드 루트가 아니라 **책 폴더마다 따로** 있다. 루트의 `images_backup/`·`images_unused/`·`_backup_*`은 대상이 아니다.
-- `ko.json`·`en.json` 단일 파일은 폐기된 레거시 레이아웃이다. `peter-thiel`만 아직 남아 있다.
+## 보고
 
-## 실행 시 주의
+Phase A·B를 마치면 아래 형식으로 터미널에 보고한다.
 
-- **기존 앵커는 기본 보존**. 전면 재작성이 필요하면 사용자에게 명시적 승인을 받는다.
-- **앵커 길이는 단어 1~2개**. 3단어 이상은 WhisperX 세그먼트 경계를 넘어 매칭이 깨진다.
-- **앵커 위치는 문장 또는 문단의 시작점만**. 앵커 텍스트 직전 문자가 `.`, `?`, `!`, `\n` 중 하나여야 한다(본문 첫 글자 제외). **콤마 직후는 금지** — 문장 중간에서 화면이 바뀌면 호흡을 끊는다. 상세는 가이드 § "앵커 규칙 (공통)" 6번.
-- **`summary`·`context` 첫 이미지는 그 field 본문 첫 단어를 `text` 앵커로 반드시 가진다.** `text` 없는 배치는 금지.
-- **같은 단어가 여러 번 나오면 그냥 같은 텍스트로 N번 적는다.** 매칭 엔진이 이미지 배열 순서를 본문 등장 순서로 보고 N번째 위치에 자동 매핑한다. `nth`·`before`·`after` 같은 보조 필드는 쓰지 않는다. 대신 **이미지 배열을 본문 등장 순서대로 정렬**해야 한다.
-- **50장 이상**은 sub-agent 스워밍(10~15장 단위 병렬 분석)으로 context 압박 완화.
-- **SUMMARY/CONTEXT 시작 이미지 규칙이 품질 기준보다 우선**. 필수 슬롯이 비면 REJECT 이미지 중 경미한 결함만 있는 것을 승격.
-- 이미지 파일 **이동/삭제 금지**. REJECT 파일도 `images/`에 그대로 둔다.
-- 방향은 **이미지 폴더 → ko → en** 단방향. en → ko 없음.
+```
+=== Phase A: ko 앵커 생성 ===
 
-## 출력
+[이미지 품질 분석]
+PASS: 28장 / REJECT: 8장
+탈락 사유:
+  • rejected-a.png — 손가락 6개 아티팩트
+  • rejected-b.png — 시대고증 실패 (현대 시계)
+  • rejected-c.png — 중복: 더 나은 대안 존재
+  ...
 
-검증 보고서를 터미널에 출력한다 (포맷은 상세 가이드 § "검증 출력 포맷" 참조).
+[롱폼 배치]
+Book 1: 일리아스 (images: 7)
+  summary:
+    #1 trojan-war.jpg → "트로이" ⭐ summary 시작
+  context:
+    #3 reading.png → "알렉산더에게" ⭐ context 시작
+    #4 sleeping.png → "스승"
+  ...
+
+[쇼츠 배치]
+seg 3 (book-context):
+  image: sleeping.png
+  changeAt[0]: cavalry.png → "기병"
+  changeAt[1]: chest.png → "보석함"
+
+[SUMMARY/CONTEXT 시작 이미지 보장]
+✔ Book 1: summary 1장, context 1장
+⚠ Book 3: context 이미지 없음 → 수동 배치 필요
+
+=== Phase B: en 앵커 동기화 ===
+
+Book 1: The Iliad
+  #1 trojan-war.jpg ko:"트로이" → en:"Trojan" ⭐ summary 시작
+  ...
+
+[en 앵커 실패]
+⚠ Book 5 context #3: 재시도 2회 실패 → 수동 보정 필요
+
+=== 요약 ===
+총 이미지: 36장
+PASS 배치: 28장
+REJECT: 8장
+ko 앵커 신규: 12장 / 수정: 0장
+en 앵커 성공: 27장 / 실패: 1장
+수동 조치 대상:
+  • Book 3 context 이미지
+  • Book 5 context #3 en 앵커
+```

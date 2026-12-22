@@ -65,7 +65,7 @@ http://localhost:3000
 https://db.feelandnote.com/auth/v1/callback
 ```
 
-> Auth 서버를 거치므로 Auth callback URL만 등록하면 된다.
+Auth 서버를 거치므로 Auth callback URL만 등록하면 된다.
 
 ---
 
@@ -107,7 +107,7 @@ NEXT_PUBLIC_SITE_URL=http://localhost:3000
 NEXT_PUBLIC_SITE_URL=https://feelandnote.com
 ```
 
-> `.env` 파일에 `NEXT_PUBLIC_SITE_URL`을 중복 정의하면 마지막 값이 적용되므로 주의.
+`.env` 파일에 `NEXT_PUBLIC_SITE_URL`을 중복 정의하면 마지막 값이 적용된다. 한 번만 정의한다.
 
 ---
 

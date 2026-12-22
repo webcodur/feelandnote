@@ -1,10 +1,9 @@
 # 쇼츠 이미지 전환 시스템
 
-> **최종 실측 체크: 26.07.16** — `merge-episode.ts`, `timing.ts`(`shortSegLayout`), `BookRecommendShort.tsx`, `sections/ShortBackgroundLayer.tsx`, `voice-names.ts`, `types.ts` 대조. 행 번호 참조는 전부 어긋나 있어 함수·파일 이름 기준으로 교체함
 
 세그먼트별 배경 이미지(`seg.image`)와 세그먼트 내 이미지 전환(`imageChangeAt`)의 데이터 흐름.
 
-## 데이터 흐름
+## 1. 데이터 흐름
 
 ```
 books/{NN-책제목}/shorts.ko.json     shorts.ko.timing.json
@@ -27,7 +26,7 @@ books/{NN-책제목}/shorts.ko.json     shorts.ko.timing.json
            sections/ShortBackgroundLayer.tsx  ← (4) 크로스페이드 렌더
 ```
 
-### (1) 머지 — `script.ts` / `merge-episode.ts`
+### 1.1 (1) 머지 — `script.ts` / `merge-episode.ts`
 
 쇼츠는 **`mergeEpisode`가 건드리지 않는다**. `script.ts`가 책 폴더의 `shorts.{locale}.json` + `shorts.{locale}.timing.json`을 먼저 병합해 `content.shorts` 배열로 주입하고, `mergeEpisode`는 본체(narrator·host·books) 타이밍만 머지한 뒤 `shorts: content.shorts`로 그대로 통과시킨다.
 
@@ -43,7 +42,7 @@ return {
 }
 ```
 
-### (2) 레이아웃 — `timing.ts` `shortSegLayout()`
+### 1.2 (2) 레이아웃 — `timing.ts` `shortSegLayout()`
 
 ```
 seg.disabled       → 0프레임 (시간도 gap도 차지하지 않고 통째로 건너뜀)
@@ -56,7 +55,7 @@ imageChangeAt 있음 → imageMinFrames = 이미지수 × 2초
 
 fallback 분기는 `seg.visual === 'hook'`이 아니라 **첫 세그먼트(`i === 0`)** 기준이다.
 
-### (3) 앵커 해소 — `BookRecommendShort.tsx` (imageGroups)
+### 1.3 (3) 앵커 해소 — `BookRecommendShort.tsx` (imageGroups)
 
 ```
 segments.forEach(seg):
@@ -74,7 +73,7 @@ groups.sort() → 프레임 오름차순
 
 앵커 매칭은 **sub(자막 덩어리) 경계를 최우선 원천**으로 쓴다. VoiceTimingEditor에서 자막 타이밍을 손보면 이미지 전환도 같이 따라가도록 묶여 있다.
 
-### (4) 크로스페이드 렌더 — `sections/ShortBackgroundLayer.tsx`
+### 1.4 (4) 크로스페이드 렌더 — `sections/ShortBackgroundLayer.tsx`
 
 ```
 imageGroups.map(group):
@@ -84,7 +83,7 @@ imageGroups.map(group):
   → <Img opacity={...} />
 ```
 
-## voiceTimings 키 생성
+## 2. voiceTimings 키 생성
 
 `vnShort`는 인자 **3개**이고 쇼츠 번호 접두사가 **필수**다.
 
@@ -95,7 +94,7 @@ vnTimingKey(fileName)                  → "shorts-2/S04-book-context"        //
 
 접두사 없는 레거시 경로(`S04-book-context.wav`)는 더 이상 생성하지 않는다.
 
-## imageChangeAt 타입 — `types.ts` (ShortSegment)
+## 3. imageChangeAt 타입 — `types.ts` (ShortSegment)
 
 ```typescript
 imageChangeAt?: {
@@ -107,7 +106,7 @@ imageChangeAt?: {
 
 `t`를 채우는 건 `4-align.ts`(`pnpm voice:align`)다. `imageChangeAt`은 본문 단일원천이라 timing 파일 쪽 값은 무시된다.
 
-## 앵커 작성 규칙
+## 4. 앵커 작성 규칙
 
 1. **단일 voiceTimings 세그먼트 안에 포함되는 텍스트를 사용한다.**
    - WhisperX는 쉼표/마침표 기준으로 세그먼트 분리
@@ -118,7 +117,7 @@ imageChangeAt?: {
 
 3. **voiceTimings 없이도 동작**하지만 텍스트 위치 비율 추정이라 정밀도가 떨어진다.
 
-## 롱폼 이미지 전환과의 차이
+## 5. 롱폼 이미지 전환과의 차이
 
 | | 쇼츠 | 롱폼 |
 |---|---|---|

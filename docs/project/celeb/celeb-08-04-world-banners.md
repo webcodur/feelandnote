@@ -4,7 +4,7 @@
 
 인물 상세 맨 위에 표시하는 세계별 무인 환경 사진의 제작·파생·검수 규격이다. 인물이 어느 세계에 속하는지는 `sw/web/src/lib/celeb/world.ts`, 화면 재질과 배치는 [`celeb-08-03-detail-themes.md`](celeb-08-03-detail-themes.md)가 쥔다.
 
-## 자산 계약
+## 1. 자산 계약
 
 - 원본은 처음부터 완결된 네이티브 3:1 파노라마 사진으로 만든다. 더 높은 비율에서 위아래를 잘라 맞추지 않는다.
 - 신규 발행 배너의 정본은 R2 `worlds/<world-id>/`의 PC판·모바일판다. 내용 해시가 든 불변 키를 쓰고 `worldImages.ts`에 검증된 표시 주소를 연결한다.
@@ -23,7 +23,7 @@ node sw/web-bo/scripts/photo/world-banner.mjs \
 
 기존 운영본을 교체할 때는 원본과 출력 파일의 추적 여부와 현재 서비스 값을 확인한 뒤에만 `--force`를 사용한다.
 
-## 사진 규격
+## 2. 사진 규격
 
 - 세계를 알아볼 수 있는 실재 랜드마크나 구조물을 화면의 주인공으로 삼는다.
 - 근경·중경·원경을 모두 채워 장소 전체가 보이게 한다.
@@ -34,7 +34,7 @@ node sw/web-bo/scripts/photo/world-banner.mjs \
 - 핵심 랜드마크는 모바일 가로 크롭에서도 알아볼 수 있는 중심 안전영역에 둔다.
 - 시대와 문화권에 맞지 않는 구조·물건을 명시적으로 배제한다.
 
-## 발주 뼈대
+## 3. 발주 뼈대
 
 ```text
 Asset: final production website hero banner background
@@ -51,7 +51,7 @@ Absolutely no people or human silhouettes. No text, logos, signage or watermark.
 
 거리·시장·궁궐처럼 사람이 등장하기 쉬운 장면은 무인과 무문자를 첫 문장부터 명시한다. 랜드마크 이름만 쓰지 말고 탑 수, 지붕·아치·재료처럼 다른 문화권과 구별되는 구조적 특징을 적는다.
 
-## 세계별 장면 닻
+## 4. 세계별 장면 닻
 
 아래 표는 교체 시 지켜야 할 장면의 정체성이다. 완성 프롬프트는 공통 규격과 구조적 특징·시대 금지물을 더해 인물별이 아니라 world ID별로 작성한다.
 
@@ -99,7 +99,7 @@ Absolutely no people or human silhouettes. No text, logos, signage or watermark.
 | `myth` | 특정 문화권을 복제하지 않은 구름 위 거석 문턱과 젖은 돌길 |
 | `neutral` | 연대와 지역을 특정하지 않는 안개 속 돌 표면과 한 줄기 빛 |
 
-## 검수
+## 5. 검수
 
 1. world ID와 장면이 맞고 랜드마크 전체를 알아볼 수 있는가.
 2. 근경·중경·원경이 모두 있으며 빈 하늘이나 벽이 화면을 지배하지 않는가.

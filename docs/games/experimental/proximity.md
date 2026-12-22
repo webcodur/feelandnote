@@ -1,9 +1,5 @@
 # 근접도 (Proximity) — 규격
 
-> **최종 실측 체크: 26.08.11** — 부분 대조: `getTrackerRound.ts`(TrackerSpectrum 16축), `getSimilarByCelebId.ts`(calcDistance·distanceToMatchPercent), `lib/spectrum/constants.ts`(STAT_KEYS·TENDENCY_KEYS), `lib/spectrum/types.ts`(SpectrumStats·SpectrumProfile), `lib/spectrum/utils.ts`(calcDistance 시그니처), `getPortraitFigures.ts`(서버 조회 패턴), `portrait/` 전체(게임 구조 패턴), `i18n/request.ts`(네임스페이스 등록 확인), `messages/ko/core.json`(shared.game 키 확인). DB 실측 없음.
-
----
-
 ## 무엇을 하는 게임인가
 
 오늘의 숨은 인물이 있다. 아무 인물이나 추측하면, 정답과 얼마나 가까운지를 **온도**(0~100)로 돌려준다. 온도가 높을수록 뜨겁고, 100이면 정답이다.

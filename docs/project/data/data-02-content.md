@@ -2,7 +2,7 @@
 
 작품 원본과 언어별 메타, 회원·인물의 감상 관계, 인물 등장·연관 도서의 작품·판본·상품 구조를 설명한다. 작품 판정과 외부 API 사용법은 [`../celeb/celeb-02-02-content-registration.md`](../celeb/celeb-02-02-content-registration.md)와 [`../platform/platform-05-external-services.md`](../platform/platform-05-external-services.md)가 쥔다.
 
-## 작품과 locale
+## 1. 작품과 locale
 
 `contents`는 언어 중립인 작품 원본이다.
 
@@ -30,7 +30,7 @@ ISBN 검증 기준은 [`packages/content-search/src/book-isbn.ts`](../../../pack
 
 관리자 판본 저장과 판본 배치는 [`book-edition-work.ts`](../../../sw/web-bo/src/lib/book-edition-work.ts)로 공식 ISBN의 원전 귀속을 대조한다. OpenLibrary의 원전 ID가 같다는 이유만으로 제목이 다른 판본을 연결하지 않는다. 다른 제목의 번역·분권은 서버에 보존한 독립 검수 근거가 해당 ISBN·공식 제목·전체 원저자·원전·본문 범위와 맞아야 저장할 수 있다. 시리즈의 권별 원전 ID·제목 차이는 서버의 독립 시리즈 검수 근거가 대표와 실제 권 양쪽에 맞을 때 허용한다. 합본 ISBN을 여러 원전이 공유하려면 서버의 독립 합본 검수 근거가 공식 판본·목차와 현재 ISBN 소유 원전 전체에 맞아야 한다. 시리즈·합본 판본 저장은 개별 원전 메타를 덮어쓰지 않는다. 근거의 필드와 허용 조건은 이 코드가 쥔다.
 
-### 조회 경계
+### 1.1 조회 경계
 
 locale 행을 조건으로 `content_locales!inner` 조인하면 그 언어가 없는 작품이 결과에서 사라진다. 작품 목록은 `contents`를 기준으로 두고 locale을 LEFT JOIN한 뒤 요청 언어와 명시적인 fallback을 선택한다.
 
@@ -47,7 +47,7 @@ where content.id = :content_id;
 
 사용자 기록 등록도 기존 `contents.id`를 먼저 확인한다. 기존 작품을 재사용할 때는 회원 관계만 추가하며 메타를 다시 덮어쓰지 않는다. 신규 도서의 공식 메타 검증은 웹과 백오피스가 같은 [`external-book-input.ts`](../../../packages/content-search/src/external-book-input.ts)를 사용한다. 공식 제목에 명시된 원서·외국어판 표시를 한글 제목이나 국내 ISBN이라는 이유로 무시하지 않는다. 작품명·저자 성으로 원전을 추정해 자동 합치지 않는다.
 
-## 감상 관계
+## 2. 감상 관계
 
 | 저장소 | 주체와 의미 |
 |---|---|
@@ -62,7 +62,7 @@ where content.id = :content_id;
 
 첫 `celeb_contents` 관계가 생기면 DB가 `light` 인물을 `full`로 승격하고 0건 확정 시각을 비운다. `full` 전환에는 적어도 한 관계가 있어야 한다. 이 티어 의미는 [`../celeb/celeb-00-01-pipeline.md`](../celeb/celeb-00-01-pipeline.md)가 쥔다.
 
-## 인물 등장·연관 도서
+## 3. 인물 등장·연관 도서
 
 인물의 등장·연관 도서 관계는 감상이 아니므로 `celeb_contents`를 사용하지 않는다. 이 카탈로그는 `celeb_tier`·`celeb_reality` 어느 쪽과도 무관하게 모든 인물을 연결한다 — 옛 이름 `fiction_source_*`가 "픽션 전용"이라는 오해를 낳아 `figure_book_*`로 정정했다.
 
@@ -81,7 +81,7 @@ contents
 
 작품 선정, 판본 범위, 등장 관계와 설명은 [`../celeb/celeb-02-05-figure-books.md`](../celeb/celeb-02-05-figure-books.md)가 유일하게 쥔다. 쿠팡 상품 검증은 `coupang-book-affiliate` 스킬을 따른다.
 
-## 플로우와 학습
+## 4. 플로우와 학습
 
 - `flows`·`flow_nodes`·`flow_stages`·`flow_progress`·`saved_flows`: 콘텐츠를 순서와 단계로 묶는 플로우
 - `academy_lesson_progress`: 학당 레슨 진행

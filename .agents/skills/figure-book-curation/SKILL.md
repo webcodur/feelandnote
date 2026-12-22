@@ -11,9 +11,9 @@ description: 픽션·신화·실존 인물의 등장·창작 작품을 찾거나
 
 - 용어·관계 유형·DB 반영 규칙은 [`celeb-02-05-figure-books.md`](../../../docs/project/celeb/celeb-02-05-figure-books.md)를 따른다. 이 스킬은 그 룰북의 「용어」 표에 있는 말만 쓴다.
 - 기존 등록분 검수는 같은 룰북의 「기존 등록분 검수」를 따른다. 아래 인물 기준은 신규 작품·관계 발굴에 적용한다.
-- 실존 인물의 인물 도서를 채우는 작업의 현재 도달점과 조사 경로는 [`../../../docs/continuous/figure-books.md`](../../../docs/continuous/figure-books.md)에 있다.
+- 실존 인물의 인물 도서를 채우는 작업의 현재 도달점과 조사 경로는 [`../../../docs/continuous/cont-13-figure-books.md`](../../../docs/continuous/cont-13-figure-books.md)에 있다.
 - 후보 작품을 확정한 뒤 한국어 판본과 쿠팡 상품을 고를 때는 [`coupang-book-affiliate`](../coupang-book-affiliate/SKILL.md)를 이어서 사용한다.
-- 영어 판본의 Amazon 상품을 연결할 때는 [Amazon 규칙](../../../docs/project/operations/ops-03-affiliate-commerce.md#amazon-associates)을 읽는다. 등록 옵션·소급 배치·공식 API 이용 조건은 그 문서가 쥔다.
+- 영어 판본의 Amazon 상품을 연결할 때는 [Amazon 규칙](../../../docs/project/operations/ops-03-affiliate-commerce.md#8-amazon-associates)을 읽는다. 등록 옵션·소급 배치·공식 API 이용 조건은 그 문서가 쥔다.
 
 ## 관계와 작품 선정
 
@@ -41,7 +41,7 @@ description: 픽션·신화·실존 인물의 등장·창작 작품을 찾거나
 2. 실존 인물의 등장 작품은 `scripts/figure-books/appearance-muse-candidates.mjs`로 조사한다(인물 기준). 모델에 조사를 지시해 후보를 받고 카카오 제목+저자 매칭으로 책 정보를 검증한다. 기존 BOOK 재고를 훑는 `figure-books:direct-candidates`는 짧은 이름의 부분 문자열 오탐이 대부분이라 이 용도로 쓰지 않는다.
     - 기본 대상은 공개된 실존 인물이다. **비공개 신입 배치와 허구 인물은 `--scope new`** 로 잡고 `--since` 로 등록 시각을 준다. 표본만 돌릴 때는 `--slugs a,b,c`.
     - 허구 인물은 프롬프트가 갈린다. 전기가 아니라 **그가 등장하는 원전의 한국어 번역본**을 찾게 하고 해설서·입문서·어린이 축약본을 배제한다. 실존 인물용 프롬프트(자서전·회고록을 묻는다)를 그대로 주면 원전 대신 해설서가 올라온다.
-    - `--backend` 값은 사용자가 그 회차에 지시한 것만 쓴다. 지시 없이 다른 백엔드로 갈아타지 않는다(`docs/project/agent-rules.md` 30번). 갈아탈 순서 같은 건 없다.
+    - `--backend` 값은 사용자가 그 회차에 지시한 것만 쓴다. 지시 없이 다른 백엔드로 갈아타지 않는다(`AGENTS.md`「위임과 외부 CLI」). 갈아탈 순서 같은 건 없다.
     - **조사 실패는 산출물에 기록하지 않고 다음 실행으로 미룬다.** 그래서 라인이 죽으면 파일이 자라지 않는데 겉보기로는 「처리 중」과 같다. 진행은 파일 크기가 아니라 **마지막 기록 시각**으로 본다.
 3. (폐기) 과거엔 이 자리에서 `appearance-by-work.mjs`로 작품 기준을 훑었다. 지금은 인물 기준만 돈다 — 위 「조사 단위」 참고.
 

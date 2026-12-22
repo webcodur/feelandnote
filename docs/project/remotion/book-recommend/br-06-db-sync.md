@@ -1,8 +1,8 @@
 # 서재 탐방 — 콘텐츠 ID·표지 동기화
 
-에피소드 원고의 책을 본서비스 DB의 콘텐츠·감상 관계와 잇고, 렌더용 표지를 DB 표지 URL에서 만든 로컬 캐시로 통일하는 규격이다. 영상용 제목·저자 표기는 DB 판본명으로 강제 덮어쓰지 않는다. 남은 관계·표지 정비는 [`docs/todo/remotion.md`](../../../todo/remotion.md)가 쥔다.
+에피소드 원고의 책을 본서비스 DB의 콘텐츠·감상 관계와 잇고, 렌더용 표지를 DB 표지 URL에서 만든 로컬 캐시로 통일하는 규격이다. 영상용 제목·저자 표기는 DB 판본명으로 강제 덮어쓰지 않는다. 남은 관계·표지 정비는 [`docs/todo/todo-31-remotion.md`](../../../todo/todo-31-remotion.md)가 쥔다.
 
-## 단일원천과 산출물
+## 1. 단일원천과 산출물
 
 ```text
 DB
@@ -38,7 +38,7 @@ public/covers/content/<contentId>/<locale>.webp  ← 재생성 가능한 로컬 
 이 콘텐츠를 감상했다는 관계”를 따로 검증하기 위해서다. 제목 문자열만으로는 번역명,
 합본·세트·권차, 동명 작품을 안전하게 구별할 수 없다.
 
-## 연결 규칙
+## 2. 연결 규칙
 
 1. 이미 저장된 두 ID가 실제 DB 관계와 일치하면 그대로 사용한다.
 2. 해당 인물의 콘텐츠 중 정규화한 제목이 하나만 정확히 일치하면 자동 연결한다.
@@ -50,7 +50,7 @@ public/covers/content/<contentId>/<locale>.webp  ← 재생성 가능한 로컬 
 6. DB에 콘텐츠만 있고 해당 인물의 `celeb_contents`가 없으면 먼저 출처와 감상배경을
    검증해 관계를 등록한다. Remotion ID만 우회해서 붙이지 않는다.
 
-## 표지 규칙
+## 3. 표지 규칙
 
 - 렌더 JSON에 외부 URL을 직접 남기지 않는다.
 - 캐시 경로는 `covers/content/<contentId>/<locale>.webp`로 결정적이어야 한다.
@@ -61,11 +61,11 @@ public/covers/content/<contentId>/<locale>.webp  ← 재생성 가능한 로컬 
   남겨 원천 데이터를 먼저 고치게 한다.
 - DB 표지 편집은 콘텐츠 상세에서 하고, 렌더 캐시는 `/book-recommend`에서 재생성한다.
 
-신규 BOOK 메타·표지의 수집원은 [외부 콘텐츠 검색 API](../../platform/platform-05-external-services.md#외부-콘텐츠-검색-api)가 쥔다(한국어판 카카오, 영문 원서 OpenLibrary).
+신규 BOOK 메타·표지의 수집원은 [외부 콘텐츠 검색 API](../../platform/platform-05-external-services.md#2-외부-콘텐츠-검색-api)가 쥔다(한국어판 카카오, 영문 원서 OpenLibrary).
 
-## 운영 화면과 명령
+## 4. 운영 화면과 명령
 
-### web-bo
+### 4.1 web-bo
 
 - `/book-recommend`: 전체 에피소드 연결·표지 무결성 작업대
 - `/contents/[id]`: BOOK KO·EN 표지 URL과 출처 편집
@@ -75,7 +75,7 @@ public/covers/content/<contentId>/<locale>.webp  ← 재생성 가능한 로컬 
 `sw/web-bo/.env`에 `REMOTION_LOCAL=1`이 있는 로컬 관리자 환경에서만 동작한다.
 관리자 권한은 화면 레이아웃과 서버 액션에서 각각 확인한다.
 
-### CLI
+### 4.2 CLI
 
 ```bash
 # 읽기 전용 전수 감사

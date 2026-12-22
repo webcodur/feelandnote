@@ -98,7 +98,7 @@ pnpm voice:align -- --episode <인물>-ko --shorts <N> --only S07-celeb-zhuge-3,
 
 **시맨틱컷 모드**일 때만 전량 삭제 후 재분할.
 
-각 세그먼트마다 LLM이 [voice-02-tts.md 「5단계: 자막 의미 단위 분할」 규칙](../../../docs/project/remotion/book-recommend/voice/voice-02-tts.md)으로 분할:
+각 세그먼트마다 LLM이 [타이밍 파이프라인 「chunk」 분할 규칙](../../../docs/project/remotion/book-recommend/voice/voice-01-timing-pipeline.md#5-chunk--의미-단위-분할)으로 분할:
 
 #### ⛔ 절대 금지
 
@@ -150,7 +150,7 @@ pnpm voice:align -- --episode <인물>-ko --shorts <N> --only S07-celeb-zhuge-3,
 - 롱폼 wav-key 예: `D05b-summary`
 - 쇼츠 wav-key 예: `shorts-2/S07-celeb-zhuge-3`
 - voiceTimings 인덱스: 해당 wav 안의 줄(문장) 순서 (0-based). 4단계 align 출력의 `[N]` 번호와 동일.
-- 임시 입력은 [작업 파일·백업 원칙](../../../docs/project/data/README.md#작업-파일백업)에 따른 작업 폴더의 `subs-<인물>-<범위>.json`으로 저장한다.
+- 임시 입력은 [작업 파일·백업 원칙](../../../docs/project/data/README.md#1-작업-파일백업)에 따른 작업 폴더의 `subs-<인물>-<범위>.json`으로 저장한다.
 
 ### Step 4: 적용 + 검증 (트랜잭션)
 
