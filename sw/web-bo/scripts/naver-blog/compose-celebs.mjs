@@ -5,7 +5,7 @@
  * 이미 간결체로 쓰여 있고 출처 정황까지 들어 있어 다시 쓸 이유가 없다(다시 쓰면 원문에서 멀어진다).
  * agy가 만드는 것은 제목 수식어·도입 한 줄·인물 정리·책 소개·마무리뿐이다.
  *
- * 규격은 docs/continuous/blog-naver-book.md 「원고 생산」과 「안내글 양식」을 따른다.
+ * 규격은 docs/project/blog/blog-04-naver-manuscript.md 「원고 생산」과 blog-02-naver-post-format.md 「안내글 양식」을 따른다.
  *
  * 사용법 (sw/web-bo 에서):
  *   node scripts/naver-blog/compose-celebs.mjs --dry --slug han-kang     # 한 명 조립해 보기(저장 안 함)

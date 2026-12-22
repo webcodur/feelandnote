@@ -1,7 +1,8 @@
 // 네이버 블로그 글을 삭제한다. 대상은 blog-assets(D:)/naver-blog/posts.json 의 link === 'to-delete' 행이다.
+// 블로그 삭제는 되살릴 수 없으니 삭제를 확인한 글은 원장에서 행째 지운다(「삭제됨」 표시를 남기지 않는다).
 // 사용: node scripts/naver-blog/delete-posts.mjs [최대건수] [--yes]   (sw/web-bo 에서)
 //   --yes 를 붙이지 않으면 대상만 보여 주고 지우지 않는다. 삭제는 되돌릴 수 없다.
-// 규칙은 docs/continuous/blog-naver-book.md 를 따른다. 디버그 포트 9222 크롬에 네이버 로그인 상태여야 한다.
+// 규칙은 docs/project/blog/README.md 를 따른다. 디버그 포트 9222 크롬에 네이버 로그인 상태여야 한다.
 import { getBrowser } from './lib/browser.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -19,9 +20,8 @@ const saveDeleted = (target) => {
   const current = JSON.parse(fs.readFileSync(POSTS, 'utf8'));
   const matches = current.filter(p => String(p.logNo) === String(target.logNo));
   if (matches.length !== 1 || matches[0].link !== 'to-delete' || matches[0].title !== target.title) throw new Error('삭제 대상 기록이 실행 중 바뀌었다');
-  matches[0].link = 'deleted';
-  fs.writeFileSync(POSTS, JSON.stringify(current, null, 1));
-  target.link = 'deleted';
+  fs.writeFileSync(POSTS, JSON.stringify(current.filter(p => p !== matches[0]), null, 1));
+  posts.splice(posts.indexOf(target), 1);
 };
 const targets = posts.filter((p) => p.link === 'to-delete').slice(0, limit);
 

@@ -9,7 +9,7 @@
  *   - TMDB — 줄거리·평점·러닝타임·주연·예고편·스틸컷. 「대부 줄거리」 같은 정보 검색어를 받는다.
  *
  * 원고 전체를 LLM 에게 쓰게 하지 않는다. 네이버에서 176만 토큰을 태운 뒤 얻은 규칙이다
- * (`docs/continuous/blog-naver-book.md` 「원고 생산」). 여기서도 조립이 먼저다.
+ * (`docs/project/blog/blog-04-naver-manuscript.md`). 여기서도 조립이 먼저다.
  */
 import { createClient } from '@feelandnote/db'
 import { usableReview } from './lib/quality.mts'

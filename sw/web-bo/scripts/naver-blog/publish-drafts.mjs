@@ -2,7 +2,7 @@
 // 사용: node scripts/naver-blog/publish-drafts.mjs [최대건수] [--dry] [--target=경로]
 //       [--time=HH:MM --start=YYYY-MM-DD --dow=2,5]  예약 발행. 가까운 빈 날짜에 한 편씩 예약한다(분은 10분 단위).
 //       --time=09:00 → 오늘부터 빈 날짜를 찾는다. 시작일·요일은 명시한 경우에만 제한한다.
-// 양식·주기는 docs/continuous/blog-naver-book.md 를 따른다.
+// 양식·주기는 docs/project/blog/blog-02-naver-post-format.md·blog-01-naver-operations.md 를 따른다.
 //   --dry : 제목·본문 입력과 발행 패널 설정까지만 하고 발행하지 않는다(스크린샷 저장).
 // 디버그 포트 9222 크롬에 네이버 로그인 상태여야 한다. 크롬은 --disable-features=CalculateNativeWinOcclusion 로 띄운다.
 import { getBrowser, getNaverPage } from './lib/browser.mjs';
@@ -565,13 +565,20 @@ async function preflight(d) {
 async function setSchedule(page, when) {
   const pos = await page.evaluate(() => { const l = [...document.querySelectorAll('[class*=option_time] label')].find((e) => e.textContent.trim() === '예약'); if (!l) return null; const r = l.getBoundingClientRect(); return { x: r.left + 10, y: r.top + r.height / 2 }; });
   if (!pos) throw new Error('예약 라디오를 찾지 못했다');
-  await page.mouse.click(pos.x, pos.y); await wait(900);
+  if (!await page.$('input[class*=input_date]')) {
+    await page.mouse.click(pos.x, pos.y); await wait(900);
+  }
+  if (!await page.$('input[class*=input_date]')) {
+    await page.evaluate(() => { const l = [...document.querySelectorAll('[class*=option_time] label')].find((e) => e.textContent.trim() === '예약'); l?.click(); });
+    await wait(900);
+  }
 
   const y = when.getFullYear(), mo = when.getMonth() + 1, day = when.getDate();
   const hh = String(when.getHours()).padStart(2, '0'), mm = String(when.getMinutes()).padStart(2, '0');
   const ymd = `${y}. ${String(mo).padStart(2, '0')}. ${String(day).padStart(2, '0')}`;
 
-  await (await page.$('input[class*=input_date]')).click(); await wait(900);
+  const dateInput = await page.waitForSelector('input[class*=input_date]', { timeout: 10000 });
+  await dateInput.click(); await wait(900);
   const header = () => page.evaluate(() => document.querySelector('.ui-datepicker-title, .ui-datepicker-header')?.textContent.match(/(\d{4})년\s*(\d{1,2})월/)?.slice(1, 3).map(Number) ?? null);
   for (let i = 0; i < 24; i++) {
     const h = await header(); if (!h) throw new Error('달력을 찾지 못했다');

@@ -1,4 +1,4 @@
-// 기관 안내서 글의 제목 끝과 본문 맨 위에 확인 일자를 적는다(양식: docs/continuous/blog-naver-book.md 「확인 일자」).
+// 기관 안내서 글의 제목 끝과 본문 맨 위에 확인 일자를 적는다(양식: docs/project/blog/blog-02-naver-post-format.md 「1.1 확인 일자」).
 // node scripts/naver-blog/stamp-curated-date.mjs --date=YY.MM.DD --work=<임시 작업 절대경로> [--only=logNo,…] [--titles=<{logNo:제목}> JSON] [--cells=<{logNo:[[옛 칸,새 칸]]}> JSON] [--apply]
 // 대상은 원장에서 curatedGuide가 있는 글. 날짜 줄이 이미 있으면 그 줄을, 제목 끝 옛 날짜는 새 날짜로 바꾼다.
 // 결과는 <work>/stamp-results.jsonl. 적용한 글은 재실행에서 건너뛰고, --only로 고른 글은 다시 돈다(통째 재저장 뒤 날짜 줄을 되살릴 때).

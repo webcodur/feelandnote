@@ -3,7 +3,7 @@
 // --prepare-only: 파일·대상 검사만. --apply: 저장한 뒤 재열어 검증한다.
 // --replace-map=JSON: [{ logNo, curator_slug, component_id, source_url,
 //   naturalWidth, naturalHeight, draft_image_url? }]의 정확한 기관 사진 한 장을 교체한다.
-// 규칙: docs/continuous/blog-naver-book.md. 기존 책표지에는 사진 편집기·액자를 적용하지 않는다.
+// 규칙: docs/project/blog/blog-03-naver-institution-guide.md. 기존 책표지에는 사진 편집기·액자를 적용하지 않는다.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

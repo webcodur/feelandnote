@@ -1,12 +1,43 @@
 import path from 'node:path';
 import { AVATAR_WIDTH } from '../apply-institution-revisions.mjs';
 
-export const photoRole = target => target.kind === 'curated' ? 'avatar' : 'portrait';
+export const photoRole = target => target.photoRole ?? (target.kind === 'curated' ? 'avatar' : 'portrait');
 export const assetsForPost = (assets, target) => assets.filter(a => (a.role ?? 'portrait') === photoRole(target));
 
 export function imageFilename(src) {
   try { return decodeURIComponent(new URL(src).pathname.split('/').at(-1)); }
   catch { return ''; }
+}
+
+export function isShelfCardFilename(name, logNo) {
+  const nfc = String(name ?? '').normalize('NFC');
+  const id = String(logNo ?? '');
+  if (!id) return false;
+  return nfc.startsWith(`shelf-card-${id}-`)
+    || new RegExp(`^revision-(?:${id}|0)-\\d+-[0-9a-f]{12}-.*_책장\\.png$`, 'i').test(nfc);
+}
+
+export function findShelfCardSlots(images, logNo) {
+  const slots = [];
+  for (const [index, image] of (images ?? []).entries()) {
+    const name = imageFilename(typeof image === 'string' ? image : image?.src);
+    if (isShelfCardFilename(name, logNo)) slots.push({ index, name });
+  }
+  return slots;
+}
+
+export function needsShelfCardSync({ target, result, images, portraitSha, savedState }) {
+  if (target?.kind !== 'celeb') return { needed: false, reason: 'not-celeb' };
+  const slots = findShelfCardSlots(images, target.logNo);
+  if (!slots.length) return { needed: false, reason: 'no-shelf-card' };
+  if (result === 'saved-and-reopened') return { needed: true, reason: 'portrait-replaced', slots };
+  if (result === 'already-replaced') {
+    if (slots.some(s => /^revision-/i.test(s.name))) return { needed: true, reason: 'legacy-revision-card', slots };
+    if (savedState?.shelfCardPortraitSha && portraitSha && savedState.shelfCardPortraitSha !== portraitSha) {
+      return { needed: true, reason: 'portrait-hash-changed', slots };
+    }
+  }
+  return { needed: false, reason: 'up-to-date', slots };
 }
 
 export function publishedImageSources(html) {
@@ -49,6 +80,21 @@ export function assertPublicRepresentative(before, after) {
 // Match delimited person names, never substring/square-image guesses (book covers can be square).
 export function planPersonPhotos(images, assets, auditMap = {}, historical = [], target = {}) {
   const changes = [], unmatched = [];
+  if (photoRole(target) === 'shelf-card') {
+    const asset = assets.find(a => !target.slug || a.slug === target.slug) ?? assets[0];
+    const slots = findShelfCardSlots(images, target.logNo);
+    if (slots.length > 1) {
+      for (const s of slots) unmatched.push({ index: s.index, name: s.name, reason: 'ambiguous-shelf-card' });
+      return { changes, unmatched };
+    }
+    if (slots.length === 1) {
+      if (!asset) { unmatched.push({ index: slots[0].index, name: slots[0].name, reason: 'no-shelf-card-asset' }); return { changes, unmatched }; }
+      const image = images[slots[0].index];
+      const width = Number(image?.width) || Math.round(image?.displayWidth) || 480;
+      changes.push({ index: slots[0].index, slug: asset.slug, nickname: asset.nickname, asset, marker: path.basename(asset.uploadFile), width });
+    }
+    return { changes, unmatched };
+  }
   const bySlug = new Map(assets.map(a => [a.slug, a]));
   for (const [index, image] of images.entries()) {
     const name = imageFilename(image.src);
@@ -62,6 +108,15 @@ export function planPersonPhotos(images, assets, auditMap = {}, historical = [],
     }
     // Previously reviewed original filenames are scoped to this post, not to its old index.
     for (const old of historical) if (old.oldBasename && name.startsWith(old.oldBasename)) candidates.add(old.slug);
+    // 통합 원고 업로드 이름(apply-institution-revisions prepareImages): revision-<글번호|0>-<순번>-<해시12>-<사진 이름>.
+    // 인물 글에서 글 번호가 같거나 신규 발행(0)이고 사진 이름이 그 글 주인공 이름과 정확히 같을 때만 인정한다. 표지(「_표지」)·책장 카드(「_책장」)는 걸리지 않는다.
+    const revision = target.kind === 'celeb' && name.normalize('NFC').match(/^revision-(\d+)-\d+-[0-9a-f]{12}-(.+)\.(?:jpe?g|png)$/i);
+    if (revision && (revision[1] === String(target.logNo) || revision[1] === '0')) {
+      const label = s => s.normalize('NFC').replace(/[\\/:*?"<>|]/g, '').slice(0, 50).replace(/[\s_]+/g, ' ').trim();
+      for (const asset of assets) {
+        if ((!target.slug || asset.slug === target.slug) && label(revision[2]) === label(asset.nickname ?? '')) candidates.add(asset.slug);
+      }
+    }
     // A shorter slug may prefix a longer one; retain the longest delimited identity.
     const ids = [...candidates].filter(s => ![...candidates].some(t => t !== s && t.startsWith(`${s}-`)));
     if (ids.length !== 1 || !bySlug.has(ids[0])) {

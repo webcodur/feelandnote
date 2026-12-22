@@ -15,17 +15,25 @@ import {renderPersonShelfCard} from './lib/person-shelf-card.mjs';
 import puppeteer from 'puppeteer';
 import crypto from 'node:crypto';
 import {hasEligibleBlogReview,compareBlogReviewPriority} from './lib/blog-review-eligibility.mjs';
+import {serviceCoupang,yes24LinkKind} from './lib/store-links.mjs';
 const root=path.resolve(import.meta.dirname,'../../../..'),assets=path.join(ASSETS,'naver-blog');
 for(const f of [path.join(root,'.env'),path.join(root,'sw/web-bo/.env')])if(fs.existsSync(f))for(const line of fs.readFileSync(f,'utf8').split(/\r?\n/)){const m=line.match(/^([A-Z_][A-Z0-9_]*)=(.*)$/);if(m&&!process.env[m[1]])process.env[m[1]]=m[2].trim().replace(/^["']|["']$/g,'');}
 const db=createClient(process.env.NEXT_PUBLIC_DB_API_URL,process.env.DB_SECRET_KEY),read=f=>JSON.parse(fs.readFileSync(f,'utf8'));
 const yes24Requests=new Map();
 export async function resolveYes24(book){
  if(!yes24Requests.has(book.content_id))yes24Requests.set(book.content_id,(async()=>{
-  try{const response=await fetch('https://feelandnote.com/api/books/purchase/'+encodeURIComponent(book.content_id)+'?locale=ko&seller=yes24',{redirect:'manual',signal:AbortSignal.timeout(15000)}),location=response.headers.get('location');if(!location)return null;const target=new URL(location,response.url);if(target.protocol!=='https:'||!(target.hostname==='yes24.com'||target.hostname.endsWith('.yes24.com')))return null;
-   if(/^\/Product\/Goods\/\d+\/?$/i.test(target.pathname))return{url:target.href,kind:'product',resolver:'service-purchase',resolvedAt:new Date().toISOString()};
-   if(/^\/Product\/Search\/?$/i.test(target.pathname))return{url:target.href,kind:'search',resolver:'service-purchase',resolvedAt:new Date().toISOString()};
+  try{const response=await fetch('https://feelandnote.com/api/books/purchase/'+encodeURIComponent(book.content_id)+'?locale=ko&seller=yes24',{redirect:'manual',signal:AbortSignal.timeout(15000)}),location=response.headers.get('location');if(!location)return null;const target=new URL(location,response.url),kind=yes24LinkKind(target.href);
+   // 서비스는 수수료가 붙는 애드온 주소(apis.yes24.com/a/…)를 준다. 이것을 상품으로 받아야 검색 주소로 떨어지지 않는다.
+   if(kind==='addon'||kind==='product')return{url:target.href,kind:'product',resolver:'service-purchase',resolvedAt:new Date().toISOString()};
+   if(kind==='search')return{url:target.href,kind:'search',resolver:'service-purchase',resolvedAt:new Date().toISOString()};
   }catch{}return null;
  })());return yes24Requests.get(book.content_id);
+}
+// 쿠팡 주소도 서비스 구매 경로가 정한다(lib/store-links.mjs). 못 받으면 설명란은 YES24 하나로 남는다.
+const coupangRequests=new Map();
+export async function resolveCoupang(book){
+ if(!coupangRequests.has(book.content_id))coupangRequests.set(book.content_id,serviceCoupang(book.content_id).then(url=>url?{url,resolver:'service-purchase',resolvedAt:new Date().toISOString()}:null,()=>null));
+ return coupangRequests.get(book.content_id);
 }
 async function query(q){const {data,error}=await q;if(error)throw Error(JSON.stringify(error));return data;}
 async function chunks(table,fields,key,values,filter=q=>q){const rows=[];for(let i=0;i<values.length;i+=100)rows.push(...await query(filter(db.from(table).select(fields).in(key,values.slice(i,i+100)))));return rows;}
@@ -44,7 +52,7 @@ export async function personMaterial(post,source,selection,{includeReadingWay=Bo
 
  if(chosenIds.some(id=>!candidates.some(b=>b.content_id===id)))throw Error('Reviewed book selection no longer matches current public service records');
  const books=chosenIds.map(id=>candidates.find(b=>b.content_id===id)).map(b=>({...b,coverUrl:b.thumbnail_url,introduction:blurbs.get(b.content_id)?.text,introductionSource:blurbs.get(b.content_id)?.source}));
- await Promise.allSettled(books.slice(0,UNIFIED_ARTICLE.maxBooks).map(async b=>{b.yes24=await resolveYes24(b);}));
+ await Promise.allSettled(books.slice(0,UNIFIED_ARTICLE.maxBooks).map(async b=>{b.yes24=await resolveYes24(b);b.coupang=await resolveCoupang(b);}));
  const englishRows=await chunks('content_locales','content_id,title,creator,sources','content_id',bookIds,q=>q.eq('locale','en'));
  const fullList={...personFullList(bookIds.map(id=>({content_id:id,ko:locales.find(l=>l.content_id===id),en:englishRows.find(l=>l.content_id===id)})),books.map(b=>b.content_id)),source:'celeb_contents:'+c.id};
  const shelfCard={name:c.nickname,title:c.title||'',avatarUrl:c.avatar_url||c.portrait_url,portraitUrl:c.portrait_url||c.avatar_url,serviceUrl:'https://feelandnote.com/celeb/'+c.slug,total:bookIds.length,available:fullList.available.length,unavailable:fullList.unavailable.length,covers:fullList.contentIds.map(id=>locales.find(l=>l.content_id===id)).filter(l=>l?.thumbnail_url).map(l=>({url:l.thumbnail_url,title:l.title}))};
@@ -62,7 +70,7 @@ async function institutionMaterial(post,source){
  const books=contentIds.flatMap(id=>{const b=locales.find(l=>l.content_id===id),notes=relations.filter(r=>r.content_id===id&&r.review?.trim()&&r.source_url).flatMap(r=>{const p=people.find(p=>p.id===r.celeb_id&&p.publication_status==='active'&&p.avatar_url);return p?[{...r,person:{name:p.nickname,title:p.title,avatar_url:p.avatar_url}}]:[];});if(!b?.thumbnail_url||!notes.length)return[];const prior=(revision?.dbReviews??[]).map(r=>r.review_id??r.id);notes.sort((a,b)=>(prior.includes(a.id)?0:1)-(prior.includes(b.id)?0:1)||a.id.localeCompare(b.id));const domestic=isCuratedDomestic(b),title=(!domestic&&!b.title.includes('원서'))?`${b.title} (원서)`:b.title;return [{...b,title,isDomestic:domestic,coverUrl:b.thumbnail_url,introduction:blurbs.get(id)?.text,introductionSource:blurbs.get(id)?.source,reviews:notes.slice(0,2)}];}).sort((a,b)=>{const ai=preferred.indexOf(a.content_id),bi=preferred.indexOf(b.content_id);return (b.isDomestic?1:0)-(a.isDomestic?1:0)||(ai<0?1e6:ai)-(bi<0?1e6:bi)||String(a.content_id).localeCompare(String(b.content_id));});
  const usablePreferred=preferred.filter(id=>books.some(b=>b.content_id===id)),reusable=usablePreferred.length===Math.min(UNIFIED_ARTICLE.maxBooks,books.length),selectionPending=!reusable&&books.length>UNIFIED_ARTICLE.maxBooks,chosen=reusable?usablePreferred.map(id=>books.find(b=>b.content_id===id)):books;
  const {columns,rows}=curatedFullList(list,items,id=>locales.find(l=>l.content_id===id),readReviewedLabels());
- await Promise.allSettled(chosen.slice(0,UNIFIED_ARTICLE.maxBooks).map(async b=>{b.yes24=await resolveYes24(b);}));
+ await Promise.allSettled(chosen.slice(0,UNIFIED_ARTICLE.maxBooks).map(async b=>{b.yes24=await resolveYes24(b);b.coupang=await resolveCoupang(b);}));
  if(!post.curatedIntro?.trim())throw Error('Reviewed institution introduction required in the registry; the service description is not a blog introduction: '+post.logNo);
  return {logNo:post.logNo,kind:'curated',title:post.title,serviceUrl:post.url,subject:{name:curator.name,imageUrl:revision?.target===pathname&&revision?.logoAsset?.original_url||curator.logo_url,introduction:post.curatedIntro},books:chosen,fullList:{columns,rows,source:'curated_lists:'+list.id},selection:{eligibleBooks:books.length,selected:selectionPending?[]:chosen.map(b=>b.content_id),method:selectionPending?'pending':reusable?'existing-reviewed-selection':'all-eligible-books'}};
 }

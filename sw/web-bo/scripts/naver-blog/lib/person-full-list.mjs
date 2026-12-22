@@ -9,7 +9,8 @@ export const PERSON_FULL_LIST = Object.freeze({
   legend: '회색 글씨는 번역서가 없거나 절판된 책입니다.',
   // 판형 개편 전 두 표 구획의 라벨. 기존 글에서 걷어낼 때만 쓴다.
   legacyLabels: Object.freeze(['국내에서 읽을 수 있는 책 · ', '번역서가 없거나 절판된 책 · ']),
-  widths: Object.freeze(['12%', '58%', '30%']),
+  // 번호 열이 12%면 모바일(360px)에서 「번호」·「10」이 두 줄로 갈렸다. 기관 목록 첫 열과 같은 16%로 둔다.
+  widths: Object.freeze(['16%', '54%', '30%']),
   headerBackground: '#eeeeee',
   mutedColor: '#aaaaaa',
 });

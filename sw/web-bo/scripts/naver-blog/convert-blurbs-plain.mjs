@@ -25,7 +25,8 @@ const RULES='한국인이 한국어로 쓴 글 답게 주의해서 작성한다.
 
 async function convert(batch,feedback={}){
  const input=batch.map(b=>({id:b.id,paragraphs:b.original,...(feedback[b.id]?{previousProblems:feedback[b.id]}:{})}));
- const answer=agyJson(await agyText(`${RULES}\nJSON만 반환: {"items":[{"id":"...","paragraphs":["..."]}]}\n입력:${JSON.stringify(input)}`));
+ let model;
+ const answer=agyJson(await agyText(`${RULES}\nJSON만 반환: {"items":[{"id":"...","paragraphs":["..."]}]}\n입력:${JSON.stringify(input)}`,{onModel:value=>{model=value;}}));
  if(!Array.isArray(answer.items))throw Error('Conversion response shape differs');
  const pairs=batch.map(b=>({id:b.id,original:b.original,converted:answer.items.find(i=>i.id===b.id)?.paragraphs??null}));
  const critique=agyJson(await agyText(`한국인이 한국어로 쓴 글 답게 주의해서 작성한다. 책 소개 원문(정중체)과 간결체 전환본을 대조해 엄격히 검수한다. 뜻이 바뀌었거나, 없던 사실·평가가 생겼거나, 정보가 빠졌거나, 정중체 종결이 남았거나, 종결어미만 바꿔 문장이 어색하거나, 번역투가 생겼으면 pass=false. 새 조사는 하지 않는다. JSON만 반환: {"items":[{"id":"...","pass":true,"issues":[]}]}\n대조:${JSON.stringify(pairs)}`));
@@ -33,7 +34,7 @@ async function convert(batch,feedback={}){
  for(const p of pairs){
   const review=critique.items?.find(i=>i.id===p.id),problems=conversionProblems(p.original,p.converted);
   if(review?.pass!==true||!Array.isArray(review.issues)||review.issues.length)problems.push(...(review?.issues?.length?review.issues.map(i=>'critic: '+i):['critic rejected']));
-  results[p.id]={converted:p.converted,review,problems};
+  results[p.id]={converted:p.converted,review,problems,model};
  }
  return results;
 }
@@ -53,7 +54,7 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
   try{
    let results=await convert(batch);const retry=batch.filter(b=>results[b.id].problems.length);
    if(retry.length)results={...results,...await convert(retry,Object.fromEntries(retry.map(b=>[b.id,results[b.id].problems])))};
-   for(const b of batch){const r=results[b.id];if(r.problems.length){state.blocked.push({id:b.id,book:b.book,problems:r.problems});continue;}cache[b.id]={original:b.original,paragraphs:r.converted,review:r.review,model:AGY_TEXT_MODEL,convertedAt:new Date().toISOString()};state.converted++;}
+   for(const b of batch){const r=results[b.id];if(r.problems.length){state.blocked.push({id:b.id,book:b.book,problems:r.problems});continue;}cache[b.id]={original:b.original,paragraphs:r.converted,review:r.review,model:r.model,convertedAt:new Date().toISOString()};state.converted++;}
    write(cacheFile,cache);
   }catch(e){state.blocked.push({batch:batch.map(b=>b.id),error:String(e).slice(0,300)});if(e.globalStop){stopped=true;state.stage='stopped';state.error=String(e);}}
   report();console.log(JSON.stringify({converted:state.converted,blocked:state.blocked.length,total:state.total}));

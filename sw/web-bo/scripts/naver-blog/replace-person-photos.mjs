@@ -16,7 +16,16 @@ import { getBrowser } from './lib/browser.mjs';
 import { createExistingEditor } from './lib/existing-editor.mjs';
 import { assertPublishOptions } from './lib/publish-options.mjs';
 import { readSnapshot, closePublishPanel, canonicalImageSource } from './repair-institution-images.mjs';
-import { planPersonPhotos, assertPersonPhotoFlow, publishedImageSources, assetsForPost, assertPublicRepresentative, publishedImageNodes } from './lib/person-photo-plan.mjs';
+import { planPersonPhotos, assertPersonPhotoFlow, publishedImageSources, assetsForPost, assertPublicRepresentative, publishedImageNodes, photoRole, isShelfCardFilename, findShelfCardSlots } from './lib/person-photo-plan.mjs';
+
+const REPO_ROOT = path.resolve(import.meta.dirname, '../../../..');
+for (const envFile of [path.join(REPO_ROOT, '.env'), path.join(REPO_ROOT, 'sw/web-bo/.env')]) {
+  if (!fs.existsSync(envFile)) continue;
+  for (const line of fs.readFileSync(envFile, 'utf8').split(/\r?\n/)) {
+    const m = line.match(/^([A-Z_][A-Z0-9_]*)=(.*)$/);
+    if (m && !process.env[m[1]]) process.env[m[1]] = m[2].trim().replace(/^["']|["']$/g, '');
+  }
+}
 
 const args = process.argv.slice(2);
 const opt = (k) => args.find((a) => a.startsWith(`--${k}=`))?.split('=').slice(1).join('=');
@@ -387,11 +396,13 @@ try {
         const pubName = basename(pubBefore.images[c.index] ?? '');
         const norm = s => String(s).toLowerCase().replace(/[\s_.\-]+/g, '');
         const tokens = [c.slug, c.asset?.slug, c.nickname].filter(Boolean).map(norm);
-        if (!tokens.some(t => norm(pubName).includes(t))) throw new Error(`공개 본문 사진 ${c.index} 가 인물이 아니다: ${pubName}`);
+        const isCard = photoRole(target) === 'shelf-card' && isShelfCardFilename(pubName, current);
+        if (!isCard && !tokens.some(t => norm(pubName).includes(t))) throw new Error(`공개 본문 사진 ${c.index} 가 인물이 아니다: ${pubName}`);
         c.logNo = current; c.backupUrl = pubBefore.images[c.index];
       }
       const pending = target.changes.filter(c => !pubBefore.images[c.index].includes(c.marker));
-      if (!pending.length) { log({ logNo: current, result: 'already-replaced', photos: target.changes.length }); continue; }
+      const pubShelfCards = target.kind === 'celeb' && photoRole(target) === 'portrait' ? findShelfCardSlots(pubBefore.images, current) : [];
+      if (!pending.length) { log({ logNo: current, result: 'already-replaced', photos: target.changes.length, shelfCard: pubShelfCards[0]?.name ?? undefined }); continue; }
       // 편집기 컴포넌트를 순서대로 마운트해 공개 본문 순서와 맞춘다.
       const compHandles = await page.$$('.se-component.se-image, .se-component.se-imageStrip');
       let positions = [];
@@ -459,7 +470,10 @@ try {
       await closePublishPanel(page, editor);
       const shot = path.join(workDir, `saved-${current}.png`);
       await page.screenshot({ path: shot });
-      log({ logNo: current, result: 'saved-and-reopened', photos: pending.length, replaced: pending.map(c => c.slug), screenshot: shot, ogChanged, optionsWarning: optionsWarning ?? undefined });
+      if (pubShelfCards.length && !process.env.NB_SYNC_MANAGES_SHELF_CARD) {
+        console.error(`경고: ${current} (${target.slug ?? ''}) 대표사진만 교체됨 — 목차 책장 카드(${pubShelfCards[0].name})도 함께 교체해야 합니다.`);
+      }
+      log({ logNo: current, result: 'saved-and-reopened', photos: pending.length, replaced: pending.map(c => c.slug), screenshot: shot, ogChanged, shelfCard: pubShelfCards[0]?.name ?? undefined, optionsWarning: optionsWarning ?? undefined });
       continue;
     }
 
@@ -601,9 +615,10 @@ try {
     const auditUnmatched = target.audit ? auditChanges(before).unmatched : [];
     const pending = changes.filter(c => !before.images[c.index]?.src.includes(c.marker)
       || (liveMatch && target.kind === 'curated' && Number(before.images[c.index]?.width) !== c.width));
+    const shelfCards = target.kind === 'celeb' && photoRole(target) === 'portrait' ? findShelfCardSlots(before.images, current) : [];
     if (!pending.length) {
       if (!changes.length) log({ logNo: current, result: 'no-person-photo', unmatched: auditUnmatched });
-      else { verifyChange(before, before, changes); log({ logNo: current, result: 'already-replaced', photos: changes.length }); }
+      else { verifyChange(before, before, changes); log({ logNo: current, result: 'already-replaced', photos: changes.length, shelfCard: shelfCards[0]?.name ?? undefined }); }
       continue;
     }
     for (const c of liveMatch ? [] : pending) {
@@ -658,7 +673,10 @@ try {
     const shot = path.join(workDir, `saved-${current}.png`);
     await selectImage(page, after.images[pending[0].index]).catch(() => {});
     await page.screenshot({ path: shot });
-    log({ logNo: current, result: 'saved-and-reopened', photos: pending.length, replaced: pending.map(c => c.slug), screenshot: shot, optionsWarning: optionsWarning ?? undefined });
+    if (shelfCards.length && !process.env.NB_SYNC_MANAGES_SHELF_CARD) {
+      console.error(`경고: ${current} (${target.slug ?? ''}) 대표사진만 교체됨 — 목차 책장 카드(${shelfCards[0].name})도 함께 교체해야 합니다.`);
+    }
+    log({ logNo: current, result: 'saved-and-reopened', photos: pending.length, replaced: pending.map(c => c.slug), screenshot: shot, shelfCard: shelfCards[0]?.name ?? undefined, optionsWarning: optionsWarning ?? undefined });
   }
   log({ complete: true, mode: apply ? 'apply' : 'dry', queue: queue.length, workDir });
 } catch (error) {

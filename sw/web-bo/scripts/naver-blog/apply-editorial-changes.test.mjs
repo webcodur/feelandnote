@@ -9,6 +9,8 @@ test('공통 서식만 바꿀 때 본문·사진·링크·표를 그대로 대�
  const o=original(),p={logNo:'123',edits:[],formats:[{text:'책 소개',size:19,align:'left'}]},expected=prepareEditorialChanges(o,p);
  assert.deepEqual(expected.snapshot,o.snapshot);assert.deepEqual(expected.table,o.table);assertEditorialChangeResult(o,expected,expected.snapshot,expected.table);
  assert.throws(()=>prepareEditorialChanges(o,{...p,formats:[]}));
+ // 제목만 바꾸는 계획은 받는다(인물 수식어가 바뀐 글). 본문·표는 그대로다
+ const titled=prepareEditorialChanges(o,{logNo:'123',edits:[],title:'새 제목'});assert.equal(titled.snapshot.title,'새 제목');assert.deepEqual(titled.snapshot.text,o.snapshot.text);assert.deepEqual(titled.table,o.table);
  assert.throws(()=>prepareEditorialChanges(o,{...p,formats:[{text:'없는 문단',size:19}]}));
  const changed=structuredClone(expected.snapshot);changed.links=[];assert.throws(()=>assertEditorialChangeResult(o,expected,changed,expected.table));
 });

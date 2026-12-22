@@ -1,7 +1,7 @@
 // 기존 인물 글에 서비스 「전체 감상 목록」 구획(번호·제목·저자 표, 국내판 없음·절판 분리)만 끼워 넣는다.
 // 책 소개·사진·링크는 다시 쓰지 않는다. 목차에 항목을 더하고, 마지막 책 다음 구분선 뒤에 구획을 둔다.
 // 한 편: --log=<글 번호> --work=<절대경로> [--apply] [--refresh]   (--refresh: 이미 구획이 있고 서비스 책장이 바뀌었으면 표만 새로 바꾼다)
-// 일괄: --targets=<절대경로 JSON {tasks:[{logNo,slug}]}> --work=<절대경로> [--limit=N]   (일괄은 항상 저장한다)
+// 일괄: --targets=<절대경로 JSON {tasks:[{logNo,slug}]}> --work=<절대경로> [--limit=N] [--widths-only|--refresh]   (일괄은 항상 저장한다. --refresh: 책장이 바뀐 글의 표를 새로 바꾼다. --widths-only: 기존 표의 열 폭만 기준값으로 바꾸고, 구획이 없거나 책장이 바뀐 글은 건너뛴다)
 import fs from 'node:fs';import path from 'node:path';import crypto from 'node:crypto';import {fileURLToPath} from 'node:url';
 import {createClient} from '../../../../packages/db/src/index.mjs';
 import {getBrowser} from './lib/browser.mjs';
@@ -30,6 +30,8 @@ const flow=s=>s.flow.flatMap(f=>f.kind==='se-text'?f.paragraphs.map(text=>({kind
 const stableStyles=ps=>ps.map(({text,align,sizes,weights,colors,backgrounds})=>({text,align,sizes,weights,colors,backgrounds}));
 const hex=rgb=>'#'+rgb.match(/\d+/g).slice(0,3).map(n=>Number(n).toString(16).padStart(2,'0')).join('');
 const tablesOf=page=>page.$$eval('.se-component.se-table',ts=>ts.map(t=>[...t.querySelectorAll('tr')].map(r=>[...r.querySelectorAll('td,th')].map(c=>c.innerText.replace(/\u200b/g,'').trim()))));
+// \uc5f4 \ud3ed(\ud3b8\uc9d1\uae30 \uce78 style.width)\uc774 \uae30\uc900\uacfc \ub2e4\ub974\uba74 \uae00\uc790\uac00 \uac19\uc544\ub3c4 \ud45c\ub97c \ub2e4\uc2dc \ub123\ub294\ub2e4(\ubc88\ud638 \uc5f4 12%\u219216%, \ubaa8\ubc14\uc77c \uc904\ubc14\uafc8).
+const widthsCurrent=async page=>same(await page.$$eval('.se-component.se-table',ts=>ts.map(t=>[...(t.querySelector('tr')?.querySelectorAll('td,th')??[])].map(c=>c.style.width))),[[...PERSON_FULL_LIST.widths]]);
 
 function loadEnv(){const root=path.resolve(import.meta.dirname,'../../../..');for(const f of ['sw/web-bo/.env','sw/web/.env']){const p=path.join(root,f);if(fs.existsSync(p))for(const line of fs.readFileSync(p,'utf8').split(/\r?\n/)){const m=line.match(/^([A-Z_][A-Z0-9_]*)=(.*)$/);if(m&&!process.env[m[1]])process.env[m[1]]=m[2].trim().replace(/^["']|["']$/g,'');}}}
 async function query(q){const {data,error}=await q;if(error)throw Error(JSON.stringify(error));return data;}
@@ -64,7 +66,10 @@ export async function applyPersonFullList({logNo,dir,apply=false},options={}){
   const featuredTitles=before.text.map(t=>t.match(/^0[1-9]\s*·\s*『(.+)』$/)?.[1]).filter(Boolean);
   const list=await personFullListFor(db,post.slug,featuredTitles),section=personFullListSection(list),sectionTexts=section.filter(o=>o.kind==='text').map(o=>o.text),wantedTables=section.filter(o=>o.kind==='table').map(o=>[o.columns,...o.rows]),sourceHash=hash(JSON.stringify({available:list.available,unavailable:list.unavailable}));
   let check;const existingTables=before.text.includes(PERSON_FULL_LIST.heading)?await tablesOf(page):null;
-  if(existingTables&&same(existingTables,wantedTables)){state('existing-verified');return{post,changed:false,sourceHash,texts:beforeStyle.map(p=>p.text),reserved:Boolean(opened.reservation),tables:wantedTables.length};}
+  // widthsOnly: 열 폭만 바꾸는 일괄 정비. 구획이 없거나 책장이 바뀐 글은 건드리지 않는다(권수 제목·안내 문장과 어긋나지 않게).
+  if(options.widthsOnly&&!existingTables){state('skipped-no-full-list');return{post,changed:false,skipped:'no-full-list',sourceHash};}
+  if(options.widthsOnly&&!same(existingTables,wantedTables)){state('skipped-shelf-changed');return{post,changed:false,skipped:'shelf-changed',sourceHash};}
+  if(existingTables&&same(existingTables,wantedTables)&&await widthsCurrent(page)){state('existing-verified');return{post,changed:false,sourceHash,texts:beforeStyle.map(p=>p.text),reserved:Boolean(opened.reservation),tables:wantedTables.length};}
   if(existingTables){
    // 서비스 책장이 바뀌어 표만 다르면 --refresh로 표만 바꾼다. 구획 문구가 그대로일 때만 한다.
    if(!options.refresh)throw Error('A different full-list section already exists; rerun with --refresh to replace only its table');
@@ -76,6 +81,7 @@ export async function applyPersonFullList({logNo,dir,apply=false},options={}){
    check=async()=>{
     const current=await readSnapshot(page);if(current.title!==before.title||!same(current.links,before.links)||!same(flow(current),beforeFlow)||current.dividers!==before.dividers)throw Error('Existing title, links or section order changed');
     if(!same(await tablesOf(page),wantedTables))throw Error('Refreshed full-list table differs from the service shelf');
+    if(!await widthsCurrent(page))throw Error('Refreshed full-list column widths differ');
     const identity=images=>images.map(({displayWidth,displayHeight,...im})=>im);if(!same(identity(current.images),identity(before.images)))throw Error('Existing photos or representative image changed');
     const actual=await page.evaluate(readParagraphPresentation,selector);if(!same(stableStyles(actual),stableStyles(beforeStyle)))throw Error('Typography changed during table refresh');
     return{current,texts:actual.map(p=>p.text)};
@@ -118,6 +124,7 @@ export async function applyPersonFullList({logNo,dir,apply=false},options={}){
   check=async()=>{
    const current=await readSnapshot(page);if(current.title!==before.title||!same(current.links,before.links)||!same(flow(current),expected)||current.dividers!==before.dividers+1)throw Error('Existing title, links or section order changed');
    if(!same(await tablesOf(page),wantedTables))throw Error('Saved full-list tables differ from the service shelf');
+   if(!await widthsCurrent(page))throw Error('Saved full-list column widths differ');
    const identity=images=>images.map(({displayWidth,displayHeight,...im})=>im);if(!same(identity(current.images),identity(before.images)))throw Error('Existing photos or representative image changed');
    const actual=await page.evaluate(readParagraphPresentation,selector),outside=stableStyles(actual.filter(p=>!added.has(p.text))),prior=stableStyles(beforeStyle);
    if(!same(outside,prior)){const index=prior.findIndex((p,i)=>!same(p,outside[i]));throw Error('Typography outside the inserted section changed: '+JSON.stringify({before:prior[index],after:outside[index]}));}
@@ -149,7 +156,8 @@ async function verifyPublic(browser,result){
   await page.setViewport({width:390,height:1100});await page.setCacheEnabled(false);
   for(let attempt=0;attempt<3;attempt++){
    await page.goto(`https://m.blog.naver.com/dmx777/${result.post.logNo}`,{waitUntil:'domcontentloaded',timeout:30000});await page.waitForSelector('.se-main-container',{timeout:20000});
-   const texts=(await page.evaluate(readParagraphPresentation,'.se-main-container .se-component.se-text .se-text-paragraph')).map(p=>p.text);
+   // 목차가 인용구로 묶인 글도 있어 인용구 문단까지 센다(목차 항목 + 구획 제목 = 2).
+   const texts=(await page.evaluate(readParagraphPresentation,'.se-main-container .se-component.se-text .se-text-paragraph, .se-main-container .se-component.se-quotation .se-text-paragraph')).map(p=>p.text);
    const tables=await page.$$eval('.se-main-container .se-table table',ts=>ts.map(t=>[...t.querySelectorAll('tr')].map(r=>[...r.querySelectorAll('td,th')].map(c=>c.innerText.replace(/\u200b/g,'').trim()))));
    if(same(tables,result.tables)&&texts.filter(t=>t===PERSON_FULL_LIST.heading).length===2)return'public';
    if(attempt<2){await wait(1500);continue;}throw Error('Published full-list section differs from the verified native article');
@@ -159,7 +167,8 @@ async function verifyPublic(browser,result){
 
 async function runBatch(args){
  const arg=name=>args.find(a=>a.startsWith('--'+name+'='))?.slice(name.length+3),targets=arg('targets'),work=arg('work'),limit=arg('limit')?Number(arg('limit')):Infinity;
- if(!targets||!work||![targets,work].every(path.isAbsolute)||!(limit>0)||args.some(a=>!/^--(targets|work|limit)=/.test(a)))throw Error('Explicit --targets and --work required');
+ const widthsOnly=args.includes('--widths-only'),refresh=widthsOnly||args.includes('--refresh');
+ if(!targets||!work||![targets,work].every(path.isAbsolute)||!(limit>0)||args.some(a=>!/^--(targets|work|limit)=/.test(a)&&a!=='--widths-only'&&a!=='--refresh'))throw Error('Explicit --targets and --work required');
  const selected=read(targets).tasks;if(!Array.isArray(selected)||!selected.length||selected.some(t=>!/^\d+$/.test(t.logNo))||new Set(selected.map(t=>t.logNo)).size!==selected.length)throw Error('Exact unique post numbers required');
  fs.mkdirSync(work,{recursive:true});const stateFile=path.join(work,'batch-state.json'),state=fs.existsSync(stateFile)?read(stateFile):{total:selected.length,completed:[],failed:[]};
  if(state.total!==selected.length||state.completed.some(t=>!selected.some(s=>s.logNo===t.logNo)))throw Error('Target file differs from this batch');
@@ -173,9 +182,9 @@ async function runBatch(args){
    if(count>=limit||fs.existsSync(path.join(work,'stop'))){state.stage='chunk-complete';break;}
    const started=Date.now(),folder=path.join(work,target.logNo),capture=state.completed.length<3||state.completed.length%20===0;state.current={...target,phase:'opening'};report();
    try{
-    const result=await applyPersonFullList({logNo:target.logNo,dir:folder,apply:true},{browser,capture,viewportHeight:1700,onState:event=>{state.current={...target,phase:event.stage};report();}});
+    const result=await applyPersonFullList({logNo:target.logNo,dir:folder,apply:true},{browser,capture,viewportHeight:1700,refresh,widthsOnly,onState:event=>{state.current={...target,phase:event.stage};report();}});
     state.current.phase='verifying-public';report();const visibility=await verifyPublic(browser,result);
-    state.completed.push({logNo:target.logNo,changed:result.changed,visibility,seconds:Math.round((Date.now()-started)/1000),sourceHash:result.sourceHash});state.current=null;count++;report();
+    state.completed.push({logNo:target.logNo,changed:result.changed,...(result.skipped&&{skipped:result.skipped}),visibility,seconds:Math.round((Date.now()-started)/1000),sourceHash:result.sourceHash});state.current=null;count++;report();
     console.log(JSON.stringify({event:'completed',completed:state.completed.length,total:state.total,logNo:target.logNo,seconds:Math.round((Date.now()-started)/1000)}));
     for(const name of fs.readdirSync(folder)){const file=path.join(folder,name);if(fs.statSync(file).isFile()&&!name.endsWith('.png'))fs.unlinkSync(file);}
    }catch(error){state.failed.push({...target,error:String(error)});state.stage='failed';report();throw error;}

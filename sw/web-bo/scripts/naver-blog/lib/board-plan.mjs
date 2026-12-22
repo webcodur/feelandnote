@@ -9,7 +9,7 @@ export const PLAN_FILES = Object.freeze({ queue: 'publish-queue.txt', candidates
 export const PLAN_CSS = String.raw`
 .bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 10px;position:sticky;top:var(--hubbar,48px);z-index:4;background:var(--page);padding:8px 0}
 .bar .save{background:var(--accent);border-color:var(--accent);color:var(--page);font-weight:700}.bar .save:disabled{opacity:.4;cursor:default}
-#dirty{font-size:13px;color:var(--sub)}#dirname{font-size:12px;color:var(--sub);margin-left:auto}#redir{font-size:12px!important;padding:3px 10px!important}#dirty.on{color:var(--accent);font-weight:700}#dirty.bad{color:#d33;font-weight:700}
+#dirty{font-size:13px;color:var(--sub)}#dirty.on{color:var(--accent);font-weight:700}#dirty.bad{color:#d33;font-weight:700}
 #msg{font-size:13px;color:var(--accent);min-height:18px;margin:0 0 8px;white-space:pre-wrap}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--sub);margin:0 0 10px}.legend i{display:inline-block;width:18px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px;border:1px solid var(--line)}
 .legend .l-res{background:var(--card);border-color:var(--ink)}.legend .l-q{border-style:dashed;border-color:var(--ok)}.legend .l-mv{border-color:var(--accent);background:var(--card)}.legend .l-bad{border-color:#d33}
@@ -63,7 +63,7 @@ export const PLAN_CSS = String.raw`
 export const planHtml = cap => String.raw`
 <section class="panel" id="plan"><h2>블로그 편성</h2>
 <p class="note">달력의 칸이 발행 시각이다. 글을 끌어서 다른 날·다른 시각 칸에 놓으면 옮겨지고, 찬 칸에 놓으면 두 글의 시각이 서로 바뀐다. 글을 누르면 날짜와 시각을 직접 고르거나 지금 발행·후보로 내리기를 할 수 있다. 시각은 정각만 쓴다. 여기서 고친 것은 「파일에 저장」을 눌러야 남고, 네이버의 실제 예약은 그 뒤 블로그 작업 세션이 옮긴다.</p>
-<div class="bar"><button class="save" id="save" disabled>파일에 저장</button><button id="copy">변경 내용 복사</button><button id="undo">되돌리기</button><span id="dirty">바뀐 것 없음</span><span id="dirname"></span><button id="redir" hidden>저장 폴더 바꾸기</button></div>
+<div class="bar"><button class="save" id="save" disabled>파일에 저장</button><button id="copy">변경 내용 복사</button><button id="undo">되돌리기</button><span id="dirty">바뀐 것 없음</span></div>
 <p id="msg"></p>
 <div id="changes"></div>
 <div class="legend"><span><i class="l-res"></i>예약(네이버에 걸린 글)</span><span><i class="l-q"></i>대기(아직 네이버에 없음)</span><span><i class="l-mv"></i>옮긴 글</span><span><i class="l-bad"></i>한 칸에 두 편</span></div>
@@ -79,7 +79,7 @@ export const PLAN_JS = String.raw`
 const D=JSON.parse(document.getElementById('plan-data').textContent),$=id=>document.getElementById(id);
 // 허브 메뉴 높이만큼 아래에 저장 막대를 붙인다(메뉴는 창이 좁으면 두 줄이 된다).
 const setBar=()=>document.documentElement.style.setProperty('--hubbar',(document.querySelector('header.hub')?.offsetHeight??0)+'px');setBar();addEventListener('resize',setBar);
-const STD=['09:00','21:00'],WD=['일','월','화','수','목','금','토'];
+const STD=['09:00','12:00','21:00'],WD=['일','월','화','수','목','금','토'];
 const h=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
 const pad=n=>String(n).padStart(2,'0');
 const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
@@ -91,8 +91,8 @@ let S=fresh();const base=snapshot(fresh());
 // 편집 보관: 달력을 고칠 때마다 브라우저(localStorage)에 적어 두고, 화면을 다시 열면 되살린다.
 // 새로 고침, 판을 다시 만든 뒤, 저장에 실패한 뒤에도 편집이 사라지지 않는다(26.11.17 사용자: 저장이 안 되고 다 날아갔다).
 // 저장에 성공한 편집은 같은 판에서는 그대로 보여 주고(파일에는 들어갔지만 판은 아직 옛 자료다), 판을 다시 만들면 버린다.
-const DRAFT='fn-blog-plan-draft';let savedSnap=null;
-const keep=saved=>{try{if(snapshot(S)===base)localStorage.removeItem(DRAFT);else localStorage.setItem(DRAFT,JSON.stringify({stamp:D.stamp,saved:!!saved,res:[...S.res],down:[...S.down],q:S.q,c:S.c}))}catch{}};
+const DRAFT='fn-blog-plan-draft';let savedSnap=null,seen=D.seen??null,force=false;   // seen: 이 화면이 알고 있는 파일 내용(그사이 다른 작업이 바꿨는지 서버가 견준다)
+const keep=saved=>{try{if(snapshot(S)===base)localStorage.removeItem(DRAFT);else localStorage.setItem(DRAFT,JSON.stringify({stamp:D.stamp,saved:!!saved,seen,res:[...S.res],down:[...S.down],q:S.q,c:S.c}))}catch{}};
 // 화면이 모르는 후보를 후보군에 더한다(판을 만든 뒤 파일에 새로 들어온 인물). 묶음 설명 줄이 이미 있으면 그 묶음 끝에, 없으면 맨 끝에 설명과 함께 붙인다.
 function addCands(list){const have=new Set([...D.reserved,...S.q,...S.c].map(x=>x.slug).filter(Boolean));let head=null,n=0;
  for(const x of list){if(x.c!==undefined){if(x.c)head=x.c;continue}if(!x.slug||have.has(x.slug))continue;have.add(x.slug);n++;
@@ -108,7 +108,7 @@ function restore(){let d;try{d=JSON.parse(localStorage.getItem(DRAFT)??'null')}c
  if(Array.isArray(d.q))S.q=d.q.filter(x=>x?.slug&&x.at&&!reservedSlugs.has(x.slug));
  if(Array.isArray(d.c))S.c=d.c.filter(x=>x&&(x.c!==undefined||(x.slug&&!reservedSlugs.has(x.slug)&&!S.q.some(q=>q.slug===x.slug))));
  addCands(D.candidates);
- if(d.saved)savedSnap=snapshot(S);return d}
+ if(d.saved){savedSnap=snapshot(S);seen=d.seen??seen}return d}
 const say=t=>{$('msg').textContent=t||''};
 const person=slug=>D.names[slug]??{n:slug,i:null};
 const svc=slug=>'https://feelandnote.com/celeb/'+encodeURIComponent(slug),link=slug=>slug?'<a class="svc" draggable="false" href="'+h(svc(slug))+'" target="_blank" title="서비스의 인물 화면을 새 탭으로 연다">↗</a>':'';
@@ -233,29 +233,15 @@ function files(){const t=new Date(),stamp=String(t.getFullYear()).slice(2)+'.'+p
  return {[D.files.queue]:q,[D.files.candidates]:c,[D.files.demote]:d,[D.files.reschedule]:m}}
 $('undo').onclick=()=>{S=fresh();savedSnap=null;closePop();say('편집을 모두 되돌렸다.');render()};
 $('copy').onclick=async()=>{const f=files(),t=Object.entries(f).map(([n,v])=>'=== '+n+' ===\n'+v).join('\n');try{await navigator.clipboard.writeText(t)}catch{const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();document.execCommand('copy');a.remove()}say('네 파일 내용을 복사했다. 작업 세션에 붙여 넣으면 반영한다.')};
-// 저장 폴더는 한 번만 고른다. 고른 폴더를 브라우저에 기억해 두고(IndexedDB), 다음부터는 바로 덮어쓴다.
-// 브라우저가 권한을 다시 물으면 폴더 고르기가 아니라 「허용」 한 번만 누르면 된다. 「저장 폴더 바꾸기」로 다시 고를 수 있다.
-const idb=()=>new Promise((ok,no)=>{const r=indexedDB.open('fn-blog-board',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
-const kv=async(mode,fn)=>{const db=await idb();return new Promise((ok,no)=>{const t=db.transaction('kv',mode),q=fn(t.objectStore('kv'));t.oncomplete=()=>ok(q.result);t.onerror=()=>no(t.error)})};
-const savedDir=()=>kv('readonly',s=>s.get('dir')).catch(()=>null),keepDir=h=>kv('readwrite',s=>s.put(h,'dir')).catch(()=>{});
-async function pickDir(){const dir=await showDirectoryPicker({id:'naver-blog',mode:'readwrite'});
- try{await dir.getFileHandle('posts.json')}catch{say('고른 폴더에 posts.json이 없다. D:\feelandnote\blog-assets\naver-blog 폴더를 고른다.');return null}
- await keepDir(dir);showDir(dir);return dir}
-async function targetDir(){let dir=await savedDir();
- if(dir){try{await dir.getFileHandle('posts.json')}catch{dir=null}}
- if(!dir)return pickDir();
- if(await dir.queryPermission({mode:'readwrite'})!=='granted'&&await dir.requestPermission({mode:'readwrite'})!=='granted'){say('폴더에 쓸 권한을 받지 못했다. 다시 누르고 「허용」을 고른다.');return null}
- return dir}
-const showDir=d=>{$('dirname').textContent=d?'저장 폴더: '+d.name:'';$('redir').hidden=!d};
-$('redir').onclick=async()=>{try{if(await pickDir())say('저장 폴더를 바꿨다.')}catch(e){if(e.name!=='AbortError')say('폴더를 바꾸지 못했다: '+e.message)}};
-if(window.showDirectoryPicker)savedDir().then(showDir);
-$('save').onclick=async()=>{
- if(!window.showDirectoryPicker)return say('이 브라우저는 폴더에 바로 저장하지 못한다. 「변경 내용 복사」를 쓴다.');
- try{const dir=await targetDir();if(!dir)return;
-  let added=0;try{const t=await(await(await dir.getFileHandle(D.files.candidates)).getFile()).text();added=addCands(t.split(/\r?\n/).map(l=>l.trim()).map(l=>!l||l.startsWith('#')?{c:l}:{slug:l.split(/\s+/)[0]}))}catch{}
-  for(const [name,text] of Object.entries(files())){const fh=await dir.getFileHandle(name,{create:true}),w=await fh.createWritable();await w.write(text);await w.close()}
-  savedSnap=snapshot(S);render();say('저장했다('+new Date().toTimeString().slice(0,5)+(added?', 파일에 새로 들어와 있던 후보 '+added+'명을 후보군에 더했다':'')+'): '+Object.values(D.files).join(' · ')+'. 네이버의 실제 예약은 블로그 작업 세션이 옮긴 뒤에 바뀐다.');
- }catch(e){say(e.name==='AbortError'?'폴더를 고르지 않아 저장하지 않았다. 편집은 이 브라우저에 그대로 있다.':'저장 실패: '+e.name+' — '+e.message+' / 편집은 이 브라우저에 그대로 있다. 「변경 내용 복사」로 넘길 수도 있다.')}};
+// 저장은 발행 데스크 서버(D:/feelandnote/video/desk)가 파일에 적는다. 그사이 다른 작업이 같은 파일을 바꿨으면 멈추고 알린다.
+const api=async body=>{const r=await fetch('/api/blog/plan',body?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}:{}),j=await r.json();if(!r.ok)throw Object.assign(new Error(j.error),{status:r.status});return j};
+$('save').onclick=async()=>{$('save').disabled=true;
+ try{const now=await api();
+  const added=addCands((now[D.files.candidates]??'').split(/\r?\n/).map(l=>l.trim()).map(l=>!l||l.startsWith('#')?{c:l}:{slug:l.split(/\s+/)[0]}));
+  const was=seen&&!force?Object.fromEntries(Object.entries(seen).filter(([n])=>n!==D.files.candidates)):null;
+  seen=await api({files:files(),seen:was});force=false;
+  savedSnap=snapshot(S);render();keep(true);say('저장했다('+new Date().toTimeString().slice(0,5)+(added?', 파일에 새로 들어와 있던 후보 '+added+'명을 후보군에 더했다':'')+'): '+Object.values(D.files).join(' · ')+'. 네이버의 실제 예약은 블로그 작업 세션이 옮긴 뒤에 바뀐다.');
+ }catch(e){render();force=e.status===409;say(e.status===409?e.message+' 블로그 판을 다시 만든 뒤 고치는 것이 안전하다. 그래도 이 화면의 내용으로 덮으려면 「파일에 저장」을 한 번 더 누른다.':(e instanceof TypeError?'저장 실패: 발행 데스크가 꺼져 있다. 「발행 데스크 열기.cmd」로 켠 뒤 다시 누른다.':'저장 실패: '+e.message)+' 편집은 이 브라우저에 그대로 있다.')}};
 const back=restore();
 render();
 if(back&&!back.saved)say('저장하지 않은 편집 '+changes().length+'건을 되살렸다. 필요 없으면 「되돌리기」를 누른다.');
