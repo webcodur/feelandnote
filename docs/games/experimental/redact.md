@@ -1,9 +1,5 @@
 # 가림 해제 (Redact) — 규격
 
-> **최종 실측 체크: 26.07.31** — 부분 대조: `getTrackerRound.ts`(censorName 로직·safeWords 보호), `proximity/` 전체(게임 구조 패턴), `i18n/request.ts`(네임스페이스 등록 확인), `messages/ko/core.json`(shared.game 키), 현재 `celebs`로 이관된 bio 컬럼(코드 내 사용 확인). DB 실측 없음.
-
----
-
 ## 무엇을 하는 게임인가
 
 어떤 인물의 소개글이 통째로 가려져 있다. 단어를 하나 추측하면, 그 단어가 포함된 모든 어절이 본문 전체에서 한꺼번에 드러난다. 드러난 조각을 이어 읽으며 "이 글이 누구를 말하는지"를 알아맞힌다.

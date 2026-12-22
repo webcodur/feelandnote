@@ -8,7 +8,7 @@ description: 에피소드 host.philosophy 1인칭 감상철학 독백을 작성�
 실행 전 반드시 아래 문서를 Read tool로 읽는다:
 
 - `docs/project/remotion/book-recommend/writer/philosophy.md` — 감상철학 작성 SSoT (성공 구조·5대 원칙·체크리스트·사례)
-- `docs/project/remotion/book-recommend/writer/0-draft.md` — 전체 필드 작성 가이드
+- `docs/project/remotion/book-recommend/writer/0-draft-fields.md` — 전체 필드 작성 기준
 
 ## 실행
 

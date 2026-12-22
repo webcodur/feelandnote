@@ -1,7 +1,5 @@
 # 환경변수 · 비밀값 SSoT
 
-> **26.09.19 추가** — 저장소 밖 비밀 파일에 agy 다계정 풀(`.antigravity-agent/`)을 등록했다.
-
 **이 저장소는 비밀값을 커밋하지 않는다.** `.gitignore`가 `.env`·`.env.*`·`.mcp.json`·`**/credentials/`를 모두 제외한다.
 그래서 `git clone`만으로는 어떤 앱도 뜨지 않는다. **아래 파일 7종을 사람이 직접 옮겨야 한다.**
 
@@ -27,7 +25,7 @@ Daum 웹마스터 PIN은 로컬 운영용 `credentials/daum-webmaster-pin.txt`�
 
 R2 Oracle DB 암호화 백업의 복구키는 `credentials/oracle-db-backup-age.key`에 둔다. 서버에는 공개 recipient만 둔다. 이 파일이 없으면 백업을 풀 수 없으니 새 컴퓨터로 옮길 때 빠뜨리지 않는다.
 
-저장소 **밖** 파일도 6종 있다.
+저장소 **밖** 파일도 7종 있다.
 
 | 파일 | 위치 | 용도 |
 |------|------|------|
@@ -36,10 +34,11 @@ R2 Oracle DB 암호화 백업의 복구키는 `credentials/oracle-db-backup-age.
 | `.antigravity-agent/` 폴더 (`.mk` + `cloud_accounts.db`) | `C:/Users/<사용자>/.antigravity-agent/` | 🔴 **agy(Antigravity CLI) 구글 구독 계정 풀.** `agm`(github.com/shyim/agm)이 읽는 AES-256 암호화 DB와 복호화 마스터키의 세트다 — `.mk` 유출 시 등록 계정 전부 탈취. 운용·설치 상세는 폴더 안 `SETUP.md`가 쥔다 |
 | `rootca.key`·`rootca.crt`·`rootca.srl` | `C:/Users/<사용자>/.feelandnote/cloudflare-aop/` | Cloudflare Authenticated Origin Pulls 갱신용 CA. `rootca.key`는 비밀값이며 Oracle에는 올리지 않는다. 로컬 사본이 없어도 현재 서비스는 계속 뜨지만 인증서 갱신 때 새 CA로 교체해야 한다 |
 | `feelandnote_oracle`·`feelandnote_oracle.pub` | `C:/Users/<사용자>/.ssh/` | Oracle 웹·DB VM SSH. 비밀키는 공개 저장소나 서버에 복사하지 않는다 |
+| `api-credit.settings.json` | `C:/Users/<사용자>/.claude/` | 🔴 Ultra 요금제에 딸려 온 API 크레딧 200달러의 키(`ANTHROPIC_API_KEY`, 콘솔 조직 webcodur). **Claude API·Managed Agents·Agent SDK·Playground 전용이며 Claude Code 세션에는 쓸 수 없다**. 크레딧은 2027-01-10 10:33 UTC에 만료된다. 전역 `settings.json`에 넣지 않는다. **잔액**은 [콘솔 Billing](https://platform.claude.com/settings/billing)에서만 본다(이 키는 사용자 범위 키라 비용·잔액 API가 401로 막힌다). 세션 하나의 소모액은 그 세션에서 `/cost`, 키 생존 여부는 `GET /v1/models` 200으로 확인한다 |
 **`.env`가 필요 없는 앱**: `sw/lab`(환경변수 참조 0건), `sw/android`(Gradle 프로젝트), `packages/*`(자체 파일 없이 각 앱의 값을 물려받음).
 **`sw/audio-bo/.env`도 음성 API를 쓰면 옮긴다.** ElevenLabs 계정 키와 음성 도구 설정이 들어 있다. 로컬 작업 폴더는 코드 기본값(`D:\feelandnote\audios\...`·`D:\feelandnote\GPT-SoVITS\...`)을 쓰며, 다른 컴퓨터에서 위치가 다르면 §5를 본다.
 
-저장소에는 빈칸 서식지도 두지 않는다. `sw/web/.env.local.example`이 있었으나 프로그램이 읽지 않고 참조하는 곳도 없는 데다 목록이 실물의 5분의 1에서 멈춰 있어 26.07.31에 삭제했다. **세팅의 기준은 실물 `.env` 사본 하나뿐이고, 어떤 값이 필요한지는 이 문서가 답한다.**
+저장소에는 빈칸 서식지도 두지 않는다. 프로그램이 읽지 않는 서식지는 실물과 금세 어긋난다. **세팅의 기준은 실물 `.env` 사본 하나뿐이고, 어떤 값이 필요한지는 이 문서가 답한다.**
 
 ---
 
@@ -98,6 +97,7 @@ pnpm dev:bo      # :3001 — 로그인 후 대시보드 숫자가 나오면 성�
 | `KAKAO_REST_API_KEY` | 서비스용 책 검색 키. `sw/web/.env`·`sw/web-bo/.env`와 Oracle `/etc/feelandnote/web.env`에 같은 값을 둔다. 영문 원서는 OpenLibrary — 키 불요 | 카카오 개발자센터 |
 | `KAKAO_RESEARCH_REST_API_KEY` | 기존 책 검색 키를 개인 연구·조사용으로 회수해 로컬 `sw/web-bo/.env`에 보관한다. 사용 구분은 아래 외부 서비스 규칙을 따른다 | 카카오 개발자센터 |
 | `YES24_API_KEY` | web 서버의 한국 전일 도서 순위 조회와 구매 링크. DB 신규 메타 수집 키가 아니다. 애드온 가입 계정 tlwns5598의 키여야 `addOnLink`가 채워져 수수료가 붙는다. 로컬 `sw/web/.env`와 Oracle `/etc/feelandnote/web.env`에 같은 값을 두며, 연구 키와 같은 값을 쓰지 않는다 | [예스24 개발자센터](https://developers.yes24.com/) |
+| `COUPANG_PARTNERS_ACCESS_KEY` / `COUPANG_PARTNERS_SECRET_KEY` | 쿠팡 파트너스 Open API(상품 검색). 도서 쿠팡 버튼이 책의 상품 페이지를 찾는 데 쓴다. 파트너스 사이트 「추가 기능 → 파트너스 API」에서 발급한다. `sw/web/.env`와 Oracle `/etc/feelandnote/web.env`에 같은 값을 둔다. 없으면 검색 결과 페이지로 보낸다. |
 | `YES24_AUDIT_API_KEY` | BOOK 연구의 ISBN별 상품·리뷰·판매 신호 조회 주 키. ykj5598 연구 계정이며 로컬 `sw/web/.env`·`sw/web-bo/.env`에 보관한다 | [예스24 개발자센터](https://developers.yes24.com/) |
 | `YES24_AUDIT_SECONDARY_API_KEY` | 같은 연구의 보조 키(애드온 미가입 계정). 주 키의 일일 할당량 소진을 실제 응답으로 확인한 때 전환한다. 로컬 `sw/web/.env`·`sw/web-bo/.env`에 보관한다 | [예스24 개발자센터](https://developers.yes24.com/) |
 | `YES24_CHARTS_ENABLED` | web 운영의 예스24 순위 활성화. 상업 이용 조건 확인 후 `true`로 설정하며, 개발 환경은 키만 있으면 검증 가능 | 운영자 설정 |
@@ -110,7 +110,7 @@ pnpm dev:bo      # :3001 — 로그인 후 대시보드 숫자가 나오면 성�
 | `KOPIS_API_KEY` | 공연 정보 | KOPIS. **현재 소스에서 참조처를 찾지 못했다** — 예비값으로 본다 |
 | `GOOGLE_BOOKS_API_KEY`, `..._0` ~ `..._13` | BOOK **소개문 수집에만** 쓴다. 기본 키는 `packages/content-search/src/google-books.ts`, 번호 키는 소개문 배치의 키 풀(`gbooks-keypool.ts`)이 읽는다. 메타·표지 원천으로는 금지 | Google Cloud(결제 계정이 붙지 않은 프로젝트만) |
 
-> 허용 범위의 원천은 [`platform-05-external-services.md`](platform-05-external-services.md) 「외부 콘텐츠 검색 API」다.
+허용 범위의 원천은 [`platform-05-external-services.md`](platform-05-external-services.md) 「외부 콘텐츠 검색 API」다.
 
 ### 3-4. Cloudflare R2 — 이미지 저장소
 
@@ -127,6 +127,7 @@ pnpm dev:bo      # :3001 — 로그인 후 대시보드 숫자가 나오면 성�
 |------|------------|------|
 | `ELEVENLABS_API_KEY_<계정명>` | web-bo, remotion, audio-bo | 🔴 **유료 종량제.** `WEBCODUR`·`FEELANDNOTE`·`TLWNS5598`처럼 실제 계정명으로 구분한다. web의 기존 키도 `WEBCODUR` 이름으로 보관한다 |
 | `ELEVENLABS_DEFAULT_ACCOUNT` | web-bo, remotion | 계정을 지정하지 않은 조회·합성에서 우선할 계정 ID. 비워 두면 기존 순서를 쓴다 |
+| `FISH_API_KEY_<계정명>` | remotion | Fish Audio TTS(`sk-fish-...`). 무료 모델 `s2.1-pro-free`는 크레딧 없이 쓰고, 유료 모델은 크레딧을 충전해야 돈다. 쇼츠 음성 시험에 쓴다(`WEBCODUR`) |
 
 ElevenLabs에는 콘솔의 API Key ID가 아니라 키 생성·회전 시 표시되는 실제 `sk_...` 비밀 키를 넣는다. Key ID는 인증 헤더에 사용할 수 없다.
 
@@ -142,16 +143,17 @@ ElevenLabs에는 콘솔의 API Key ID가 아니라 키 생성·회전 시 표시
 
 이미지·텍스트 생성에 쓴다. **무료 키의 하루 한도가 낮아 여러 개를 순번대로 돌려쓰는 구조**라 이름이 번호로 끝난다.
 
-| 이름 꼴 | 들어가는 곳 | 개수(실측) |
+| 이름 꼴 | 들어가는 곳 | 개수 |
 |---------|------------|-----------|
 | `GOOGLE_GENAI_API_KEY0` ~ `20` | web | 21개(코드 미사용, `5`번은 폐기) |
-| `GOOGLE_GENAI_API_KEY_FREE<n>` | web-bo, remotion | 각 100개. `FREE1~10` + `FREE20~99`는 AIza(legacy) 90개, `FREE100~109`는 AQ(Auth, ykj 묶음. 26.09.15 추가) 10개. `FREE11~19`는 무효·정지 키를 지워 비어 있다 |
+| `GOOGLE_GENAI_API_KEY_FREE<n>` | web-bo, remotion | 각 100개. `FREE1~10` + `FREE20~99`는 AIza(legacy) 90개, `FREE100~109`는 AQ(Auth, ykj 묶음) 10개. `FREE11~19`는 무효·정지 키를 지워 비어 있다 |
 | `GEMINI_START_KEY` | web-bo | 몇 번 키부터 돌릴지 지정(1부터 셈. 정렬 배열에서의 순번) |
-| `AGY_EXCLUDE_ACCOUNTS` | web-bo | agy 계정 순환(`agy-text.mjs`)에서 쓰지 않을 agm 계정 이메일(쉼표 구분). 사용자가 쓰지 말라고 한 계정을 넣는다 |
+| `AGY_PREFERRED_ACCOUNTS` | web-bo | AGY CLI에서 우선 쓰는 상위 등급 AGM 계정 이메일(쉼표 구분) |
+| `AGY_EXCLUDE_ACCOUNTS` | web-bo | AGY CLI 순환에서 제외하는 AGM 계정 이메일(쉼표 구분) |
 
-> 키 풀 열거는 `packages/shared/src/lib/gemini-keys.ts` 한 곳만 안다. `GOOGLE_GENAI_API_KEY_FREE` 뒤 숫자 오름차순으로 돌리며 상한이 없으므로 번호를 늘려도 코드 수정이 필요 없다. AIza와 AQ. 형식을 함께 받는다. 로그의 `keyIndex`(1부터 셈)는 이 정렬 배열에서의 순번이라 변수 번호와 다를 수 있다 — `googleFreeKeyName(keyIndex)`로 변수명을 확인한다.
+키 풀 열거는 `packages/shared/src/lib/gemini-keys.ts` 한 곳만 안다. `GOOGLE_GENAI_API_KEY_FREE` 뒤 숫자 오름차순으로 돌리며 상한이 없으므로 번호를 늘려도 코드 수정이 필요 없다. AIza와 AQ. 형식을 함께 받는다. 로그의 `keyIndex`(1부터 셈)는 이 정렬 배열에서의 순번이라 변수 번호와 다를 수 있다 — `googleFreeKeyName(keyIndex)`로 변수명을 확인한다.
 
-> **Google 유료 키 금지**: 결제 계정이 붙은 GCP 프로젝트의 키는 `.env`에 두지 않는다. 2026-09-02에 `GOOGLE_GENAI_API_KEY_PAID1`을 콘솔에서 삭제하고 프로젝트 결제를 중지했으며, 쓰지 않던 `GOOGLE_VERTEX_API_KEY1`·`GOOGLE_CLOUD_TTS_KEY`도 `.env`에서 지웠다. 이미지·텍스트 생성이 월 1만 원 단위로 조용히 과금됐기 때문이다. Google 음성·이미지·텍스트는 무료 키 로테이션, agy·Gemini CLI 로그인, 또는 ElevenLabs로만 부른다.
+**Google 유료 키 금지**: 결제 계정이 붙은 GCP 프로젝트의 키(`GOOGLE_GENAI_API_KEY_PAID*`·`GOOGLE_VERTEX_API_KEY*`·`GOOGLE_CLOUD_TTS_KEY`)는 `.env`에 두지 않는다. 이미지·텍스트 생성이 월 1만 원 단위로 조용히 과금된다. Google 음성·이미지·텍스트는 무료 키 로테이션, agy·Gemini CLI 로그인, 또는 ElevenLabs로만 부른다.
 
 
 ### 3-7. 크론·캐시 갱신
@@ -198,7 +200,7 @@ ElevenLabs에는 콘솔의 API Key ID가 아니라 키 생성·회전 시 표시
 |------|-------------|
 | `google-search-console` | `GOOGLE_APPLICATION_CREDENTIALS` — 구글 인증 파일 경로(`C:/Users/<사용자>/.claude/ga-credentials.json`, 저장소 밖) |
 
-> 사용자별 절대 경로가 들어가는 로컬 설정이므로 `.gitignore`에 둔다. 저장소에 올리지 않는다.
+사용자별 절대 경로가 들어가는 로컬 설정이므로 `.gitignore`에 둔다. 저장소에 올리지 않는다.
 
 ---
 
@@ -212,9 +214,9 @@ ElevenLabs에는 콘솔의 API Key ID가 아니라 키 생성·회전 시 표시
 | `GPT_SOVITS_ROOT` | `D:\feelandnote\GPT-SoVITS\GPT-SoVITS-v2pro-20250604` | 음성 합성 도구 설치 위치 |
 | `INTERVIEW_CLEANER_ROOT` | `D:\feelandnote\audios\interview-cleaner` | 받아쓰기 도구 위치 |
 
-영상 자료(`sw/remotion/public/episodes`·`music`·`covers`)도 통째로 추적 대상이 아니다. **저장소를 복제해도 영상 자료는 따라오지 않는다** — 별도로 옮긴다. 26.08.22 실측 규모는 episodes 3.7GB(6,628파일)·music 138MB·covers 32MB다. 외장 저장소나 로컬 네트워크로 옮긴다.
+영상 자료(`sw/remotion/public/episodes`·`music`·`covers`)도 통째로 추적 대상이 아니다. **저장소를 복제해도 영상 자료는 따라오지 않는다** — 별도로 옮긴다. episodes만 수 GB다. 외장 저장소나 로컬 네트워크로 옮긴다.
 
-저장소 밖 작업 폴더는 전부 `D:\feelandnote\` 한 뿌리 아래에 둔다(26.11.11 통합). D 드라이브 최상위에 필앤노트 폴더를 새로 만들지 않는다. 경로는 오른쪽 칸의 코드·문서가 쥐므로 폴더를 옮길 때 그쪽을 함께 고친다. 음성 작업 기록(JSON)에는 절대 경로가 적혀 있어, 뿌리를 옮기면 그 안의 경로도 함께 바꿔야 한다.
+저장소 밖 작업 폴더는 전부 `D:\feelandnote\` 한 뿌리 아래에 둔다. D 드라이브 최상위에 필앤노트 폴더를 새로 만들지 않는다. 경로는 오른쪽 칸의 코드·문서가 쥐므로 폴더를 옮길 때 그쪽을 함께 고친다. 음성 작업 기록(JSON)에는 절대 경로가 적혀 있어, 뿌리를 옮기면 그 안의 경로도 함께 바꿔야 한다.
 
 | 폴더 | 무엇 | 경로를 쥔 곳 |
 |------|------|------|
@@ -222,9 +224,9 @@ ElevenLabs에는 콘솔의 API Key ID가 아니라 키 생성·회전 시 표시
 | `D:\feelandnote\GPT-SoVITS` | 음성 합성 도구 | 위 표 |
 | `D:\feelandnote\remotion-assets` | 영상 자산 보관소. `sw/remotion/public` 아래 폴더가 이곳으로 정션이 걸린다 | `packages/shared/src/bo/asset-archive.ts`(`REMOTION_ASSET_ARCHIVE`) |
 | `D:\feelandnote\remotion_done` | 세력도감 등 끝난 영상의 렌더본 | [`remotion/README.md`](../remotion/README.md) |
-| `D:\feelandnote\image` | 이미지 제작 재료·아바타 작업 폴더(약 11GB) | [`prod-01-image-generation.md`](../production/prod-01-image-generation.md), `sw/web-bo/scripts/avatar`·`photo` |
+| `D:\feelandnote\image` | 이미지 제작 재료·아바타 작업 폴더(약 11GB) | [`prod-01-01-image-prompting.md`](../production/prod-01-01-image-prompting.md), `sw/web-bo/scripts/avatar`·`photo` |
 | `D:\feelandnote\blog-assets` | 블로그 원고·이미지·발행 대장 | `sw/web-bo/scripts/blog-assets.mjs`(`BLOG_ASSETS`) |
-| `D:\feelandnote\outreach` | 외부 채널 작업물(SNS 카드 시안, 소개 글 초안, 홍보 영상). `index.html`이 쇼츠·롱폼·블로그까지 한곳에서 여는 입구다. 산출물이 늘면 `node D:/feelandnote/outreach/tools/build-hub.mjs`로 다시 만든다 | [`sns-expansion.md`](../../todo/sns-expansion.md), [`web.md`](../../todo/web.md) |
+| `D:\feelandnote\outreach` | 외부 채널 작업물(SNS 카드 시안, 소개 글 초안, 홍보 영상). `index.html`이 쇼츠·롱폼·블로그까지 한곳에서 여는 입구다. 산출물이 늘면 `node D:/feelandnote/outreach/tools/build-hub.mjs`로 다시 만든다 | [`todo-06-sns-expansion.md`](../../todo/todo-06-sns-expansion.md), [`todo-09-service-introduction.md`](../../todo/todo-09-service-introduction.md) |
 | `D:\feelandnote\backups` | 소개문 교체 전 원본 복구본 | `sw/web-bo/scripts/contents/recover-book-introductions.ts` |
 | `D:\feelandnote\video` | 「한 사람, 한 권」 쇼츠. 별도 git 저장소 | 그 저장소의 `README.md` |
 

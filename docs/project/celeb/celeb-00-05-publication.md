@@ -2,7 +2,7 @@
 
 이 문서는 `celebs.publication_status`와 사용자 노출만 쥔다. 허용값·일반 관리 상태·신규 기본값은 [`packages/shared/src/constants/celeb-publication.ts`](../../../packages/shared/src/constants/celeb-publication.ts)가 SSoT다. 공개 전환의 필수 데이터와 조사는 [`active 요건`](celeb-00-02-active-requirements.md), `celeb_tier` 분기는 [`celeb-00-01-pipeline.md`](celeb-00-01-pipeline.md)를 따른다.
 
-## 상태
+## 1. 상태
 
 | 값 | 의미 |
 |---|---|
@@ -15,13 +15,13 @@
 
 세력·신화 도감의 인물 노출에는 인물 자체의 `active`와 해당 배정의 `hidden=false`가 모두 필요하다. 팩션 배정은 비활성 인물의 공개를 대신하지 않는다. 관리자에게는 비공개 인물과 배정도 보이며, 인물 공개 상태가 바뀌면 DB가 도감 캐시를 함께 갱신한다.
 
-## 티어별 노출
+## 2. 티어별 노출
 
 허용값과 목록·검색·색인 게이트는 `packages/shared/src/constants/celeb-tiers.ts`가 유일한 SSoT다. 기본 목록 노출은 `celeb_reality`가 가른다 — `REAL`·`BOTH`는 포함되고 `FICTION`은 빠진다. 인물 검색과 직접 상세 접근은 실존 축을 거르지 않으므로 `FICTION`도 닿는다. 노출 범위를 바꿀 때는 문서 표를 고치는 대신 그 코드 상수와 소비처를 함께 수정한다.
 
 자료가 없는 선택 구획은 사용자 상세에서 숨긴다. 반쯤 만든 자식 행을 공개해 빈 상자를 남기는 것은 별도의 데이터 결함이다.
 
-## DB 불변사항
+## 3. DB 불변사항
 
 - `trg_active_celeb_requires_avatar`: 신규 active 전환에는 비어 있지 않은 `avatar_url`이 필요하다.
 - `trg_celeb_full_requires_content`: `full` 전환에는 `celeb_contents` 한 건 이상이 필요하다.
@@ -29,7 +29,7 @@
 
 콘텐츠의 표지·ISBN·locale, 영향력·스펙트럼·Speech·인물 안내·연표·관계는 DB가 active 전환에 직접 강제하지 않는다. 이 DB 제약 목록과 운영상 [`active 요건`](celeb-00-02-active-requirements.md)은 구분한다.
 
-## 공개 전환
+## 4. 공개 전환
 
 `pnpm --dir sw/web-bo celeb:audit:inactive-required`는 현행 active 요건의 DB 필수값이 채워진 inactive 인물을 읽기 전용으로 조회한다. `--json`은 후보를 JSON으로, `--show-gaps`는 미비 항목도 함께 출력하며, `--slugs="a,b"`로 대상을 좁힐 수 있다. 선택 데이터는 완비 판정에 넣지 않는다. 조사 완료 여부와 문구의 진위·품질은 값의 존재로 확정하지 않으며 실제 공개 전환 전에 별도로 확인한다.
 

@@ -1,16 +1,20 @@
-name: Lint AGENTS.md
+name: Lint docs
 
 on:
   push:
     paths:
       - AGENTS.md
-      - scripts/check-agents-md.mjs
+      - docs/**
+      - .agents/skills/**
+      - scripts/check-docs.mjs
       - package.json
       - .github/workflows/lint-agents.yml
   pull_request:
     paths:
       - AGENTS.md
-      - scripts/check-agents-md.mjs
+      - docs/**
+      - .agents/skills/**
+      - scripts/check-docs.mjs
       - package.json
       - .github/workflows/lint-agents.yml
 
@@ -19,4 +23,4 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: node scripts/check-agents-md.mjs
+      - run: node scripts/check-docs.mjs

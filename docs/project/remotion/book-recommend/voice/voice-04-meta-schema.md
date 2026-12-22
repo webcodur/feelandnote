@@ -2,7 +2,7 @@
 
 라인별 ElevenLabs TTS 합성 메타. 본문 텍스트는 verbatim으로 보존하고, 합성 시점에만 prefix/suffix를 동적으로 부착한다.
 
-## 적용 범위
+## 1. 적용 범위
 
 ElevenLabs 인물 음성 합성 대상 대사에만 의미가 있다. Gemini 해설 합성에는 사용하지 않는다.
 
@@ -15,7 +15,7 @@ ElevenLabs 인물 음성 합성 대상 대사에만 의미가 있다. Gemini 해
 
 ko·en 동일 위치에 동일 voice 메타가 들어간다(`tags`/`trail` 한정). 단, `emphasis`는 단어 인덱스가 locale별로 다르므로 locale별 저장이 가능하다.
 
-## 타입
+## 2. 타입
 
 ```ts
 export type VoiceMeta = {
@@ -38,7 +38,7 @@ export type VoiceMetaContext = {
 
 `ELE_EMOTIONS` 값은 `sw/web-bo/src/features/book-recommend/components/scenario-voice/types.ts` 단일 정의.
 
-## 합성 텍스트 구성
+## 3. 합성 텍스트 구성
 
 ```
 [t1, t2] {본문 그대로} ... ... ...
@@ -48,7 +48,7 @@ export type VoiceMetaContext = {
 - `trail`이 false면 suffix 미부착.
 - 기존 `buildEleText(text, EleSendOpts)` 헬퍼와 동일한 결과를 만든다.
 
-## 우선순위
+## 4. 우선순위
 
 1. 라인의 `voice.tags`(non-empty) → 사용
 2. 비어 있으면 panel `eleSendOpts.emotions` (BO 미리듣기) 또는 CLI `--default-tags` / `ELE_DEFAULT_TAGS` (백엔드)
@@ -56,13 +56,13 @@ export type VoiceMetaContext = {
 
 `trail`도 동일 흐름: 라인 `voice.trail` (boolean 명시) → panel/CLI fallback.
 
-## 직렬화 규칙
+## 5. 직렬화 규칙
 
 - `tags`가 빈 배열이거나 `trail`만 true인 경우 등 메타가 사실상 비어 있으면 voice 키 자체를 삭제한다.
 - 본문 필드(`text`/`quote`/`philosophy`/`featuredQuote`)는 어떤 경우에도 수정하지 않는다.
 - JSON indent는 파일이 사용하는 들여쓰기 폭을 그대로 유지한다(주로 2 또는 4 space).
 
-## API
+## 6. API
 
 `PATCH /api/<series>/voice/meta/<name>`
 

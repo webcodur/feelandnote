@@ -13,7 +13,7 @@ description: feelandnote 사용자 웹의 Oracle standalone 배포 계획, 패�
 
 - 계획·상태 확인: 인자 없이 실행한다. 빌드·업로드·서비스 변경을 하지 않는다.
 - 패키징 검증: `--package-only`를 사용한다. 격리 worktree에서 커밋을 빌드하지만 Oracle을 바꾸지 않는다.
-- 실제 배포: `--execute`를 사용한다. 승인 해석은 [`agent-rules.md` 19-3](../../../docs/project/agent-rules.md#지시-해석)을 따른다.
+- 실제 배포: `--execute`를 사용한다. 승인 해석은 [`AGENTS.md`「지시 해석」](../../../AGENTS.md#지시-해석)을 따른다.
 
 ```powershell
 pnpm deploy:web:oracle

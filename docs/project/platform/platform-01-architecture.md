@@ -1,7 +1,5 @@
 # 아키텍처
 
-> **최종 실측 체크: 26.07.30** — 안드로이드 앱 셸 신설과 sw/web 신규 경로 반영
-
 `sw/` 아래 7개 앱으로 구성한다.
 
 | 앱 | 스택 | 역할 |
@@ -20,15 +18,15 @@
 
 ---
 
-## sw/web
+## 1. sw/web
 
-### 국제화 라우팅
+### 1.1 국제화 라우팅
 
 `next-intl`을 쓴다. 로케일은 `ko`(기본)·`en` 두 가지이고, `localePrefix`는 `as-needed`다. 기본 로케일은 접두사가 붙지 않는다. 단일원천은 `src/i18n/routing.ts`이며 `src/middleware.ts`가 이를 적용한다.
 
 따라서 **모든 화면 라우트는 `app/[locale]/` 아래에 있다.** 아래 표기하는 경로는 로케일 접두사를 생략한 것이다. API 라우트(`app/api/`)와 인증 콜백(`app/auth/`)은 `[locale]` 밖에 있다.
 
-### 디렉토리 구조 (sw/web/src)
+### 1.2 디렉토리 구조 (sw/web/src)
 
 ```text
 middleware.ts          # next-intl 로케일 미들웨어
@@ -88,7 +86,7 @@ lib/                   # auth, board, cache, config, countries, db, errors, game
 types/                 # academy, content, database, database.generated, home, locale, recommendation
 ```
 
-### 설치형 앱(PWA) 자산
+### 1.3 설치형 앱(PWA) 자산
 
 `sw/web/public` 아래에 둔다. 안드로이드 앱이 이 웹을 그대로 감싸므로 앱 요건과 직결된다.
 
@@ -98,33 +96,33 @@ types/                 # academy, content, database, database.generated, home, l
 | `sw.js` | 캐시 담당. 화면 이동은 네트워크 우선·실패 시 오프라인 화면, 정적 자산은 캐시 우선, 그림은 개수 상한을 둔 캐시. **로그인·개인 기록·Server Action·API는 캐시하지 않는다** |
 | `offline.html` | 연결이 끊겼을 때 뜨는 브랜드 화면. 외부 요청 0, 다시 시도 버튼, 복구 시 원래 화면으로 자동 이동 |
 
-🔴 **`.js`·`.html` 정적 파일은 미들웨어 통과 목록에 있어야 한다.** 로케일 처리가 `/sw.js`를 `/ko/sw.js`로 바꿔 404가 나던 사고가 있었다(26.07.30 해소). 새 정적 파일을 `public`에 둘 때 `src/middleware.ts`를 함께 확인한다.
+🔴 **`.js`·`.html` 정적 파일은 미들웨어 통과 목록에 있어야 한다.** 빠지면 로케일 처리가 `/sw.js`를 `/ko/sw.js`로 바꿔 404를 낸다. 새 정적 파일을 `public`에 둘 때 `src/middleware.ts`를 함께 확인한다.
 
-### 네비게이션
+### 1.4 네비게이션
 
 `@/constants/navigation.tsx`가 단일원천이다. PC 헤더·모바일 바텀탭·홈 섹션·풋터가 모두 이 파일을 읽는다.
 
 `NAV_ITEMS`의 표시 플래그가 헤더·바텀탭·홈 노출을 정한다. 화면 라벨은 `messages/<locale>/nav.json`을 읽으며 코드의 참고 라벨과 구분한다. `archive`의 `/{userId}`는 실제 사용자 ID로 치환한다.
 
-탐색의 인물 그리드와 주요·보조 바로가기는 [service-01-explore.md](../service/service-01-explore.md), 작품 화면은 [service-02-library.md](../service/service-02-library.md)를 본다. 탐색 주요 카드와 푸터 인물 메뉴는 `EXPLORE_FEATURED_LINKS`를 공유한다. 푸터 전체 구획은 `FOOTER_SECTIONS`, 홈 구획과 순서는 `HOME_SECTIONS`·`SECTION_ORDER`가 쥔다.
+탐색의 인물 그리드와 주요·보조 바로가기는 [service-01-01-explore-home.md](../service/service-01-01-explore-home.md), 작품 화면은 [service-02-library.md](../service/service-02-library.md)를 본다. 탐색 주요 카드와 푸터 인물 메뉴는 `EXPLORE_FEATURED_LINKS`를 공유한다. 푸터 전체 구획은 `FOOTER_SECTIONS`, 홈 구획과 순서는 `HOME_SECTIONS`·`SECTION_ORDER`가 쥔다.
 
 쉼터는 `/rest` 한 페이지에 게임을 마운트하며 하위 메뉴는 앵커로 이동한다. `/rest/<게임>`을 화면 주소로 만들지 않는다.
 
-### 네비게이션에 없는 화면
+### 1.5 네비게이션에 없는 화면
 
 `/agora`는 `NAV_ITEMS`에 없다. 풋터(`FOOTER_MISC_LINKS`)와 앱 내부 링크로만 들어간다. 그 밖에 `/celeb/[slug]`, `/content/[contentId]`, `/notifications`, `/search`, `(policy)` 화면, `/lab` 도 네비게이션 밖이다.
 
-### 레거시 리다이렉트
+### 1.6 레거시 리다이렉트
 
 현재 리다이렉트는 `sw/web/next.config.ts`와 해당 페이지가 쥔다. `/explore/figures`는 조건을 보존해 `/explore`로 영구 이동한다. 문서·메뉴·워밍 점검에는 최종 정본 주소를 쓴다. 인물 피드는 탐색 메뉴에서 빠졌지만 기존 화면 주소는 유지한다. 오늘의 인물은 없앴고 옛 주소 `/explore/today`는 `/explore`로 영구 이동한다.
 
-### 콘텐츠 상세 라우팅
+### 1.7 콘텐츠 상세 라우팅
 
 `/content/[contentId]` → `getContentDetail(contentId, category)` 호출.
 
 ---
 
-## sw/web-bo
+## 2. sw/web-bo
 
 서비스 운영과 영상 제작 관리 백오피스다. 구조 개요만 둔다. 상세는 [apps-01-web-bo.md](../apps/apps-01-web-bo.md)를 봐라.
 
@@ -145,7 +143,7 @@ src/proxy.ts
 
 ---
 
-## sw/remotion
+## 3. sw/remotion
 
 영상·카드 컴포지션을 담는다. 렌더 산출물은 `out/`으로 나간다.
 
@@ -169,7 +167,7 @@ scripts/               # render/, voice/, srt/, youtube/, lib/, assets/, book-pe
 
 ---
 
-## sw/lab
+## 4. sw/lab
 
 Vite + React 그래픽 실험장이다. `sw/web`의 `/lab` 화면과 별개다.
 
@@ -182,7 +180,7 @@ src/
 
 ---
 
-## sw/audio-bo
+## 5. sw/audio-bo
 
 로컬 GPU와 D드라이브 모델을 쓰는 독립 음성 작업실이다. 공개 웹 라우팅·사이트맵과 분리한다. 상세는 [apps-02-audio-bo.md](../apps/apps-02-audio-bo.md)를 봐라.
 

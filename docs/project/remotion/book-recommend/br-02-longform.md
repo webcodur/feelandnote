@@ -1,8 +1,7 @@
 # 롱폼 제작
 
-> **최종 실측 체크: 26.07.16** — 부분 대조: 부재 컬럼(`profiles.quotes`) 서술만 실 DB로 확인해 교정, 문서 전체는 미대조
 
-## 섹션 순서
+## 1. 섹션 순서
 
 ```
 Brand(2.5s) → ServiceGreeting(고정 인사 ~2s) → FeaturedQuote(대표명언)
@@ -13,7 +12,7 @@ Brand(2.5s) → ServiceGreeting(고정 인사 ~2s) → FeaturedQuote(대표명�
 - 최대 20개 콘텐츠 지원. 10개 초과 시 `Math.ceil(N/2)` 지점에 중간안내(Interlude) 자동 삽입.
 - 고대 인물: publishYear가 "기원전"으로 시작하면 "년 집필" 미부착.
 
-### 섹션 상세
+### 1.1 섹션 상세
 
 - **ServiceGreeting**: 고정 인사 — "안녕하세요, feelandnote 서재 탐방 시간입니다." (ko) / "Welcome to the feelandnote Library Tour." (en). 모든 에피소드 동일 텍스트, 공용 오디오(`voice/common/A1-service-greeting.wav`).
 - **FeaturedQuote**: 셀럽 대표 명언. 아바타 160px + 인용문 중앙 배치. **DB 등록 명언(`celeb_dialogues.lines.quote` / 영문 `celeb_dialogues.lines_en.quote`)을 우선 사용한다.** 명언은 이 두 곳에만 있다 — `profiles.quotes`·`quotes_en` 컬럼은 존재하지 않는다.
@@ -21,7 +20,7 @@ Brand(2.5s) → ServiceGreeting(고정 인사 ~2s) → FeaturedQuote(대표명�
 - **Book Gap**: 세로 묶음 — 소형 표지(100×150) + 번호(`N/M`) + 제목. 중앙 배치.
 - **Outro → Logo**: 나레이션(outroFrames)과 로고(LOGO_FRAMES=90)가 순차 재생. 치임 SFX는 로고 페이즈에서만.
 
-### Book 내부 화자 전환
+### 1.2 Book 내부 화자 전환
 
 인용문(`quotePairs[].quote`)·후속맥락(`quotePairs[].after`)은 선택. `quotePairs` 배열로 인용문+후속맥락 쌍을 여러 개 나열할 수 있다. category가 BOOK이 아닌 항목(VIDEO, GAME, MUSIC)은 포스터 우상단에 아이콘 뱃지, 타이틀 영역에 카테고리명이 표시된다 (BOOK은 표시 없음).
 
@@ -40,7 +39,7 @@ Brand(2.5s) → ServiceGreeting(고정 인사 ~2s) → FeaturedQuote(대표명�
 
 ---
 
-## 역할 분담
+## 2. 역할 분담
 
 | 역할 | 담당 | 내용 |
 |------|------|------|
@@ -49,19 +48,19 @@ Brand(2.5s) → ServiceGreeting(고정 인사 ~2s) → FeaturedQuote(대표명�
 
 Charon은 모든 설명과 요약을 맡는다. 인물 음성은 검증된 실제 발언에만 사용하며 Gemini로 대체하지 않는다.
 
-### 말투·텍스트 규칙
+### 2.1 말투·텍스트 규칙
 
-말투, 주어, 연결어, 텍스트 금기 등 글쓰기 품질 규칙은 **[writer/0-draft.md](writer/0-draft.md)**에서 관리한다.
+말투, 주어, 연결어, 텍스트 금기 등 글쓰기 품질 규칙은 [writer/0-draft.md](writer/0-draft.md)(문장 규칙)와 [writer/0-draft-fields.md](writer/0-draft-fields.md)(필드별 말투·금기)가 쥔다.
 
-### 문단 분할
+### 2.2 문단 분할
 
 긴 서술 필드(summary/contextMain/quotePairs[].after/celebIntro/outro/philosophy)는 문단으로 나누어 `\n\n`로 구분한다. 규칙·예시는 **[writer/6-paragraphs.md](writer/6-paragraphs.md)** 참조. voiceTimings 재생성은 불필요하다.
 
 ---
 
-## 타이밍
+## 3. 타이밍
 
-### 핵심 공식
+### 3.1 핵심 공식
 
 ```ts
 const toFrames = (sec: number) => Math.ceil(sec * 30) + 15
@@ -69,7 +68,7 @@ const toFrames = (sec: number) => Math.ceil(sec * 30) + 15
 
 `+15`는 음성 끝과 다음 섹션 사이 여유 버퍼. 이 공식이 영상·SRT 전체의 싱크 기준이므로 절대 변경하지 않는다.
 
-### 타이밍 상수 (timing.ts)
+### 3.2 타이밍 상수 (timing.ts)
 
 **섹션 프레임:**
 `FPS=60`, `BRAND_FRAMES=150`, `CELEB_VISUAL_DELAY=75`, `TITLE_SUMMARY_GAP=64`, `SUMMARY_CONTEXT_GAP=64`, `CONTEXT_QUOTE_GAP=20`, `QUOTE_CONTEXTAFTER_GAP=20`, `BOOK_GAP=60`, `INTERLUDE_FRAMES=120`, `RECAP_FRAMES=150`, `LOGO_FRAMES=90`
@@ -82,7 +81,7 @@ const toFrames = (sec: number) => Math.ceil(sec * 30) + 15
 
 **타이밍 계산은 timing.ts 단일원천.** BookRecommend, BookCardVisual, Overlay, Subtitles가 모두 import.
 
-### Book 타이밍
+### 3.3 Book 타이밍
 
 ```ts
 summaryPhaseEnd  = toFrames(titleDuration) + TITLE_SUMMARY_GAP + toFrames(summaryDuration)
@@ -93,7 +92,7 @@ quotePhaseEnd    = contextPhaseEnd + CONTEXT_QUOTE_GAP + toFrames(quotePairs[0].
 bookTotalFrames  = quotePairs가 있으면 마지막 pair까지 누적, 없으면 contextPhaseEnd
 ```
 
-### Visual 모드 라벨 타이밍
+### 3.4 Visual 모드 라벨 타이밍
 
 visual 모드에서 "핵심 요약" / "감상 배경" 라벨 오디오는 2열 레이아웃 전환과 동기화해야 한다:
 ```ts
@@ -102,14 +101,14 @@ const labelSummaryFrom = visual
   : bt.titleFrames + PRE_LABEL_GAP          // 오디오 모드: 일반 타이밍
 ```
 
-### 타이밍 함수 구분
+### 3.5 타이밍 함수 구분
 
 - `toFrames()` (+15 버퍼): 섹션 배치(레이아웃)용
 - `toAudioFrames()` (버퍼 없음): 자막/하이라이트 분배용
 - `SENTENCE_BREATH` (8 프레임): TTS 문장 간 호흡 보정. timing.ts에서 export.
 - 이 세 가지를 혼동하면 자막/하이라이트 싱크가 어긋남
 
-### 텍스트 하이라이팅 (Typewriter)
+### 3.6 텍스트 하이라이팅 (Typewriter)
 
 본문 텍스트를 화면에 상시 표시하면서, 현재 읽히는 문장만 밝게 하이라이트한다. voiceTimings가 있으면 음성 타이밍 기반, 없으면 균등 분배 폴백.
 
@@ -121,9 +120,9 @@ const labelSummaryFrom = visual
 
 ---
 
-## 워크플로
+## 4. 워크플로
 
-### 새 에피소드 제작
+### 4.1 새 에피소드 제작
 
 1. `episodes/book-recommend/candidates/<name>.json` 작성 (기존 JSON 복사 후 수정)
 2. 텍스트 검수 완료 후 `episodes/book-recommend/`로 이동 (Candidate → Lineup 승격)
@@ -131,15 +130,15 @@ const labelSummaryFrom = visual
 4. `pnpm voice:tts -- --episode <name> --long --update-json` 실행 (duration 자동 반영)
 5. `pnpm reboot`으로 프리뷰
 
-### 텍스트 수정
+### 4.2 텍스트 수정
 
 1. `episodes/<name>.json` 수정 (자막 텍스트 + 필요시 tts 오버라이드)
 2. `pnpm voice:tts -- --episode <name> --long --only <파일명> --update-json` 실행
 3. web-bo 에디터의 TTS 버튼으로도 가능 (Gemini / Cloud 선택)
 
-### DB → 에피소드 JSON 변환 체크리스트
+### 4.3 DB → 에피소드 JSON 변환 체크리스트
 
-DB 소스 매핑과 필드별 작성 기준은 **[writer/0-draft.md](writer/0-draft.md)** 참조. 아래는 JSON 변환 시 기술적 체크.
+DB 소스 매핑은 [시리즈 규격](br-00-series.md#4-새-에피소드-제작-절차), 필드별 작성 기준은 [writer/0-draft-fields.md](writer/0-draft-fields.md)가 쥔다. 아래는 JSON 변환 시 기술적 체크.
 
 1. **category**: DB `contents.type`이 BOOK이 아닌 항목은 `"category": "VIDEO"` 등 필수 추가
 2. stats: celebCount, celebNames (DB 조회)
@@ -149,9 +148,9 @@ DB 소스 매핑과 필드별 작성 기준은 **[writer/0-draft.md](writer/0-dr
 
 ---
 
-## 참고
+## 5. 참고
 
-### 고대 인물 vs 현대 인물
+### 5.1 고대 인물 vs 현대 인물
 
 | 항목 | 현대 인물 | 고대 인물 |
 |------|-----------|-----------|
@@ -160,7 +159,7 @@ DB 소스 매핑과 필드별 작성 기준은 **[writer/0-draft.md](writer/0-dr
 | 콘텐츠 수 | 3~5권 (선별적) | 8권+ (역사 기록 기반) |
 | TTS 숫자 | 아라비아 → 한글 | "기원전" 포함 시 별도 패턴 |
 
-### 콘텐츠 수별 영상 길이 추정
+### 5.2 콘텐츠 수별 영상 길이 추정
 
 | 콘텐츠 수 | 추정 길이 | 비고 |
 |-----------|-----------|------|
@@ -170,7 +169,7 @@ DB 소스 매핑과 필드별 작성 기준은 **[writer/0-draft.md](writer/0-dr
 | 10권 | ~16분 | 롱폼 경계 |
 | 11~20권 | ~20~35분 | 중간안내(인터루드) 필수 |
 
-### 유사 콘텐츠 차별화
+### 5.3 유사 콘텐츠 차별화
 
 맥락이 유사한 콘텐츠가 연속될 때:
 1. **첫 번째**: 공통 맥락을 상세히 설명
@@ -179,7 +178,7 @@ DB 소스 매핑과 필드별 작성 기준은 **[writer/0-draft.md](writer/0-dr
 
 유사 콘텐츠 사이에 다른 콘텐츠를 배치하는 것도 고려.
 
-### BookCardVisual 레이아웃 규칙
+### 5.4 BookCardVisual 레이아웃 규칙
 
 - **[헤더+본문]을 하나의 wrapper div로 묶어서 `alignItems: 'center'`로 세로 중앙 배치.** 헤더와 본문의 시작점을 고정하면 긴 텍스트가 하단에서 잘린다.
 - 본문 영역의 요약/경위는 `position: absolute` 크로스페이드. 부모에 충분한 `minHeight`(≥580px) 필요.
@@ -187,13 +186,13 @@ DB 소스 매핑과 필드별 작성 기준은 **[writer/0-draft.md](writer/0-dr
 
 ---
 
-## 장면 배경 이미지
+## 6. 장면 배경 이미지
 
-### 개요
+### 6.1 개요
 
 Book 섹션의 2열 레이아웃(요약·경위 페이즈)에서 텍스트 뒤에 깔리는 배경 이미지. `BookCardVisual.tsx`가 렌더링한다. 이미지가 없으면 기본 그라디언트 배경만 표시된다.
 
-### 파일 위치 및 네이밍
+### 6.2 파일 위치 및 네이밍
 
 ```
 sw/remotion/public/images/{에피소드명}/
@@ -204,14 +203,14 @@ sw/remotion/public/images/{에피소드명}/
 - `{에피소드명}`: 에피소드 JSON 파일명 (예: `mark-zuckerberg`, `leonardo-da-vinci`)
 - `{index}`: 0부터 시작하는 책 순서 (JSON `books` 배열 인덱스)
 
-### 각 책당 필요 이미지
+### 6.3 각 책당 필요 이미지
 
 | 파일 | 표시 시점 | 용도 |
 |------|-----------|------|
 | `book-{i}-summary.png` | 핵심 요약 텍스트 배경 | 책의 내용/주제를 시각적으로 표현 |
 | `book-{i}-context.png` | 감상 배경 텍스트 배경 | 셀럽과 책의 관계/맥락을 시각적으로 표현 |
 
-### 필요 이미지 수 계산
+### 6.4 필요 이미지 수 계산
 
 ```
 에피소드당 이미지 수 = 책 수 × 2
@@ -223,7 +222,7 @@ sw/remotion/public/images/{에피소드명}/
 | leonardo-da-vinci | 10 | 20장 |
 | mark-zuckerberg | 9 | 18장 |
 
-### 이미지 사양
+### 6.5 이미지 사양
 
 | 항목 | 값 |
 |------|-----|
@@ -232,7 +231,7 @@ sw/remotion/public/images/{에피소드명}/
 | 비율 | 16:9 (영상 우측 60% 영역에 `objectFit: cover`로 채움) |
 | 스타일 | 책 내용/맥락에 맞는 사실적·역사적 이미지 |
 
-### 렌더링 방식
+### 6.6 렌더링 방식
 
 이미지는 `BookCardVisual.tsx`에서 다음 처리를 거쳐 표시된다:
 
@@ -243,11 +242,11 @@ sw/remotion/public/images/{에피소드명}/
 
 **따라서 이미지 자체가 밝고 선명해도 무방하다.** 필터가 자동으로 어둡게 처리한다. 오히려 너무 어두운 이미지는 배경이 완전히 검게 보일 수 있다.
 
-### 이미지 없을 때
+### 6.7 이미지 없을 때
 
 이미지 파일이 없으면 기본 `radial-gradient` 배경만 표시된다. 에러는 발생하지 않는다.
 
-### 프롬프트 작성 가이드
+### 6.8 프롬프트 작성 가이드
 
 - **summary 이미지**: 책의 핵심 주제/내용을 시각화. 예) 아이네이스 → 고대 로마 함선, 지중해 항해
 - **context 이미지**: 셀럽이 그 책과 만난 맥락을 시각화. 예) 아이네이스 context → 고등학교 교실, 라틴어 교과서

@@ -46,7 +46,7 @@ description: 서비스 공지사항을 한국어와 영어로 작성하고 DB에
 
 `author_id`는 기존 공지에서 확인하고 `user_accounts.role`이 `admin` 또는 `super_admin`인지 검증한다.
 DB 클라이언트는 `auth: { autoRefreshToken: false, persistSession: false }`로 만든다.
-1회성 코드는 `sw/web-bo`에서 표준입력으로 실행한다. 파일이 필요하면 [작업 파일·백업 원칙](../../../docs/project/data/README.md#작업-파일백업)에 따른 작업 폴더에 둔다.
+1회성 코드는 `sw/web-bo`에서 표준입력으로 실행한다. 파일이 필요하면 [작업 파일·백업 원칙](../../../docs/project/data/README.md#1-작업-파일백업)에 따른 작업 폴더에 둔다.
 
 등록 뒤 재조회로 확인하고, 임시 스크립트를 만들었다면 **파일을 지운다.**
 비밀값은 출력하거나 스크립트에 적지 않는다.

@@ -2,7 +2,7 @@
 
 `host.philosophy`는 에피소드의 1인칭 독백이다. 인물이 자기 입으로 자기 감상관·미학·세계관을 드러내는 자리다.
 
-이 문서는 philosophy의 **SSoT**(Single Source of Truth)이다. 0-draft.md의 기본 불릿보다 우선한다.
+이 문서는 philosophy의 **SSoT**(Single Source of Truth)이다. [필드별 작성 기준](0-draft-fields.md#2-philosophy--감상철학)의 기본 불릿보다 우선한다.
 
 ---
 
@@ -197,6 +197,6 @@ philosophy는 에피소드 초반에 나온다. 이 시점에 시청자는 해�
 
 | 문서 | 내용 |
 |------|------|
-| [0-draft.md](0-draft.md) | 전체 필드 작성 가이드 (philosophy 기본 불릿) |
+| [0-draft-fields.md](0-draft-fields.md) | 전체 필드 작성 기준 (philosophy 기본 불릿) |
 | [3-story-power.md](3-story-power.md) | 도끼 테스트 — outro 도끼와 philosophy 관계 판정 근거 |
 | [5-editorial-board.md](5-editorial-board.md) | 편집국 검토 — philosophy의 사실·이야기·한국어 자연성 점검 |

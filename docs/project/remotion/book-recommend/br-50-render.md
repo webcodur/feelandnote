@@ -1,8 +1,7 @@
 # 렌더 출력
 
-> **최종 실측 체크: 26.07.16** — `sw/remotion/package.json` 스크립트, `scripts/render/render-all.ts`, `src/Root.tsx` 컴포지션 ID, `scripts/youtube/youtube-upload.ts`, `packages/shared/src/lib/youtube-meta.ts` 대조
 
-## 명령어
+## 1. 명령어
 
 ```bash
 pnpm render:all                                              # 전체 에피소드
@@ -16,7 +15,7 @@ pnpm render:all -- --episode abraham-lincoln --only shorts --shorts-index 2     
 pnpm render:all -- --episode abraham-lincoln --only shorts --shorts-index 2 --srt-only # 영상 없이 SRT만 재생성
 ```
 
-## 출력 구조
+## 2. 출력 구조
 
 ```
 out/{Label}/
@@ -38,7 +37,7 @@ out/{Label}/
 - 한영이 `KO/`, `EN/` 서브폴더로 분리
 - 1권 모드는 책별로 독립 영상 — 한 인물이 솔로 데이터를 가진 책 N개 = N편 출력
 
-### 예시
+### 2.1 예시
 
 ```
 out/JensenHuang/
@@ -65,7 +64,7 @@ out/ElonMusk/             ← 솔로 회차 보유 인물
     B06-VID.mp4     ← 1권 모드 회차 6 (파운데이션)
 ```
 
-## 렌더 옵션
+## 3. 렌더 옵션
 
 | 항목 | 값 | 비고 |
 |------|-----|------|
@@ -76,7 +75,7 @@ out/ElonMusk/             ← 솔로 회차 보유 인물
 | 동시성 | 75% | CPU 코어의 75% 사용 |
 | 썸네일 | `remotion still` | frame 0 캡처, PNG 출력 |
 
-### PNG 무손실이 필요한 이유
+### 3.1 PNG 무손실이 필요한 이유
 
 롱폼 배경 이미지(`legacy/BookCardVisualLegacy.tsx`)는 어둡게 눌러 처리된다. JPEG 중간 프레임을 사용하면 어두운 영역의 색상 정보가 손실되어 렌더 결과가 스튜디오 프리뷰보다 훨씬 어둡게 나온다. PNG 무손실 프레임으로 이 문제를 해결한다.
 
@@ -85,7 +84,7 @@ out/ElonMusk/             ← 솔로 회차 보유 인물
 "render": "remotion render --image-format=png --gl=angle"
 ```
 
-## 컴포지션 ID 규칙
+## 4. 컴포지션 ID 규칙
 
 Root.tsx에서 등록하는 컴포지션 ID:
 
@@ -104,9 +103,9 @@ Root.tsx에서 등록하는 컴포지션 ID:
 
 EN 에피소드(`-en` 접미사)는 baseName에서 `-en`을 제거한 후 PascalCase로 변환하여 KO와 같은 Label을 공유한다.
 
-## YouTube 업로드 연동
+## 5. YouTube 업로드 연동
 
-### 메타 오버라이드 (선택)
+### 5.1 메타 오버라이드 (선택)
 
 ```
 out/{Label}/youtube-meta.json
@@ -133,7 +132,7 @@ variant 키 규약:
 | 쇼츠 | `{lang}-shorts-{N}` (N = 쇼츠 인덱스, 1-based) |
 | 1권 모드 | `{lang}-solo-{N}` (N = 책 번호, 1-based) |
 
-### 렌더 → 업로드 흐름
+### 5.2 렌더 → 업로드 흐름
 
 ```
 render-all.ts (에피소드 slug)
@@ -155,7 +154,7 @@ youtube-upload.ts (에피소드 slug)
 - `buildSoloTitle` / `buildSoloDescription` — 1권 모드 전용 (한 권 라벨 + 짧은 인트로 + 해시태그)
 - `buildTags` — 변형 공통 (현재 솔로 전용 태그 분기 없음, 향후 검토)
 
-## CLI 업로드
+## 6. CLI 업로드
 
 ```bash
 # 솔로 한 권 업로드

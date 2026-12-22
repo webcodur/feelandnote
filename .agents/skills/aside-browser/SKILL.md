@@ -5,9 +5,9 @@ description: 로그인된 Aside 프로필을 aside CLI로 제어한다. puppetee
 
 # Aside 브라우저 제어
 
-Aside는 사용자 계정으로 로그인된 실제 브라우저다. CDP로 제어되는 puppeteer와 달리 봇 탐지를 통과한다 — `www.coupang.com` 검색·상품 상세가 puppeteer에서는 전부 403이지만 Aside에서는 정상 열리는 것을 확인했다.
+Aside는 사용자 계정으로 로그인된 실제 브라우저다. 도구 공통 운용법은 [res-05 Aside](../../../docs/resource/res-05-aside-browser.md), 다른 도구(ego·Chrome 확장)와 고르는 기준은 [브라우저 허브](../../../docs/resource/res-04-browser-chat-automation.md#2-도구-고르기), 서비스별 화면·한도는 [res-08 LLM 웹챗](../../../docs/resource/res-08-llm-webchat.md)이 쥔다. 이 스킬은 이 저장소의 계정 배치·헬퍼·레시피만 쥔다. CDP로 제어되는 puppeteer와 달리 봇 탐지를 통과한다 — `www.coupang.com` 검색·상품 상세가 puppeteer에서는 전부 403이지만 Aside에서는 정상 열리는 것을 확인했다.
 
-작업 창을 열거나 사용자에게 로그인·CAPTCHA 직접 조작을 안내하기 전에 [Aside 제어 창과 사용자 창](../../../docs/resource/res-04-browser-chat-automation.md#aside-제어-창과-사용자-창)의 창 분리·정리, 접근 제한, 로그인 공유 확인 규칙을 따른다.
+작업 창을 열거나 사용자에게 로그인·CAPTCHA 직접 조작을 안내하기 전에 [Aside 제어 창과 사용자 창](../../../docs/resource/res-05-aside-browser.md#3-제어-창과-사용자-창)의 창 분리·정리, 접근 제한, 로그인 공유 확인 규칙을 따른다.
 
 ## 전제
 
@@ -59,7 +59,7 @@ aside repl "const p = await openTab('https://www.coupang.com/vp/products/<ID>');
 
 ## ChatGPT·Grok 웹 이미지 생성
 
-인물 이미지의 발주·검수 기준은 [대표 사진 룰북](../../../docs/project/celeb/celeb-08-02-hero-photo.md), 같은 생성 원본을 자르는 아바타 경로는 [아바타 룰북](../../../docs/project/celeb/celeb-08-01-avatar.md#대표-사진에서-잘라내기)을 따른다. 스튜디오 발주 전에는 룰북의 「기존 초상화의 스튜디오 사진 확장」을 읽고, 참조에서 유지할 신원 특징과 촬영에 맞게 교정할 표정·시선·방향을 구분한다.
+인물 이미지의 발주·검수 기준은 [대표 사진 룰북](../../../docs/project/celeb/celeb-08-02-hero-photo.md), 같은 생성 원본을 자르는 아바타 경로는 [아바타 룰북](../../../docs/project/celeb/celeb-08-01-avatar.md#6-대표-사진에서-잘라내기)을 따른다. 스튜디오 발주 전에는 룰북의 「기존 초상화의 스튜디오 사진 확장」을 읽고, 참조에서 유지할 신원 특징과 촬영에 맞게 교정할 표정·시선·방향을 구분한다.
 
 - **인물이 바뀌면 반드시 새 Chat 대화를 시작한다.** 브라우저 작업 탭(최대 세 개)과 제어 연결은 재사용해도, 서로 다른 인물의 대화는 이어 쓰지 않는다. 참조·발주문을 첨부하기 전에 이전 인물의 메시지와 첨부가 없는 새 대화인지 확인한다. 같은 인물의 교정·회수·재개는 해당 인물의 대화에서 이어가며, 인물별 대화 URL을 기록해 재연결한다. `listBrowserTabs()`로 진행 중인 작업을 먼저 확인하고, 작업이 끝나면 자신이 연 탭만 `closeTab()`으로 닫는다.
 - **같은 계정의 두 작업자는 별도 `AsideClient`·MCP 연결로 병렬 제어할 수 있다.** 두 연결의 REPL 변수와 `pwd`는 분리된다. 각 작업자는 자기 탭의 `targetId`·Page 핸들·세션 폴더를 보유하고 그 핸들로 첨부·전송·회수한다. 활성 탭을 따라 붙거나 공용 `page`를 다른 작업자에게 넘기지 않는다. 반복 제어·대기는 스크립트로 처리한다. 두 채팅의 동시 요청·원본 회수까지 검증됐으며, 더 많은 동시 작업 수로 일반화하지 않는다.
@@ -72,7 +72,7 @@ aside repl "const p = await openTab('https://www.coupang.com/vp/products/<ID>');
 
 ## Gemini 계정별 병렬 호출
 
-계정별 동시 생성의 확인 범위와 한도 처리는 [브라우저 채팅의 Gemini 병렬 운용](../../../docs/resource/res-04-browser-chat-automation.md#gemini-계정별-병렬-운용)을 따른다. `aside account list`로 브라우저 프로필을 확인하고, 각 프로필의 `googleAccounts.list()`로 Google 계정 번호를 확인한다. **Aside의 `uN`은 브라우저 프로필이고, Gemini 주소의 `/u/<accountId>/`는 그 프로필 안의 Google 계정 번호다.** `new AsideClient({account:'uN'})`를 작업마다 따로 만들고 `https://gemini.google.com/u/<accountId>/app?hl=ko`를 자기 연결에서 연 뒤, 화면의 실제 로그인 계정을 대조한다.
+계정별 동시 생성의 확인 범위와 한도 처리는 [LLM 웹챗의 Gemini 병렬 운용](../../../docs/resource/res-08-llm-webchat.md#6-gemini-계정별-병렬-운용)을 따른다. `aside account list`로 브라우저 프로필을 확인하고, 각 프로필의 `googleAccounts.list()`로 Google 계정 번호를 확인한다. **Aside의 `uN`은 브라우저 프로필이고, Gemini 주소의 `/u/<accountId>/`는 그 프로필 안의 Google 계정 번호다.** `new AsideClient({account:'uN'})`를 작업마다 따로 만들고 `https://gemini.google.com/u/<accountId>/app?hl=ko`를 자기 연결에서 연 뒤, 화면의 실제 로그인 계정을 대조한다.
 
 같은 프로필의 다른 Google 계정도 서로 다른 연결·탭으로 운용할 수 있다. Page 핸들과 실제 `pwd` 아래의 첨부·다운로드 파일을 연결별로 보유한다. 계정 전환으로 연결을 바꿀 때는 새 `pwd`를 다시 받아 입력 파일 위치도 바꾼다. Google 계정 번호는 프로필별로 확인하며 다른 프로필에 그대로 적용하지 않는다.
 

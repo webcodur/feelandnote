@@ -88,6 +88,6 @@ full·light의 영문 상황 대사를 별도 생성한 경우 `scripts/celeb/i1
 | `scripts/celeb/agy-quote-en.mjs` | 한국어 한마디는 있는데 영문이 없는 인물의 영문 한마디. `--apply` 로 직접 반영 |
 | `scripts/celeb/quote-placeholder-fill.mjs` | 한마디가 빈 인물에 표준 자리 표시를 넣고, 옛 표기와 한영 짝을 맞춘다 |
 
-한마디를 재조사해 교체할 때는 `scripts/celeb/quote-fix-apply.mjs`가 반영 게이트다. 찾았다면 `quote_src`가 URL 하나이고 50자 이내여야 하며, 없다고 판정하려면 실제로 연 출처 3곳·서로 다른 호스트 2곳이 있어야 통과한다. 상황 대사는 건드리지 않고 `quote` 키만 바꾼다.
+한마디를 재조사해 교체할 때는 `scripts/celeb/quote-fix-apply.mjs`가 반영 게이트다. 찾았다면 한국어 한마디가 `SPEECH_QUOTE_MAX_KO` 이내이고 `quote_src`가 URL 하나여야 하며, 없다고 판정하려면 실제로 연 출처 3곳·서로 다른 호스트 2곳이 있어야 통과한다. 상황 대사는 건드리지 않고 `quote` 키만 바꾼다.
 
-`agy-*`는 `agy-antigravity` 스킬의 헬퍼를 쓴다. 동시 발주한 서브에이전트가 스크래치패드를 공유하는 함정은 `docs/project/agent-rules.md` 3-2를 본다.
+`agy-*`는 `agy-antigravity` 스킬의 헬퍼를 쓴다. 동시 발주한 서브에이전트가 스크래치패드를 공유하는 함정은 `AGENTS.md`「위임과 외부 CLI」를 본다.

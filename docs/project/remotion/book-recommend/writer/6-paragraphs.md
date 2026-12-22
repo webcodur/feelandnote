@@ -6,7 +6,7 @@
 
 ---
 
-## 에피소드 파일 경로
+## 1. 에피소드 파일 경로
 
 ```
 sw/remotion/public/episodes/{person}/meta.{locale}.json
@@ -17,7 +17,7 @@ sw/remotion/public/episodes/{person}/books/NN-책이름/book.{locale}.json
 
 ---
 
-## 대상 필드
+## 2. 대상 필드
 
 긴 서술형 텍스트 필드만 대상으로 한다.
 
@@ -29,7 +29,7 @@ sw/remotion/public/episodes/{person}/books/NN-책이름/book.{locale}.json
 | `books[].contextMain` | 감상 배경 | 2~4문단 권장 |
 | `books[].quotePairs[].after` | 후속 맥락 | 1~3문단 권장 |
 
-### 제외 대상
+### 2.1 제외 대상
 
 짧은 단일 발화·이미 한 문단인 필드, 그리고 자체 페이지네이션이 빠르게 흐르는 필드는 건드리지 않는다.
 
@@ -41,9 +41,9 @@ sw/remotion/public/episodes/{person}/books/NN-책이름/book.{locale}.json
 
 ---
 
-## 분할 원칙
+## 3. 분할 원칙
 
-### 기본 기준
+### 3.1 기본 기준
 
 - **한 문단**: 2~5 문장, 한국어 기준 100~300자. 영문은 200~600자.
 - **문단 수**: 2~5개. 원문이 150자 미만이면 단일 문단 유지.
@@ -51,7 +51,7 @@ sw/remotion/public/episodes/{person}/books/NN-책이름/book.{locale}.json
 - **1문장 문단은 예외적으로 허용**: 반전·해석·강조·CTA 등 의도된 경우에 한해. 일반 서술에서는 2문장 이상으로 묶는다.
 - **자체 페이지네이션이 있는 필드는 분할 대상이 아니다.** `paginateSentences`를 거치는 필드(philosophy 등)는 문단 경계를 만나면 페이지가 강제 flush되므로 문단 수만큼 페이지가 늘어난다. 짧은 페이지가 줄줄이 흘러서 시각적 잡음만 커지는 경우 문단 분리를 적용하지 않는다.
 
-### 분할 지점 판단
+### 3.2 분할 지점 판단
 
 문단 경계는 아래 중 하나에 해당할 때 둔다.
 
@@ -61,7 +61,7 @@ sw/remotion/public/episodes/{person}/books/NN-책이름/book.{locale}.json
 4. **서사 전환** — 배경 설명 → 사건 진행, 사건 → 결과·의미
 5. **논리 전환** — 사실 → 해석, 원인 → 결과, 통념 → 반전
 
-### 판단 예시
+### 3.3 판단 예시
 
 #### 감상 배경 — 전환점 3개 기준
 
@@ -86,23 +86,23 @@ sw/remotion/public/episodes/{person}/books/NN-책이름/book.{locale}.json
 
 ---
 
-## 형식 규칙
+## 4. 형식 규칙
 
-### 구분자
+### 4.1 구분자
 
 - 문단 사이 구분자: **정확히 `\n\n` (빈 줄 한 줄)**
 - 한 문단 내부에는 줄바꿈 없음
 - 문단 시작·끝에 공백 없음
 - 연속 3개 이상의 개행(`\n\n\n`) 금지
 
-### 원문 보존
+### 4.2 원문 보존
 
 **어휘·어순·구두점을 절대 수정하지 않는다.** 오직 `\n\n`만 삽입한다.
 문장 재작문·추가·삭제가 필요하면 그것은 `writer/5-editorial-board.md`의 영역이다.
 
 ---
 
-## ko/en 동기화
+## 5. ko/en 동기화
 
 - **분할 지점의 논리는 동일하게 유지**한다. ko에서 "시간 전환"으로 나눈 문단 경계는 en에서도 같은 지점에 둔다.
 - **문단 수는 같게 맞추되**, 영문은 문장 구조가 달라 각 문단 내 문장 수가 다를 수 있다.
@@ -110,7 +110,7 @@ sw/remotion/public/episodes/{person}/books/NN-책이름/book.{locale}.json
 
 ---
 
-## 음성·타이밍과의 관계
+## 6. 음성·타이밍과의 관계
 
 - **voiceTimings 재생성 불필요.** `sentence-split.ts`의 `isTimingsStale`이 `\s+` 정규화 후 비교하므로 `\n\n` 삽입은 stale 판정을 유발하지 않는다.
 - **duration 값 변경 없음.** `<locale>.timing.json`은 건드리지 않는다.
@@ -118,7 +118,7 @@ sw/remotion/public/episodes/{person}/books/NN-책이름/book.{locale}.json
 
 ---
 
-## 작업 순서
+## 7. 작업 순서
 
 1. **대상 에피소드 선택** — `public/episodes/<stage>/<name>/ko.json`, `en.json`
 2. **대상 필드 스캔** — 위 "대상 필드" 표의 필드 중 150자 이상인 것만 추출
@@ -130,7 +130,7 @@ sw/remotion/public/episodes/{person}/books/NN-책이름/book.{locale}.json
 
 ---
 
-## 체크리스트
+## 8. 체크리스트
 
 - [ ] 대상 필드 외의 텍스트를 건드리지 않았는가
 - [ ] 원문 어휘·구두점이 보존되었는가 (공백·개행 제외 동일)

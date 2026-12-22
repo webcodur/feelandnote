@@ -2,7 +2,7 @@
 
 feelandnote의 현재 앱 구조, 서비스 규격, 데이터 계약, 제작·운영 규칙을 모은다. 게임은 독립 영역인 [`docs/games/`](../games/README.md)에서 관리한다. 파일명 규칙은 [`docs/README.md`](../README.md) 「파일명 규칙」을 따른다.
 
-## 영역
+## 1. 영역
 
 | 디렉터리 | 접두사 | 책임 |
 |---|---|---|
@@ -14,10 +14,11 @@ feelandnote의 현재 앱 구조, 서비스 규격, 데이터 계약, 제작·�
 | [`remotion/`](remotion/README.md) | `remotion-`·`br-`·`voice-`·`discourse-` | 서재 탐방, 책과 사람, 담화, 랭킹, 영상·음성 제작 |
 | [`operations/`](operations/README.md) | `ops-` | 서비스 방향, SEO, 제휴 판매, 광고 |
 | [`production/`](production/README.md) | `prod-` | 이미지 발주, 주요 장면, 합성 음성 배선·정리 |
+| [`blog/`](blog/README.md) | `blog-` | 네이버 블로그 운영 규칙, 글 양식, 원고 생산, 편집 도구, 반복 정비, 편집기 함정 |
 
-AI 에이전트가 이 저장소에서 일하는 방식은 [`agent-rules.md`](agent-rules.md)가 쥔다. 외부 CLI 도구의 현재 구성·용도 배정은 [`agent-tools.md`](agent-tools.md)가 쥔다. 루트 [`AGENTS.md`](../../AGENTS.md)는 그중 사고로 직결되는 불변사항만 압축해 둔다. 프로젝트와 무관한 에이전트 기법(CLI 상호 호출, 진단-편집 분업 등)은 [`docs/resource/`](../resource/README.md)에 있다.
+AI 에이전트가 이 저장소에서 일하는 방식은 루트 [`AGENTS.md`](../../AGENTS.md#4-운용-원칙)가 쥔다. 외부 CLI 도구의 현재 구성·용도 배정은 [`agent-02-tools.md`](agent-02-tools.md)가 쥔다. 프로젝트와 무관한 에이전트 기법(CLI 상호 호출, 진단-편집 분업 등)은 [`docs/resource/`](../resource/README.md)에 있다.
 
-## 문서 판정
+## 2. 문서 판정
 
 - 이 디렉터리는 현역 문서만 둔다. 완료 보고서와 폐기 문서는 규칙을 담당 SSoT로 옮긴 뒤 지운다.
 - 아직 실행할 일이 남은 인수인계·작업 큐는 [`docs/todo/`](../todo/README.md)에 둔다.

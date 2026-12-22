@@ -15,7 +15,11 @@ description: Claude Code에서 agy(Antigravity CLI)를 비대화로 호출해 Ge
 
 `settings.json`의 기본값을 믿지 마라. 2026-08-17 실측에서 기본값이 `Gemini 3.6 Flash (Low)`였고, 그것으로 돌린 한국어 재작성에서 오탈자("변변"), 고유명사 오역(「악양루기」→ `Yueyang Tower`), 금지한 평가어 재삽입이 나왔다. 한 세대 낮은 모델에 추론 강도까지 최하였던 탓이다.
 
-`agy models`로 목록을 본다. 목록은 로그인 계정의 등급에 따라 다르다. Pro 이상 계정에는 `gemini-4-hydrogen-{low,medium,high,xhigh}`, `gemini-4-argon-*`가 있고, Ultra에는 `gemini-4-carbon-*`도 있다. 무료 등급은 `gemini-3.8-flash-*`와 Claude Sonnet 4.6·Opus 4.6·GPT-OSS 120B까지만 보인다. **Flash는 쓰지 않는다(26.11.15 사용자 지시).** 텍스트 모델은 Hydrogen → Argon → Carbon 순서로 모두 high를 쓰며, 순서는 `scripts/agy-call.mjs`의 `AGY_TEXT_MODELS`가 쥔다. 모델 순환은 [agy-text.mjs](../../../sw/web-bo/scripts/naver-blog/lib/agy-text.mjs)가 맡는다. 기본은 지금 로그인한 계정에서 모델만 내려가고, 셋 다 막히면 멈춘다. Hydrogen이 가장 싸다. 같은 계정에서 Hydrogen이 막히면 Argon·Carbon도 막혀 있으므로(26.11.18 사용자 확인), Hydrogen 한도 소진은 그 계정이 다 찬 것으로 본다. 모델을 내려가며 다시 부르는 것은 실패를 확인하는 호출일 뿐이다. CLI 계정은 컴퓨터 전체에 하나라 자동으로 바꾸면 다른 세션의 호출이 끊기므로(26.11.15), 다른 계정으로 넘어가는 것은 `AGY_ALLOW_SWITCH=1`을 준 실행에서만 한다. 모델별 가능 여부는 `agy models`로 확인해 OS 임시 폴더에 하루 동안 둔다. `agm list`의 GEM-PRO %는 gemini-4(Hydrogen·Argon·Carbon) 한도를 반영하지 않으므로 계정 선택 기준으로 쓰지 않는다(26.11.14 Ultra 계정이 0%로 보였지만 Hydrogen 호출은 정상). 한도는 실제 호출의 `Individual quota reached`로만 판정한다. agm 계정 22개 가운데 Hydrogen이 열린 계정은 4개뿐이다(26.11.13 실측). **웹 Gemini 채팅과 agy(CLI)의 한도는 같은 계정이라도 따로 소진된다(26.11.13 사용자 확인).** 웹 독서방식 작업에 배정한 계정을 agy 순환에 같이 써도 서로의 한도를 깎지 않는다. 순환 없이 `agyCall`을 직접 부르는 스크립트는 현재 CLI 계정을 그대로 쓰므로, 기본 CLI 계정은 Hydrogen 가능 계정으로 둔다. 사용자가 쓰지 말라고 한 계정은 `sw/web-bo/.env`의 `AGY_EXCLUDE_ACCOUNTS`에 넣어 순환에서 빼고 기본 계정으로도 두지 않는다. 기본값은 `~/.gemini/antigravity-cli/settings.json`의 `model` 키가 쥐며 사람이 바꿀 수 있으므로, 플래그로 덮어써야 결과가 재현된다.
+`agy models`로 계정별 모델 ID를 확인한다. CLI 텍스트 계정 순환은 [agy-call.mjs](scripts/agy-call.mjs)의 `AGY_TEXT_MODEL`(Hydrogen High)로 고정한다. 계정 순서는 [agy-accounts](../agy-accounts/SKILL.md)를 따른다.
+
+직접 `agyCall`을 부르면 현재 로그인 계정으로 실행된다. [agy-text.mjs](../../../sw/web-bo/scripts/naver-blog/lib/agy-text.mjs)와 독서 방식 CLI의 자동 계정 전환은 `AGY_ALLOW_SWITCH=1`을 준 실행에서 사용한다. CLI 로그인은 컴퓨터 전체에 하나이고 AGM 전환 시 떠 있는 AGY가 종료된다.
+
+호출이 막히면 `agy -p "/usage"`로 해당 계정의 실제 한도와 초기화 시각을 본다. Git Bash에서는 `MSYS_NO_PATHCONV=1`을 붙인다. `agm list`의 GEM-PRO %는 gemini-4 한도를 반영하지 않는다. `Individual quota reached`는 한도 소진, `No capacity available`(503)는 모델 서버의 용량 부족이다. 503이면 같은 계정에서 다시 시도한다.
 
 ## 로그인 계정 확인법
 
@@ -133,4 +137,4 @@ agy는 지시가 두루뭉술하면 엉뚱하게 움직인다. **저장 경로·
 | `agy-antigravity` | 제미니 (agy) | `scripts/agy-call.mjs` |
 | `devin-swe` | Devin SWE-2 (devin) | `scripts/devin-call.mjs` |
 
-착수 규칙은 `docs/project/agent-rules.md` 「도구」 30~31번이다.
+착수 규칙은 `AGENTS.md`「위임과 외부 CLI」다.

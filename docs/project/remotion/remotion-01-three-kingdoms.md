@@ -4,11 +4,11 @@
 
 - **book-recommend**(서재 탐방): 삼국지 인물이 개별 에피소드로 등장한다. **현재 이 명단을 쓰는 유일한 시리즈다.** 인물 폴더 `sw/remotion/public/episodes/three-kingdoms/<slug>/`, 컴포지션 `BookRecommend`.
 
-> 「저승 술집(hell-bar)」은 폐기됐다(2026-07-16). 삼국지 인물 페어 매치 전용 시리즈로 기획됐으나 구현된 적이 없다(컴포지션·데이터 전무). 기획서는 저장소에서 지웠다. 인물끼리 사상을 부딪치는 자리는 「가상 담화」([`discourse/`](discourse/README.md))가 대신하며, 담화는 2026-07-16 기준 삼국지 인물을 아직 쓰지 않는다(`qin-shi-huang`·`musk-altman` 2편).
+- 「저승 술집(hell-bar)」 시리즈는 만들지 않는다. 구현된 적 없는 페어 매치 기획이었고, 인물끼리 사상을 부딪치는 자리는 「가상 담화」([`discourse/`](discourse/README.md))가 맡는다.
 
 본 문서가 명단의 단일원천이며, 시리즈별 진행 상태는 각 시리즈 lineup 문서가 관리한다. 명단은 시리즈와 직교하므로 담화 등 다른 시리즈가 같은 슬러그를 쓰게 되면 위 목록에 행을 추가한다.
 
-## 슬러그 명단
+## 1. 슬러그 명단
 
 코드 SSoT: `packages/shared/src/lib/three-kingdoms.ts`. 인물 폴더 SSoT: `sw/remotion/public/episodes/three-kingdoms/`. 추가·제거 시 양쪽 동시 갱신.
 
@@ -39,31 +39,14 @@
 | `wang-bi` | 왕필 | 226-249 | 득의망상 | 현학 |
 | `chen-shou` | 진수 | 233-297 | 「삼국지」 저자 | 사가 |
 
-> 2026-05 보충: `lu-su`·`zhou-yu`·`deng-ai` 사료 조사로 현재 `celeb_contents`에 이관된 감상 관계를 등록 완료(노숙 3권, 주유 3권, 등애 2권). 명단·폴더·코드 SSoT 모두 갱신.
-> 마속·위연·장비·조운 등은 DB 미등록이라 명단에서 제외. 등록 시점에 추가. (폐기된 hell-bar 기획서가 페어 후보로 적어 두었던 인물들이다.)
-> `yi-sun-sin`(이순신)은 조선 인물이라 삼국지 그룹에 포함하지 않는다.
+- 마속·위연·장비·조운 등은 DB 미등록이라 명단에 없다. 등록하면 추가한다.
+- `yi-sun-sin`(이순신)은 조선 인물이라 삼국지 그룹에 넣지 않는다.
 
-## 진행 상태 (시리즈 무관 합산)
+## 2. 진행 상태
 
-인물 폴더는 `sw/remotion/public/episodes/three-kingdoms/<slug>/`. 진척도는 각 폴더 안 `_status` 파일이 SSoT다.
+진척도는 각 인물 폴더(`sw/remotion/public/episodes/three-kingdoms/<slug>/`)의 `_status`가 원본이다. 이 문서에 상태표를 복제하지 않는다. 현황은 web-bo `/book-recommend` 대시보드에서 보고, 편성 순서는 [편성](book-recommend/br-10-lineup.md)이 쥔다.
 
-| 슬러그 | `_status` | ko.json | 비고 |
-|--------|-----------|---------|------|
-| `zhuge-liang` | live | ✓ | 쇼츠 3개 업로드 |
-| `sima-yi` | live | ✓ | |
-| `cao-cao` | live | ✓ | |
-| `guan-yu` | todo | ✓ | |
-| `xun-yu` | todo | ✓ | pre-todo에서 승격 |
-| `kong-rong` | todo | ✓ | pre-todo에서 승격 |
-| `ji-kang` | todo | ✓ | pre-todo에서 승격 |
-| `ruan-ji` | todo | ✓ | pre-todo에서 승격 |
-| `zhang-zhongjing` | todo | ✓ | pre-todo에서 승격 |
-| `lu-su`·`zhou-yu`·`deng-ai` | todo | — | 2026-05 사료 조사 후 현재 `celeb_contents`에 이관된 관계 등록. ko.json 미작성 |
-| `liu-bei`·`sun-quan`·`lu-meng`·`lu-xun`·`cao-pi`·`cao-zhi`·`jiang-wei`·`cai-wenji`·`wang-bi`·`chen-shou` | todo | — | 빈 폴더 + `_status`만 (DB 스캐폴딩 대기) |
-
-상세 편성 순서는 `docs/project/remotion/book-recommend/br-10-lineup.md`를 본다.
-
-## 유튜브 메타 시그널 규약
+## 3. 유튜브 메타 시그널 규약
 
 본 명단에 속하는 슬러그는 업로드·메타 패치 시 다음 시그널이 **자동 부착**된다. 호출자가 따로 챙길 필요 없다.
 
@@ -74,14 +57,14 @@
 
 자동 부착 지점은 `packages/shared/src/lib/youtube-meta.ts`의 `buildTags`·`buildDescription` 두 함수. 호출처에서 `celebSlug`(= 폴더 슬러그)만 정확히 전달하면 작동한다.
 
-### 영향받는 호출 경로
+### 3.1 영향받는 호출 경로
 
 - `sw/remotion/scripts/youtube/youtube-upload.ts` — `pnpm youtube:upload`, `pnpm youtube:patch-meta`
 - `sw/web-bo/src/app/api/[series]/youtube/sync/route.ts` — BO 대시보드의 YouTube 동기화
 
 기존 업로드된 영상에 시그널을 소급 적용하려면 `pnpm youtube:patch-meta -- --episode <slug>` 실행. 영상 파일은 그대로 두고 제목·설명·태그만 갱신한다.
 
-## 갱신 절차
+## 4. 갱신 절차
 
 새 인물 추가 시:
 
@@ -91,6 +74,6 @@
 
 제거 시 같은 순서를 역으로 수행. 단, 이미 업로드된 영상의 시그널이 자동 제거되지는 않으므로 patch-meta 한 번 더 돈다.
 
-## 클로드 스킬
+## 5. 클로드 스킬
 
 `/three-kingdoms` — 본 문서와 코드 roster를 일관되게 유지·점검하는 스킬. 명단 조회, 신규 인물 추가, 메타 시그널 누락 점검을 수행한다. `.agents/skills/three-kingdoms/SKILL.md` 참조.

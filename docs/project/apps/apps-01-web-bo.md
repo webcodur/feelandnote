@@ -1,20 +1,15 @@
 # Web BO
 
-> **최종 실측 체크: 26.08.10** — 회원·셀럽 물리 도메인 전환, 현역 화면·서버 액션·
-> 비타임라인 운영 스크립트와 프로덕션 빌드를 대조했다. 새 코드 전환과 구버전 종료 뒤
-> 최종 제거 migration까지 적용해 운영 DB의 레거시 호환 테이블은 제거됐다.
-
-서비스 운영과 영상 제작 관리를 함께 담당하는 관리자 백오피스다. 실제 서비스 데이터는
-DB, 렌더용 서재 탐방 자산은 `sw/remotion/public/episodes`를 원천으로 삼는다.
+서비스 운영과 영상 제작 관리를 함께 담당하는 관리자 백오피스다. 실제 서비스 데이터는 DB, 렌더용 서재 탐방 자산은 `sw/remotion/public/episodes`를 원천으로 삼는다.
 
 | 프로젝트 | 포트 | 역할 | 데이터원 |
 | --- | --- | --- | --- |
 | **web-bo** | 3001 | **서비스 운영 + 영상 제작 관리.** 셀럽·유저·콘텐츠·커뮤니티와 세력도감·가상 담화·서재 탐방·책과 사람 | DB + 로컬 Remotion |
 | audio-bo | 3005 | 로컬 음성 작업실. 받아쓰기·화자 학습·합성 | D드라이브 |
 
-구 remotion-bo는 이 앱으로 이관하고 폐기했다. audio-bo는 [Audio BO](apps-02-audio-bo.md)를 참조한다.
+audio-bo는 [Audio BO](apps-02-audio-bo.md)를 참조한다.
 
-## 실행
+## 1. 실행
 
 ```bash
 pnpm dev:bo
@@ -23,32 +18,29 @@ pnpm dev:bo
 - 화면: `http://localhost:3001`
 - 빌드는 webpack 고정이다(`next dev -p 3001 --webpack`, `next build --webpack`).
 
-## 접근 권한
+## 2. 접근 권한
 
 `(admin)` 그룹의 모든 화면은 레이아웃에서 두 단계로 막는다. 로그인하지 않았으면 `/login`으로 보내고, 로그인했더라도 `user_accounts.role`이 `admin` 또는 `super_admin`이 아니면 역시 `/login`으로 보낸다. DB의 관리자 판정은 `is_admin()`을 쓴다. 개별 화면은 권한을 다시 검사하지 않는다.
 
 `/login`은 Auth의 이메일·비밀번호 인증을 사용하며 성공 시 `?redirect` 값 또는 `/users`로 이동한다.
 
-단 **창구(API)는 화면 검사에 기댈 수 없다.** `src/proxy.ts`의 matcher가 이미지 확장자로 끝나는 주소를 제외하므로 영상 제작 자산 창구는 라우트마다 스스로 관리자 확인을 한다(아래 [가상 담화](#가상-담화)·[랭킹](#랭킹) 절).
+단 **창구(API)는 화면 검사에 기댈 수 없다.** `src/proxy.ts`의 matcher가 이미지 확장자로 끝나는 주소를 제외하므로 영상 제작 자산 창구는 라우트마다 스스로 관리자 확인을 한다(아래 [가상 담화](#39-가상-담화)·[랭킹](#310-랭킹) 절).
 
-## 화면 구성
+## 3. 화면 구성
 
-26.07.16 전수 감사 당시 페이지는 52개였고 그중 11개가 화면 없는 리다이렉트 통로였다.
-이후 세력도감·가상 담화·서재 탐방이 추가됐으므로 이 숫자는 현재 총계로 사용하지 않는다.
-아래 표와 실제 `app/` 라우트를 기준으로 본다.
+라우트의 원천은 `app/` 디렉터리다.
 
 왼쪽 메뉴는 `src/components/layout/Sidebar.tsx`의 `menuGroups` 배열이 단일원천이다.
 리모션 시리즈(서재 탐방·책과 사람·가상 담화·랭킹)와 세력도감·자산 보관소는 「영상」 묶음 아래 둔다.
-상세 화면(`[id]`·`[slug]`)은 목록에서 눌러 들어가므로 메뉴에 없고, `/celebs/new`도
-셀럽 목록 안의 버튼으로만 들어간다.
+상세 화면(`[id]`·`[slug]`)은 목록에서 눌러 들어가므로 메뉴에 없고, `/celebs/new`도 셀럽 목록 안의 버튼으로만 들어간다.
 
-### 대시보드
+### 3.1 대시보드
 
 | 라우트 | 화면 | 하는 일 | 주요 테이블 |
 | --- | --- | --- | --- |
 | `/` | 대시보드 | 유저·콘텐츠·감상·기록 총계, 콘텐츠 유형별 비율, 최근 가입자 5명, 최근 활동 10건. 읽기 전용 | `user_accounts`, `member_profiles`, `contents`, `records`, `member_contents`, `celeb_contents`, `activity_logs` |
 
-### 셀럽
+### 3.2 셀럽
 
 셀럽 관련 데이터의 생성·검수 파이프라인 전반을 다룬다. 각 항목의 작성 기준과 에이전트 규칙은 [셀럽 파이프라인](../celeb/celeb-00-01-pipeline.md)에 있다.
 
@@ -75,17 +67,16 @@ pnpm dev:bo
 
 관련 문서: 영향력은 [celeb-03-01-influence.md](../celeb/celeb-03-01-influence.md), 스펙트럼은 [celeb-03-02-spectrum.md](../celeb/celeb-03-02-spectrum.md), 대사·말투는 [celeb-04-01-speech.md](../celeb/celeb-04-01-speech.md), 콘텐츠 조사는 [celeb-02-01-content-research.md](../celeb/celeb-02-01-content-research.md), 콘텐츠 검증은 [celeb-02-04-content-audit.md](../celeb/celeb-02-04-content-audit.md), 영문화는 [celeb-09-01-i18n.md](../celeb/celeb-09-01-i18n.md)를 본다. 세력도감 편성은 아래 「세력도감」 절, 셀럽 스키마는 [data-03-celeb.md](../data/data-03-celeb.md)를 본다.
 
-### 유저
+### 3.3 유저
 
 | 라우트 | 화면 | 하는 일 | 주요 테이블 |
 | --- | --- | --- | --- |
 | `/users` | 유저 관리 | 일반 유저 목록(검색·상태·역할·정렬, 20건 단위) | `user_accounts`, `member_profiles` |
 | `/users/[id]` | 유저 상세 | 프로필·역할·상태·정지 사유·콘텐츠/팔로워/점수 표시, 정지·해제·역할 변경 등 제재 실행 | `user_accounts`, `member_profiles`, `member_social_stats`, `member_scores` |
 
-백오피스는 26.08.10부터 회원과 셀럽을 전용 테이블에서 직접 읽고 쓴다. 회원을 셀럽으로
-바꾸는 동작은 없다. 같은 사람이 두 영역에 필요하면 별도 UUID 행과 명시적 인수 관계를 쓴다.
+백오피스는 회원과 셀럽을 전용 테이블에서 직접 읽고 쓴다. 회원을 셀럽으로 바꾸는 동작은 없다. 같은 사람이 두 영역에 필요하면 별도 UUID 행과 명시적 인수 관계를 쓴다.
 
-### 콘텐츠
+### 3.4 콘텐츠
 
 | 라우트 | 화면 | 하는 일 | 주요 테이블 |
 | --- | --- | --- | --- |
@@ -97,7 +88,7 @@ pnpm dev:bo
 | `/records` | 기록 관리 | 감상 기록(노트·인용) 목록, 유형·공개범위 필터 + 본문 검색 | `records`, `member_profiles`, `contents`, `content_locales` |
 | `/records/[id]` | 기록 상세 | 본문·작성자·연결 콘텐츠·반응 수·출처 표시, 공개범위 변경·삭제, 댓글 목록 | `records`, `member_profiles`, `contents` |
 
-### 서재 탐방 제작·리소스 통합
+### 3.5 서재 탐방 제작·리소스 통합
 
 | 라우트 | 화면 | 하는 일 | 주요 원천 |
 | --- | --- | --- | --- |
@@ -111,20 +102,15 @@ pnpm dev:bo
 | `/book-recommend/[name]/cards` | 카드 | BookCard 미리보기·편성 | 에피소드 JSON·`faction-cards.json` |
 | `/book-recommend/youtube` | 편성 현황 | 에피소드 전체 업로드·동기화 상태 | lineup·YouTube API |
 
-관련 서버 창구는 `/api/book-recommend/**` 42라우트와 `/api/tasks`,
-`/api/open-folder`다. 모든 동적 시리즈 창구는 `book-recommend`만 허용하며,
-파일 조작·렌더·업로드는 `REMOTION_LOCAL=1`인 로컬 환경에서만
-동작한다. 표지 원본 URL은 공용 외부 이미지 검증기를 통과해야 하며, 렌더 캐시는
-`covers/content/<contentId>/<locale>.webp`에 만든다.
+관련 서버 창구는 `/api/book-recommend/**` 42라우트와 `/api/tasks`, `/api/open-folder`다. 모든 동적 시리즈 창구는 `book-recommend`만 허용하며, 파일 조작·렌더·업로드는 `REMOTION_LOCAL=1`인 로컬 환경에서만 동작한다. 표지 원본 URL은 공용 외부 이미지 검증기를 통과해야 하며, 렌더 캐시는 `covers/content/<contentId>/<locale>.webp`에 만든다.
 
-콘텐츠 관계·표지 운영 규격은
-[서재 탐방 1차 통합](../remotion/book-recommend/br-06-db-sync.md)을 참조한다.
+콘텐츠 관계·표지 운영 규격은 [서재 탐방 1차 통합](../remotion/book-recommend/br-06-db-sync.md)을 참조한다.
 | `/notes` | 노트 관리 | 노트 목록(24건 단위), 공개설정 필터와 설정별 개수, 섹션 완료 여부 | `notes`, `note_sections`, `member_profiles`, `contents` |
 | `/playlists` | 묶음 관리(옛 라우트명) | 플로우 목록, 콘텐츠 유형·공개여부 필터, 노드 수 통계 | `flows`, `flow_nodes`, `member_profiles` |
 
 도서 메타 출처 규칙(한국어판 카카오·영문 원서 OpenLibrary만 허용)은 [platform-05-external-services.md](../platform/platform-05-external-services.md)를 따른다. 스키마는 [data-02-content.md](../data/data-02-content.md)에 있다.
 
-### 책과 사람
+### 3.6 책과 사람
 
 나레이터가 인물 한 명을 소개하고 읽은 책을 이어서 말하는 세로 쇼츠다. **원천은 파일**이다. 테이블을 만들지 않는다. 목록은 셀럽 전원을 보여 주고, 저장할 때만 `ko.json`이 생긴다. 감상기록·책 유무는 조건이 아니다. `REMOTION_LOCAL=1`인 로컬에서만 저장이 동작한다. 시리즈 규격은 [`book-person/`](../remotion/book-person/README.md)다.
 
@@ -137,7 +123,7 @@ pnpm dev:bo
 
 사진 창구는 담화와 같다. `/api/book-person/media`에서 목록·올리기·주소 받기·삭제를 하고, 폴더 정리와 탐색기 열기는 `/api/book-person/media/folder`다. 화면의 사진 목록·칸은 공용 부품 `@feelandnote/shared/bo/media`다. 창구마다 `guardBookPersonRoute()`(로컬 + 관리자)를 첫 줄에 둔다.
 
-### 신화
+### 3.7 신화
 
 주요 장면 관리는 `/faction-scenes`에서 신화·팩션을 검색해 연다. 시작 그림, 장면 이미지·순서·등장인물, 한·영 제목과 해설, 마지막 엔딩을 편집하며 기존 `faction_lv2.team_images`에 저장한다. 신화·세력 상세에서도 바로 들어갈 수 있다. 작성 기준은 [주요 장면 룰북](../production/prod-02-myth-image-captions.md)을 따른다.
 
@@ -147,9 +133,9 @@ pnpm dev:bo
 
 세력도감 편집 화면과 따로 두되 같은 표를 쓴다 — 신화는 `is_myth=true`인 행이다. 신화 화면이 쓰지 않는 칸(상세 소개·단체 사진·색·기간)은 이 화면에 두지 않는다. 조회는 `src/actions/admin/myths.ts`, 쓰기는 `src/actions/admin/factions/entries.ts`의 세력·그룹 액션을 그대로 부른다. 그룹의 이름·차례·설명은 여기서만 고친다 — 세력도감 명단에는 두 벌 두지 않는다. 대표 인물(`faction_lv2.lead_person_ids`)은 타이틀 아트에 세우는 3인을 명단 안에서 따로 고른다.
 
-### 세력도감
+### 3.8 세력도감
 
-서비스 세력도감(`/explore/faction`)에 나가는 분류·세력과 인물 명단을 편집한다. 영상 제작 표는 없다. 분류(L1)는 `faction_lv1`, 세력(L2)은 `faction_lv2`, 진영(그룹, L3)은 `faction_lv3`, 명단(인물 배정)은 `faction_members`가 원천이다. 화면은 읽기 뷰 `faction_member_rows`로 읽고, 쓰기는 `src/actions/admin/factions/entries.ts`가 맡는다. 사용자 화면 규격은 [service-01-explore.md](../service/service-01-explore.md) 「세력도감」이 쥔다.
+서비스 세력도감(`/explore/faction`)에 나가는 분류·세력과 인물 명단을 편집한다. 영상 제작 표는 없다. 분류(L1)는 `faction_lv1`, 세력(L2)은 `faction_lv2`, 진영(그룹, L3)은 `faction_lv3`, 명단(인물 배정)은 `faction_members`가 원천이다. 화면은 읽기 뷰 `faction_member_rows`로 읽고, 쓰기는 `src/actions/admin/factions/entries.ts`가 맡는다. 사용자 화면 규격은 [service-01-03-explore-faction.md](../service/service-01-03-explore-faction.md) 「세력도감」이 쥔다.
 
 | 라우트 | 화면 | 하는 일 | 주요 테이블 |
 | --- | --- | --- | --- |
@@ -161,14 +147,12 @@ pnpm dev:bo
 - 인물별 상세 소개(`long_desc`·`long_desc_en`)를 작성·교정할 때는 [세력별 인물 소개](../celeb/celeb-10-01-faction-long-desc.md)를 따른다.
 - **그룹의 설명·영문 이름·차례는 신화 편집(`/myths`)만 고친다.** 세력 편집 화면은 그룹 지정과 새 그룹 추가만 한다.
 - 목록·편집 데이터 조회는 `src/actions/admin/factions/board.ts`, 화면 부품은 `src/components/factions/entry/`다.
-- 이미지 R2 키: 개인화보 `faction/{lv2Id}/celeb-{celebId}.webp`(인물당 한 장, 고정 키 덮어쓰기, 주소는 `faction_members.image_url`), 단체 사진 `faction/{lv2Id}/team/<uuid>.<원본 확장자>`(주소 배열은 `faction_lv2.team_images`), 테마 음악 `faction-music/`(신화 편집의 음악 반영이 올린다). 업로드는 `src/actions/admin/storage.ts`다. 공통 이미지 발주는 [이미지 생성·발주 규칙](../production/prod-01-image-generation.md), 테마 표지는 `faction-image` 스킬, 슬롯과 fallback은 [인물 이미지 지도](../celeb/celeb-08-00-image-map.md)가 쥔다.
+- 이미지 R2 키: 개인화보 `faction/{lv2Id}/celeb-{celebId}.webp`(인물당 한 장, 고정 키 덮어쓰기, 주소는 `faction_members.image_url`), 단체 사진 `faction/{lv2Id}/team/<uuid>.<원본 확장자>`(주소 배열은 `faction_lv2.team_images`), 테마 음악 `faction-music/`(신화 편집의 음악 반영이 올린다). 업로드는 `src/actions/admin/storage.ts`다. 공통 이미지 발주는 [이미지 생성·발주 규칙](../production/prod-01-01-image-prompting.md), 테마 표지는 `faction-image` 스킬, 슬롯과 fallback은 [인물 이미지 지도](../celeb/celeb-08-00-image-map.md)가 쥔다.
 - 쓰기 액션은 백오피스 화면(`/factions`·`/factions/[entry]`·`/myths`)을 `revalidatePath`로, 서비스 캐시를 `revalidateWebLists`로 갱신한다.
 
-### 가상 담화
+### 3.9 가상 담화
 
-> 26.07.26 신설 — 가상 담화 영상의 제작 화면이 remotion-bo에서 이곳으로 옮겨 왔다. remotion-bo의 담화 구역은 전량 폐기됐고 그 주소는 404다.
-
-영상 시리즈 「가상 담화」의 **텍스트·구성 단일 원천은 DB 3테이블**(`discourse_episodes`·`discourse_speakers`·`discourse_turns`)이다. 렌더 엔진이 읽는 `sw/remotion/public/discourses/<편>/` 의 **세 파일**(`discourse-data.json` 메타 · `cast.json` 인물 · `turns.json` 발언)은 저장할 때 DB에서 만들어 내는 산출물이며 직접 편집하지 않는다. 시리즈 자체의 SSoT는 [`discourse/`](../remotion/discourse/README.md), 통합 설계는 [`discourse/discourse-01-db-integration.md`](../remotion/discourse/discourse-01-db-integration.md)다.
+영상 시리즈 「가상 담화」의 **텍스트·구성 단일 원천은 DB 3테이블**(`discourse_episodes`·`discourse_speakers`·`discourse_turns`)이다. 렌더 엔진이 읽는 `sw/remotion/public/discourses/<편>/` 의 **세 파일**(`discourse-data.json` 메타 · `cast.json` 인물 · `turns.json` 발언)은 저장할 때 DB에서 만들어 내는 산출물이며 직접 편집하지 않는다. 시리즈 자체의 규격은 [`discourse-00-series.md`](../remotion/discourse/discourse-00-series.md), 통합 설계는 [`discourse/discourse-01-db-integration.md`](../remotion/discourse/discourse-01-db-integration.md)다.
 
 ⚠ **손 편집 감시는 세 파일을 한 번에 본다.** 마커(`_generated`)는 메타 파일 첫 키에 **하나뿐**인데 checksum은 **세 파일을 합친 전체**로 계산한다. 뒤 두 파일은 최상위가 배열이라 마커를 박을 자리가 없어서다. 덕분에 `cast.json`·`turns.json` 을 손으로 고쳐도 내보내기가 중단되고 어긋난 자리를 짚어 준다.
 
@@ -202,7 +186,7 @@ pnpm dev:bo
 
 ⚠ `src/proxy.ts`의 matcher가 **이미지 확장자로 끝나는 주소를 로그인 검사에서 제외**하므로 라우트마다 `guardDiscourseRoute()`(로컬 스위치 + 관리자 확인)를 첫 줄에 두고, 경로 잠금(`lib/discourse-asset.ts`)을 겹친다. 둘 중 하나만 있으면 뚫린다.
 
-### 랭킹
+### 3.10 랭킹
 
 영상 시리즈 「랭킹」의 텍스트·구성 원천은 `sw/remotion/public/rankings/<편>/ranking-data.json`이다. 새 테이블은 없다. 인물마다 화보 위에 설명이 한 컷으로 붙는다. 인물 대사는 없다.
 
@@ -213,7 +197,7 @@ pnpm dev:bo
 
 목록·저장·사진 창구는 렌더 저장소가 같은 컴퓨터에 있을 때만 동작한다(`.env`의 `REMOTION_LOCAL=1`). 사진 창구는 `/api/ranking/media`이며 라우트마다 `guardRankingRoute()`로 막는다. `src/proxy.ts` matcher가 이미지 확장자 주소를 로그인 검사에서 빼기 때문이다.
 
-### 게임
+### 3.11 게임
 
 | 라우트 | 화면 | 하는 일 | 주요 테이블 |
 | --- | --- | --- | --- |
@@ -221,7 +205,7 @@ pnpm dev:bo
 | `/scores` | 점수 / 랭킹 | 랭킹과 점수 로그 두 탭, 총합·평균·최고 점수 | `member_scores`, `member_score_logs`, `member_profiles` |
 | `/tier-lists` | 티어 리스트 관리 | 티어 리스트 목록, 유형·공개여부 필터와 통계 | `tier_lists`, `member_profiles` |
 
-### 운영
+### 3.12 운영
 
 | 라우트 | 화면 | 하는 일 | 주요 테이블 |
 | --- | --- | --- | --- |
@@ -238,14 +222,14 @@ pnpm dev:bo
 
 `/free-board`는 `(admin)` **화면** 중 유일하게 service-role 클라이언트(`createAdminClient()`)를 직접 사용한다. 다른 화면은 모두 일반 클라이언트로 읽는다. 단 서버 액션은 별개다 — `celebs.ts`, `contents.ts`, `records.ts`, `reports/`, `dialogues.ts`, `members.ts`가 service-role을 쓴다.
 
-### 시스템
+### 3.13 시스템
 
 | 라우트 | 화면 | 하는 일 | 주요 테이블 |
 | --- | --- | --- | --- |
 | `/activity-logs` | 활동 로그 | 활동 로그(30건 단위), 동작 유형 필터와 유형별 개수. 화면 안내상 90일 보관 | `activity_logs`, `member_profiles` |
 | `/settings` | 운영 상태·설정 | 사용자 웹 응답, 웹·DB VM의 디스크·메모리·보관 정책, 웹 캐시 청소·메일 알림의 최근 결과와 다음 실행, PostgreSQL·연결·백업 상태를 조회한다. 캐시 크기는 직전 청소 측정 시각과 함께 표시하며 화면을 보는 동안 1분마다 자동 갱신한다. 「다시 확인」으로 즉시 갱신할 수 있다. 같은 화면의 Oracle 안내에서 서비스 연결, 자원 용어, 요금 확인 방법과 상태판 읽는 법을 설명한다 | 읽기 전용 SSH + DB 시스템 통계 RPC |
 
-## API 라우트
+## 4. API 라우트
 
 서비스 운영용 창구는 `src/app/api/` 아래 4개다. 모두 GET만 받는다. 영상 제작용 로컬 자산 창구(`api/discourse/**`·`api/book-person/**`·`api/ranking/**`·`api/rm-asset/**`)는 별개이므로 위 시리즈 절을 본다.
 
@@ -258,7 +242,7 @@ pnpm dev:bo
 
 `/api/voice`는 로컬 파일시스템에 직접 의존하므로 remotion 프로젝트가 같은 위치에 있어야 동작한다.
 
-### image-proxy 허용 호스트 (26.07.16 신설)
+### 4.1 image-proxy 허용 호스트
 
 `proxy.ts:15`가 이 창구만 로그인 검사에서 제외한다. 즉 **인증 없이 호출된다.** 대상 주소 제한이 없으면 임의 호스트로 서버 요청이 나가므로(SSRF) 허용 목록이 유일한 방어선이다.
 
@@ -270,39 +254,19 @@ pnpm dev:bo
 - **리다이렉트 경유지는 내부망 여부만 검사한다.** `covers.openlibrary.org`가 `archive.org` → `ia600507.us.archive.org`(가변 노드)로 2단 우회하므로, 경유지까지 허용 목록으로 묶으면 표지 1,681건이 깨진다. 최초 주소는 이미 허용 목록으로 확정된 상태다.
 - 썸네일 출처가 늘면 이 목록에 추가해야 한다. 누락 시 해당 이미지는 403이 되고 화면은 `onError` 대체 아이콘을 띄운다.
 
-## 캐시 무효화
+## 5. 캐시 무효화
 
-서버 액션이 `revalidatePath`로 갱신한다. `unstable_cache`는 `(admin)` 화면 어디에도 적용돼 있지 않다.
-
-| 액션 파일 | 무효화 대상 |
-| --- | --- |
-| `actions/admin/contents.ts` | `/contents`, `/contents/[id]` |
-| `actions/admin/figure-books.ts` | `/figure-books` |
-| `actions/admin/records.ts` | `/records`, `/records/[id]` |
-| `actions/admin/reports/` | `/reports`, `/reports/[id]` — 단일 파일에서 5개로 나눴다(`list`·`detail`·`history`·`abuse`·`moderation`) |
-| `actions/admin/titles.ts` | `/titles` |
-| `actions/admin/free-board.ts` | `/free-board` |
-| `actions/admin/users.ts` | `/users`, `/users/[id]` |
-| `actions/admin/members.ts` | `/members` 계열 (아래 결함 참조) |
-| `actions/admin/tags.ts` | `/factions`·`/factions/[theme]`·`/myths`. 세력도감 편성은 셀럽 편집 화면에서 관리하지 않는다 |
-| `actions/admin/celebs.ts` | `/celebs` 계열 일부 + `/members` 계열 잔재 + 죽은 `/celebs/quotes` |
-| `actions/admin/dialogues.ts` | `/celebs/voice-gen` + 죽은 `/celebs/dialogues` |
-| `actions/admin/api-keys.ts` | `/celebs` (아래 결함 참조) |
-
-조회 전용 화면(`/`, `/notes`, `/playlists`, `/guestbooks`, `/blind-game`, `/scores`, `/tier-lists`, `/activity-logs`, `/settings`)은 무효화 대상이 없다.
+서버 액션이 `revalidatePath`로 갱신하며 무효화 대상은 각 액션 파일의 호출이 쥔다. `unstable_cache`는 `(admin)` 화면에 쓰지 않는다. `members.ts`·`celebs.ts`·`dialogues.ts`·`api-keys.ts`는 죽은 경로(`/members` 계열·`/celebs/quotes`·`/celebs/dialogues`)를 무효화하는 결함이 남아 있다.
 
 서비스(web) 쪽 캐시 정책과 `/api/revalidate` 사용은 [platform-05-external-services.md](../platform/platform-05-external-services.md)를 참조한다.
 
-## 옛 경로 리다이렉트
+## 6. 옛 경로 리다이렉트
 
 URL 하위호환용으로 남긴 화면 없는 리다이렉트다.
 
-### members 경로 — 리다이렉트 통로 9개
+### 6.1 members 경로 — 리다이렉트 통로 9개
 
-`(admin)/members/` 아래 9개 page.tsx는 전부 화면 없는 리다이렉트다. 과거 셀럽과 유저를
-저장형 `profile_type` 탭으로 함께 보던 통합 "멤버 관리" 화면이 커밋 `ce9fc57c`에서
-`/celebs`와 `/users` 둘로 갈라졌고, 옛 경로만 URL 하위호환용으로 남았다. 현재 분기는 전용
-테이블을 읽어 만든 출력 필드 `subject_kind`를 사용하며 DB에 공용 유형을 다시 저장하지 않는다.
+`(admin)/members/` 아래 9개 page.tsx는 URL 하위호환용 리다이렉트다. 분기는 전용 테이블을 읽어 만든 출력 필드 `subject_kind`를 쓰며, DB에 공용 유형을 다시 저장하지 않는다.
 
 | 경로 | 보내는 곳 |
 | --- | --- |
@@ -315,13 +279,11 @@ URL 하위호환용으로 남긴 화면 없는 리다이렉트다.
 
 **단, `members/` 디렉터리 자체는 현역이다.** `CelebForm`, `TagList`, `CelebTitleEditor`, `CelebProfessionEditor`, `ContentList`, `ContentCollector`, `CollectView`, `StatusToggle`, `NationalityBadge`, `MemberActions` 등 공용 컴포넌트가 여기 있고 `celebs/`·`users/` 화면 19곳에서 가져다 쓴다. `actions/admin/members.ts`도 계속 호출된다. 라우트만 죽었지 코드는 살아 있으므로 통째로 지우면 안 된다.
 
-살아 있는 화면에서 `/members/[id]`로 나가는 링크가 19곳 있다(`playlists` 2, `notes` 2, `scores` 4, `tier-lists` 2, `guestbooks` 4, `activity-logs` 2, `blind-game` 3의 목록 컴포넌트). 동작하되 한 번 더 우회한다.
+살아 있는 목록 화면 일곱 곳(`playlists`·`notes`·`scores`·`tier-lists`·`guestbooks`·`activity-logs`·`blind-game`)이 아직 `/members/[id]`로 링크해 한 번 더 우회한다.
 
-### celebs/dialogues · celebs/quotes — 리다이렉트 통로 2개
+`/celebs/dialogues`·`/celebs/quotes`도 `/celebs/voice-gen`으로 보내는 고아 스텁이다. `dialogues/DialogueEditor.tsx`는 import되지 않는 죽은 파일이다.
 
-둘 다 `/celebs/voice-gen`으로 보내는 5줄짜리 스텁이다. 어디서도 링크되지 않는 고아다. `dialogues/DialogueEditor.tsx`는 아무 데서도 import되지 않는 죽은 파일이며, `actions/admin/dialogues.ts`와 `celebs.ts`가 이 죽은 경로를 계속 무효화한다.
-
-## 변경 후 확인
+## 7. 변경 후 확인
 
 ```bash
 pnpm --filter @feelandnote/web-bo lint

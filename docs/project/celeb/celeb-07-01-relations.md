@@ -2,7 +2,7 @@
 
 full·light·fiction 인물의 관계 선정과 기록 규칙이다. 공개 전환에 필요한 조사 기준은 [`active 요건`](celeb-00-02-active-requirements.md)을 따른다. 테이블 구조는 [`data-03-celeb.md`](../data/data-03-celeb.md), 축·방향·정규화의 코드 SSoT는 [`celeb-relations.ts`](../../../packages/shared/src/constants/celeb-relations.ts)다.
 
-## 네 축과 근거
+## 1. 네 축과 근거
 
 사회 관계는 **영향을 줌·영향을 받음·협력·대립** 네 축만 사용한다. 가족 관계가 아닌 쌍에서 각 축은 독립적이다. 같은 두 사람이 서로 영향을 주면서 협력하고 대립할 수 있다. 행의 존재가 해당 축의 참 값이며 별도 boolean 열을 만들지 않는다.
 
@@ -14,7 +14,7 @@ full·light·fiction 인물의 관계 선정과 기록 규칙이다. 공개 전�
 - 실존 인물은 공식 기록·당사자 발언·신뢰할 수 있는 전기·Wikidata 명시 속성으로 확인한다. fiction은 원전이나 대표 정본에 드러나는 사실만 쓴다.
 - 근거가 없으면 빈칸을 유지한다. 미수록은 영향이 없다는 판정이 아니다. 관계 사실은 상대의 공개 여부와 독립적이며 비공개 상대는 화면에서 이동만 막는다.
 
-## 저장과 방향
+## 2. 저장과 방향
 
 양쪽이 등록 인물이면 `celeb_relations`의 실제 ID를 연결한다. 명단 밖 상대는 `celeb_relations_external`에 정확한 QID·이름·사진으로 기록한다. 다른 등록 인물을 대신 끼워 넣지 않는다. 자동 수집은 명시적인 가족 속성의 명단 밖 상대만 확장한다. 사회 관계는 명단 밖으로 자동 확장하지 않는다.
 
@@ -22,7 +22,7 @@ full·light·fiction 인물의 관계 선정과 기록 규칙이다. 공개 전�
 
 새 가족 관계는 `CELEB_FAMILY_RELATION_TYPES`, 새 사회 관계는 `CELEB_RELATION_AXES`를 허용한다. 전체 신규 입력은 `CELEB_RELATION_INPUT_TYPES`를 따른다. 가족 입력을 사회 축 제한으로 거부하지 않는다. 자녀 → 부모는 상대의 성별에 따라 `father`·`mother`, 성별을 특정하지 않으면 `parent`로 저장하고 내부 `child` 입력은 방향을 뒤집어 `parent`로 정규화한다. 대칭 가족 관계는 두 ID를 정렬한다. 가족 쌍은 먼저 제외하고, 나머지 기존 행은 `canonicalizeCelebRelationAxis`로 읽고 `celebRelationFactKey`로 같은 축의 사실만 중복 제거한다. DB 트리거도 새 관계의 유형·방향·그룹과 가족 중복을 검사한다.
 
-## 설명과 신원
+## 3. 설명과 신원
 
 수동 사실은 `source='manual'`, 자동 수집은 `source='wikidata'`다. `note`·`note_en`은 두 인물의 행동과 결과를 함께 설명하여 어느 쪽 화면에서도 성립하게 쓴다. 사제·공동창업 같은 세부 맥락은 설명에 남기고 유형을 늘리지 않는다. 소비처가 없는 `label_ko`·`label_en`은 새로 쓰지 않는다.
 
@@ -32,7 +32,7 @@ full·light·fiction 인물의 관계 선정과 기록 규칙이다. 공개 전�
 
 한국어 이름을 일괄 치환할 때는 이름 뒤에 조사가 붙은 자리만 바꾸어 다른 단어 안의 문자열을 건드리지 않는다. 받침이 바뀌면 뒤따르는 조사도 맞춘다. 예를 들어 「넵투누스가」를 「넵튠이」로 바꾼다.
 
-## 수집과 조사
+## 4. 수집과 조사
 
 `pnpm --dir sw/web-bo celeb:relations`는 dry-run이고 `-- --apply`를 붙이면 반영한다. 자동 수집은 가족의 명시 속성을 가족 유형으로 보존하고, 영향·사제·대립의 명시 속성과 공동 창업은 네 사회 축으로 옮긴다. 가족·외부 가족은 신규 사실만 추가하고 기존 기록을 지우지 않는다. 수동·과거 세부 유형은 보존하며 현재 네 축의 자동 행만 갱신한다. 전체 조회와 신규 삽입이 성공한 뒤 이전 자동 행의 잔여분을 제거한다.
 
@@ -42,4 +42,4 @@ Wikidata 속성이 비어 있으면 본문을 직접 조사한다. `-- --supplem
 
 보강은 신원·설명·출처와 같은 축의 중복을 검사한다. `--apply`는 신규 관계만 DB에 넣은 뒤 재조회한다. 출처를 별도 R2 객체로 보관하지 않는다. 기존 설명을 덮어쓰지 않으며 같은 입력 재반영은 새 행을 만들지 않는다. 반영·검수한 임시 조사 파일은 폐기한다.
 
-우선 조사 인물은 `node --env-file=.env --import tsx scripts/celeb/relations-influence-targets.mjs`로 조회한다(`sw/web-bo`에서 실행). 조회수·영향력의 순위, 네 축으로 읽은 내부·외부 영향 관계의 양쪽 수를 사용하며 DB나 후보 파일을 쓰지 않는다. 조사 대상 수와 상위 비율은 이 스크립트의 옵션으로 고른다. 인물별 조사·반영은 [`RESEARCH_RELAY_ALGORITHM.md`](../../../RESEARCH_RELAY_ALGORITHM.md), DB 수정은 [`업데이트 가드`](celeb-00-01-pipeline.md#업데이트-가드)를 따른다.
+우선 조사 인물은 `node --env-file=.env --import tsx scripts/celeb/relations-influence-targets.mjs`로 조회한다(`sw/web-bo`에서 실행). 조회수·영향력의 순위, 네 축으로 읽은 내부·외부 영향 관계의 양쪽 수를 사용하며 DB나 후보 파일을 쓰지 않는다. 조사 대상 수와 상위 비율은 이 스크립트의 옵션으로 고른다. 인물별 조사·반영은 [`RESEARCH_RELAY_ALGORITHM.md`](../../../RESEARCH_RELAY_ALGORITHM.md), DB 수정은 [`업데이트 가드`](celeb-00-01-pipeline.md#7-업데이트-가드)를 따른다.

@@ -7,7 +7,7 @@ description: 셀럽 가상독백(virtual_monologue 한영)을 채운다. 작업�
 
 서비스 반영 작업의 부가데이터 생성·보관 금지와 검증 뒤 전량 폐기는 [데이터 원칙](../../../docs/project/data/README.md)을 따른다.
 
-규칙은 `docs/project/celeb/celeb-04-03-virtual-monologue.md`가 쥔다. 먼저 읽는다. agy는 `agy-antigravity`, GPT는 `codex-gpt` 스킬의 헬퍼를 스크립트가 직접 부른다. 모델 배정은 `docs/project/agent-tools.md`를 따른다.
+규칙은 `docs/project/celeb/celeb-04-03-virtual-monologue.md`가 쥔다. 먼저 읽는다. agy는 `agy-antigravity`, GPT는 `codex-gpt` 스킬의 헬퍼를 스크립트가 직접 부른다. 모델 배정은 `docs/project/agent-02-tools.md`를 따른다.
 
 ```powershell
 node sw/web-bo/scripts/celeb/virtual-monologue.mjs self-test

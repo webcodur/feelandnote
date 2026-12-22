@@ -30,4 +30,4 @@
 | 상태 전이 | [`useBattleGame.ts`](../../sw/web/src/components/features/game/battle/hooks/useBattleGame.ts) |
 | 언어 문구 | [`i18n.ts`](../../sw/web/src/components/features/game/battle/i18n.ts) |
 
-현재 쉼터는 `battle/`의 기존 UI와 게임 진행을 사용한다. `hegemony/`의 대체 구현과 이를 대상으로 한 `hegemony-browser-audit.mjs`·`game-engine-data-audit.ts`는 현재 쉼터 진입 경로를 검증하지 않는다. 아직 남은 검수는 [`games.md`](../todo/games.md)가 쥔다.
+현재 쉼터는 `battle/`의 기존 UI와 게임 진행을 사용한다. `hegemony/`의 대체 구현과 이를 대상으로 한 `hegemony-browser-audit.mjs`·`game-engine-data-audit.ts`는 현재 쉼터 진입 경로를 검증하지 않는다. 아직 남은 검수는 [`games.md`](../todo/todo-05-games.md)가 쥔다.

@@ -2,7 +2,7 @@
 
 실존 인물 명단을 받아 등록·배정·콘텐츠·공개까지 **이 순서로** 탄다. 각 단계의 판정 규격은 링크된 룰북이 쥐고, 여기는 순서와 단계 간 연결만 둔다. 공개 전환의 필수·선택 작업은 [`active 요건`](celeb-00-02-active-requirements.md)으로 판단한다. 인물 한 명의 등록 절차는 [`celeb-00-04-new-figure-checklist.md`](celeb-00-04-new-figure-checklist.md), 두 축 판정은 [`celeb-00-01-pipeline.md`](celeb-00-01-pipeline.md)가 쥔다.
 
-외부 도구는 어느 단계에서건 [`../agent-tools.md`](../agent-tools.md)(툴북)를 따른다. 이 런북의 현재 배정은 툴북 「시나리오 배정 — 실존 인물 등록」이 쥔다 — 모델명·호출법을 각 단계에 박지 않는다.
+외부 도구는 어느 단계에서건 [`../agent-tools.md`](../agent-02-tools.md)(툴북)를 따른다. 이 런북의 현재 배정은 툴북 「시나리오 배정 — 실존 인물 등록」이 쥔다 — 모델명·호출법을 각 단계에 박지 않는다.
 
 ## 0. 명단 수집·검증
 
@@ -12,7 +12,7 @@
 
 ## 1. 임시 등록 원고 작성
 
-- [작업 파일·백업 원칙](../data/README.md#작업-파일백업)에 따른 작업 폴더의 `<분야>.json`에 레코드를 쓴다. 필드 계약은 [`celeb-01-00-profile.md`](celeb-01-00-profile.md), 직군 허용값·수식어는 각각 `celeb-01-00`·[`celeb-01-03-title.md`](celeb-01-03-title.md)의 상수를 따른다.
+- [작업 파일·백업 원칙](../data/README.md#1-작업-파일백업)에 따른 작업 폴더의 `<분야>.json`에 레코드를 쓴다. 필드 계약은 [`celeb-01-00-profile.md`](celeb-01-00-profile.md), 직군 허용값·수식어는 각각 `celeb-01-00`·[`celeb-01-03-title.md`](celeb-01-03-title.md)의 상수를 따른다.
 - bio·title·headline은 한영 모두 작성한다. 한국어는 한국인이 쓴 글답게 한다.
 - 등록 후보가 많으면 소속사·주제별로 파일을 나눈다. 등록 여부는 DB에서 확인한다. 완료 원고를 다음 회차의 원본으로 재사용하지 않는다.
 
@@ -34,7 +34,7 @@
 ## 4. 아바타
 
 - 신원·원본·구도 판정은 [`celeb-08-01-avatar.md`](celeb-08-01-avatar.md), 실행은 `celeb-avatar-register` 스킬이 쥔다.
-- 대량 자동 수집은 `scripts/avatar/batch.ts --scan-db`다. 라이브 등록 전 **신원 감사**가 필수다 — 위키데이터 이름 검색은 동명이인을 잘못 집는다(실측: 드라이런 성공분의 상당수가 다른 인물의 사진이었다). Commons 파일 페이지의 설명·depicts로 실제 인물을 대조하고, 오인 건은 `--exclude-file`로 뺀다.
+- 대량 자동 수집은 `scripts/avatar/batch.ts --scan-db`다. 라이브 등록 전 **신원 감사**가 필수다 — 위키데이터 이름 검색은 동명이인을 잘못 집는다(드라이런 성공분의 상당수가 다른 인물의 사진이다). Commons 파일 페이지의 설명·depicts로 실제 인물을 대조하고, 오인 건은 `--exclude-file`로 뺀다.
 - 라이브 등록은 DB에 사전 검증된 `wikidata_qid`가 있어야 한다(`missing_verified_qid` 차단). 감사를 통과한 인물의 QID를 `celebs.wikidata_qid`에 먼저 기록한 뒤 돌린다.
 - 자동 경로가 빠진 인물(no_qid·confirmed_no_qid·no_p18·face_not_detected)은 단건 `upload.ts --image-url`로 간다 — `--identity-evidence`에 그 인물을 특정하는 독립 근거 URL이 필요하다.
 - 등록 배치마다 정규화(빛 방향 통일·재배치)까지 끝낸다. `celeb-avatar-reframe` 스킬.

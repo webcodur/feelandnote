@@ -4,7 +4,7 @@
 
 파일명의 두 자리 숫자는 실행 단계가 아니라 탐색기 정렬용 도메인 주소다. 두 번째 숫자는 같은 도메인 안의 읽기 순서이며 문서 제목에는 번호를 붙이지 않는다.
 
-## 실존 축별 범위
+## 1. 실존 축별 범위
 
 | 도메인 | `REAL`·`BOTH` | `FICTION` |
 |---|---|---|
@@ -19,16 +19,16 @@
 
 등장·연관 도서는 두 축 어느 쪽과도 무관하게 모든 인물에 붙는다. 관우가 『삼국지연의』를 가지듯 실존 인물도 자신이 등장하는 도서를 가진다.
 
-## 문서 지도
+## 2. 문서 지도
 
 | 주소 | 책임 | 문서 |
 |---|---|---|
 | 00 | 두 축 분기, active 요건, 등록·실행 순서, 공개 상태 | [`celeb-00-01-pipeline.md`](celeb-00-01-pipeline.md) · [`celeb-00-02-active-requirements.md`](celeb-00-02-active-requirements.md) · [`celeb-00-03-real-figure-runbook.md`](celeb-00-03-real-figure-runbook.md) · [`celeb-00-04-new-figure-checklist.md`](celeb-00-04-new-figure-checklist.md) · [`celeb-00-05-publication.md`](celeb-00-05-publication.md) |
 | 01 | 기본 프로필 | [`celeb-01-00-profile.md`](celeb-01-00-profile.md) · [`celeb-01-01-profile-facts.md`](celeb-01-01-profile-facts.md) · [`celeb-01-02-profile-intro.md`](celeb-01-02-profile-intro.md) · [`celeb-01-03-title.md`](celeb-01-03-title.md) |
-| 02 | 감상 콘텐츠와 인물 도서 | [`celeb-02-01-content-research.md`](celeb-02-01-content-research.md) · [`celeb-02-02-content-registration.md`](celeb-02-02-content-registration.md) · [`celeb-02-03-content-review.md`](celeb-02-03-content-review.md) · [`celeb-02-04-content-audit.md`](celeb-02-04-content-audit.md) · [`celeb-02-05-figure-books.md`](celeb-02-05-figure-books.md) · [`celeb-02-06-content-introduction-sources.md`](celeb-02-06-content-introduction-sources.md) · [`celeb-02-07-content-research-techniques.md`](celeb-02-07-content-research-techniques.md) |
+| 02 | 감상 콘텐츠와 인물 도서 | [`celeb-02-01-content-research.md`](celeb-02-01-content-research.md) · [`celeb-02-02-content-registration.md`](celeb-02-02-content-registration.md) · [`celeb-02-03-content-review.md`](celeb-02-03-content-review.md) · [`celeb-02-04-content-audit.md`](celeb-02-04-content-audit.md) · [`celeb-02-05-figure-books.md`](celeb-02-05-figure-books.md) · [`celeb-02-06-content-introduction-sources.md`](celeb-02-06-content-introduction-sources.md) · [`celeb-02-07-content-research-techniques.md`](celeb-02-07-content-research-techniques.md) · [`celeb-02-08-book-introduction-repair.md`](celeb-02-08-book-introduction-repair.md) |
 | 03 | 영향력·스펙트럼 | [`celeb-03-01-influence.md`](celeb-03-01-influence.md) · [`celeb-03-02-spectrum.md`](celeb-03-02-spectrum.md) |
 | 04 | 말투·한마디·상황 대사·가상독백 | [`celeb-04-01-speech.md`](celeb-04-01-speech.md) · [`celeb-04-02-speech-pipeline.md`](celeb-04-02-speech-pipeline.md) · [`celeb-04-03-virtual-monologue.md`](celeb-04-03-virtual-monologue.md) |
-| 05 | 읽어보기 인물 안내·독서 방식 | [`celeb-05-01-reading.md`](celeb-05-01-reading.md) · [`celeb-05-02-reading-way.md`](celeb-05-02-reading-way.md) |
+| 05 | 읽어보기 인물 안내·독서 방식 | [`celeb-05-01-reading.md`](celeb-05-01-reading.md) · [`celeb-05-02-reading-way.md`](celeb-05-02-reading-way.md) · [`celeb-05-03-reading-way-tools.md`](celeb-05-03-reading-way-tools.md) · [`celeb-05-04-reading-voice.md`](celeb-05-04-reading-voice.md) |
 | 06 | 생애·서사 연표 | [`celeb-06-01-timeline.md`](celeb-06-01-timeline.md) · [`celeb-06-02-timeline-real-relay.md`](celeb-06-02-timeline-real-relay.md) · [`celeb-06-03-timeline-fiction-relay.md`](celeb-06-03-timeline-fiction-relay.md) |
 | 07 | 인물 관계 | [`celeb-07-01-relations.md`](celeb-07-01-relations.md) |
 | 08 | 이미지와 상세 세계 표현 | [`celeb-08-00-image-map.md`](celeb-08-00-image-map.md) · [`celeb-08-01-avatar.md`](celeb-08-01-avatar.md) · [`celeb-08-02-hero-photo.md`](celeb-08-02-hero-photo.md) · [`celeb-08-03-detail-themes.md`](celeb-08-03-detail-themes.md) · [`celeb-08-04-world-banners.md`](celeb-08-04-world-banners.md) · [`celeb-08-05-portrait-poses.md`](celeb-08-05-portrait-poses.md) |

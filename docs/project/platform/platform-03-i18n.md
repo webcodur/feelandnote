@@ -39,7 +39,7 @@ pnpm audit:i18n:routes -- --slugs=<slug> --screenshots=.artifacts/i18n-audit   #
 
 게시판(자유게시판·피드백·공용 댓글)은 `locale` 필드와 `ko|en` 제약으로 언어를 가른다. 영문 게시판에 한국어 UGC를 노출하지 않는다. 공지는 `title_en`·`content_en`이 필수이고 관리자 공지 폼이 한영 동시 입력을 요구한다.
 
-개발 중인 게임 UI는 번역 대상에서 뺐다(공용 메시지 키가 있어도 게임 코드 완료로 보지 않는다). 남은 다국어 작업은 [`docs/todo/web.md`](../../todo/web.md) 「다국어」가 쥔다.
+개발 중인 게임 UI는 번역 대상에서 뺐다(공용 메시지 키가 있어도 게임 코드 완료로 보지 않는다). 남은 다국어 작업은 [`docs/todo/todo-01-web.md`](../../todo/todo-01-web.md) 「다국어」가 쥔다.
 
 ## 4. 셀럽 감상경위 번역
 

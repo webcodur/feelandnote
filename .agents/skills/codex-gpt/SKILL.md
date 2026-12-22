@@ -20,7 +20,7 @@ codex exec - -m gpt-6.1-sol --output-last-message OUT.txt --color never
 2. **결과는 `--output-last-message` 파일로 받는다.** stdout에는 세션 헤더(workdir/model/session id), 프롬프트 에코, `tokens used` 같은 노이즈가 섞여 파싱이 지저분하다.
 3. `--color never` 로 ANSI 코드를 없앤다.
 
-GPT 호출은 모두 `gpt-6.1-sol`을 쓴다. 헬퍼 기본 reasoning effort는 `xhigh`이며 호출부가 필요에 맞게 지정한다. 현재 작업별 도구 배정은 `docs/project/agent-tools.md`를 따른다. 영향력·스펙트럼 채점은 GPT에 맡기지 않는다.
+GPT 호출은 모두 `gpt-6.1-sol`을 쓴다. 헬퍼 기본 reasoning effort는 `xhigh`이며 호출부가 필요에 맞게 지정한다. 현재 작업별 도구 배정은 `docs/project/agent-02-tools.md`를 따른다. 영향력·스펙트럼 채점은 GPT에 맡기지 않는다.
 
 ## 스크립트에서 부를 때 (Windows 함정)
 
@@ -60,7 +60,7 @@ ERROR codex_core::session::session: failed to load skill ...: missing YAML front
 
 ## 이미지 생성 (codex 내장 image_gen)
 
-구독제라 종량 과금 없음, rate limit만 있다. 발주 원칙(구도·시선·REF 사용법)은 `docs/project/production/prod-01-image-generation.md`, API 직접 호출 규격·비용은 `docs/resource/res-31-openai-usage.md`. 여기는 **codex로 부를 때의 실행 규칙만** 둔다.
+구독제라 종량 과금 없음, rate limit만 있다. 발주 원칙(구도·시선·REF 사용법)은 `docs/project/production/prod-01-01-image-prompting.md`, API 직접 호출 규격·비용은 `docs/resource/res-31-openai-usage.md`. 여기는 **codex로 부를 때의 실행 규칙만** 둔다.
 
 ```bash
 codex exec - -m gpt-6.1-sol --skip-git-repo-check \
@@ -147,4 +147,4 @@ GPT-5.6은 한국어 문체가 자연스럽고 사실 정확도가 높으며 한
 | `agy-antigravity` | 제미니 (agy) | `scripts/agy-call.mjs` |
 | `devin-swe` | Devin SWE-2 (devin) | `scripts/devin-call.mjs` |
 
-착수 규칙은 `docs/project/agent-rules.md` 「도구」 30~31번이다.
+착수 규칙은 `AGENTS.md`「위임과 외부 CLI」다.
