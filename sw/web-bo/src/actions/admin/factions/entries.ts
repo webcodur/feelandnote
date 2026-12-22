@@ -22,7 +22,7 @@ export interface FactionEntry {
   id: string
   name: string
   name_en: string | null
-  /** 한 줄 정의 — 이름 아래와 검색 설명 첫 문장. L2만 두고 L1은 null. 규칙은 docs/project/service/service-01-explore.md 「한 줄 정의」 */
+  /** 한 줄 정의 — 이름 아래와 검색 설명 첫 문장. L2만 두고 L1은 null. 규칙은 docs/project/service/service-01-03-explore-faction.md 「한 줄 정의」 */
   headline: string | null
   headline_en: string | null
   description: string | null

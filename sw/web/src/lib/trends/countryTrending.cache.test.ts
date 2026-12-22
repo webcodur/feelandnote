@@ -4,8 +4,7 @@ import { createRequire } from 'node:module'
 import { test } from 'node:test'
 import ts from 'typescript'
 import { coalescePublicRead } from '../coalescePublicRead'
-import { matchTrendingPeople, parseTrendPage, resolveCountryTrendingPeople } from './trendMatching'
-import { TREND_PERIOD_HOURS } from '../../constants/trendCountries'
+import { matchTrendingPeople, parseTrendPage, resolveCountryTrendingPeople, trendPageUrl } from './trendMatching'
 import type { CountryTrendingPeople } from './trendMatching'
 
 const require = createRequire(import.meta.url)
@@ -20,8 +19,7 @@ function fixture() {
   const mocks: { [key: string]: unknown } = {
     'next/cache': { unstable_cache: (read: unknown) => read },
     '@/lib/coalescePublicRead': { coalescePublicRead },
-    '@/constants/trendCountries': { TREND_PERIOD_HOURS },
-    './trendMatching': { matchTrendingPeople, parseTrendPage, resolveCountryTrendingPeople },
+    './trendMatching': { matchTrendingPeople, parseTrendPage, resolveCountryTrendingPeople, trendPageUrl },
     '@/lib/db/static': { createStaticClient: () => ({}) },
     '@feelandnote/shared/lib/paginate': {
       selectAllPages: async () => {

@@ -160,7 +160,7 @@ async function fetchCuratedPaths(): Promise<string[]> {
 /**
  * 신화·세력 한 편의 주소(26.09.29). 화면이 여는 것과 같은 조건만 싣는다 — 신화는 공개(published),
  * 세력은 도감 노출(is_featured), 둘 다 slug가 있고 숨기지 않은 인물이 한 명 이상이다. 등재해 놓고 404를
- * 돌려주면 모순 신호다(ops-02-seo 「판정에서 굳은 원칙」 6).
+ * 돌려주면 모순 신호다(ops-02-02-seo-principles.md 「판정에서 굳은 원칙」 6).
  */
 async function fetchAtlasPaths(): Promise<string[]> {
   type AtlasRow = { id: string; slug: string; is_myth: boolean; published: boolean; is_featured: boolean }

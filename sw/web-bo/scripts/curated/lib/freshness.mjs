@@ -1,4 +1,4 @@
-// 기관 목록 최신 확인 방법(SSoT). 키는 `기관 slug/목록 slug`. 규칙 설명: docs/project/service/service-03-curated-lists.md 「6. 최신 확인」.
+// 기관 목록 최신 확인 방법(SSoT). 키는 `기관 slug/목록 slug`. 규칙 설명: docs/project/service/service-03-03-curated-operations.md 「6. 최신 확인」.
 // kind
 //   annual  — 해마다 수상작·선정작이 쌓인다. when(발표 달)이 지났는데 기대 연도의 항목이 없으면 출처(source_url)에서 새 회차를 확인한다.
 //   edition — 기관이 판을 거듭 내는 목록의 한 판이다. 기관 페이지에서 더 새 판이 나왔는지 본다(새 판은 series_key로 묶은 새 목록).
@@ -13,6 +13,8 @@ const of = (kind, note = null) => ({kind, ...(note ? {note} : {})});
 
 export const FRESHNESS = {
   // ── BOOK · 상 ──
+  'swedish-academy/nobel-literature-cited-works': of('living', '1965년 이후 공식 시상 사유에 특정 작품이 지목된 사례는 없으나, 노벨재단 공식 통계 페이지(particular literary work)에 추가 항목이 생겼는지 확인한다'),
+  'swedish-academy/nobel-literature-laureate-works': annual([10], 'announce', '10월 새 수상자 발표 후 Goodreads 최다 평가 단독 대표작을 추가한다'),
   'booker-prize-foundation/booker-prize-winners': annual([11]),
   'booker-prize-foundation/international-booker-prize-winners': annual([5]),
   'pulitzer-prize/pulitzer-fiction-winners': annual([5]),

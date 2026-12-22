@@ -1,19 +1,16 @@
 /** AGM → AGY → Gemini audit. Temporary checkpoints contain IDs and pending work, never a DB dump. */
-import { execFileSync } from 'node:child_process'
-import { existsSync, readFileSync, writeFileSync, renameSync, mkdirSync, readdirSync, statSync, openSync, closeSync, unlinkSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync, renameSync, mkdirSync, openSync, closeSync, unlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { resolve, join, relative, isAbsolute } from 'node:path'
 import { parseEnv } from 'node:util'
 import { randomUUID } from 'node:crypto'
 import { REPO_ROOT } from '../lib/paths.ts'
-import { agyCall } from '../../../../.agents/skills/agy-antigravity/scripts/agy-call.mjs'
+import { createAgyRotation } from '../../../../.agents/skills/agy-antigravity/scripts/agy-rotation.mjs'
 import { BIO_AUDIT, RULEBOOKS, fingerprint, hash, validateResult, parseResult, researchPrompt,
-  sampleRecords, windowDigest, validateApproval, parseAccounts, guardedPatch, writeDisposition, recoverResearchWindow, discoveryPrompt } from './bio-audit-contract.mjs'
+  sampleRecords, windowDigest, validateApproval, guardedPatch, writeDisposition, recoverResearchWindow, discoveryPrompt } from './bio-audit-contract.mjs'
 import { researchEvidence } from './bio-audit-sources.mjs'
 
 const ROOT = REPO_ROOT
-const AGM = process.env.AGM_BIN || join(process.env.USERPROFILE || '', 'go/bin/agm.exe')
-const LOGS = join(process.env.USERPROFILE || '', '.gemini/antigravity-cli/log')
 const sleep = ms => new Promise(done => setTimeout(done, ms))
 const alive = pid => { try { process.kill(pid, 0); return true } catch { return false } }
 const cli = process.argv.slice(2), command = cli.shift() || 'help'
@@ -77,71 +74,28 @@ function mcpPreflight() {
   const value = JSON.parse(readFileSync(config, 'utf8'))
   if (Object.values(value.mcpServers || {}).some(server => !server.disabled)) throw new Error('Active global AGY MCP: use an isolated profile before generation')
 }
-const agmOutput = () => execFileSync(AGM, ['list'], { encoding: 'utf8', windowsHide: true, timeout: 30_000 })
-function ensureAccount(excluded = new Set()) {
-  const accounts = parseAccounts(agmOutput())
-  const current = accounts.find(account => account.active)
-  if (current && !excluded.has(current.account) && current.flash >= BIO_AUDIT.minimumQuota) return
-  const next = accounts.filter(account => !excluded.has(account.account) && account.flash >= BIO_AUDIT.minimumQuota)
-    .sort((a, b) => b.flash - a.flash)[0]
-  if (!next) throw new Error('QUOTA_POOL_EXHAUSTED')
-  if (next.expired) execFileSync(AGM, ['validate'], { encoding: 'utf8', windowsHide: true, timeout: 90_000 })
-  execFileSync(AGM, ['switch', next.account, '--target', 'agy'], { encoding: 'utf8', windowsHide: true, timeout: 30_000 })
-  if (!parseAccounts(agmOutput()).some(account => account.account === next.account && account.active)) throw new Error('AGM switch not confirmed')
-  emit('account_switched') // Never print account identifiers or token material.
-}
-function matchingQuotaLog(startedAt, marker, usedAccount) {
-  if (!existsSync(LOGS)) return false
-  for (const name of readdirSync(LOGS).filter(name => /^cli-.*\.log$/.test(name)).sort().reverse().slice(0, 24)) {
-    // The marker binds the log to this request, rather than another user's concurrent agy session.
-    if (statSync(join(LOGS, name)).mtimeMs < startedAt) continue
-    const text = readFileSync(join(LOGS, name), 'utf8')
-    if ((text.includes(marker) || usedAccount && text.includes(`email=${usedAccount}`)) && /Individual quota reached/i.test(text)) return true
-  }
-  return false
-}
-let accountChange = Promise.resolve()
-const exhaustedAccounts = new Set()
-async function switchQuotaAccount(failedAccount) {
-  accountChange = accountChange.then(() => {
-    if (failedAccount) exhaustedAccounts.add(failedAccount)
-    ensureAccount(exhaustedAccounts)
-  }).catch(error => {
-    if (/QUOTA_POOL_EXHAUSTED/.test(error.message)) throw error
-    throw new Error('ACCOUNT_SWITCH_FAILED: ' + String(error.message).slice(0, 150))
-  })
-  return accountChange
-}
+const agy = createAgyRotation({ allowSwitch: true })
 async function generate(person, feedback) {
-  await accountChange
   mcpPreflight()
-  const usedAccount = parseAccounts(agmOutput()).find(account => account.active)?.account
-  const marker = `bio-audit-request-${randomUUID()}`, startedAt = Date.now()
+  const marker = 'bio-audit-request-' + randomUUID()
   try {
     return await researchEvidence(person, feedback, {
-      discover: async context => parseResult(await agyCall(`${marker}\n${discoveryPrompt(person, context)}`, {
-      repoRoot: ROOT, model: BIO_AUDIT.model, timeoutMs: BIO_AUDIT.timeoutMs, disableSlashCommands: true, privateLog: true,
-      jsonSchema: { type: 'object', properties: { id: { type: 'string' }, urls: { type: 'array', items: { type: 'string' } }, notes: { type: 'string' } }, required: ['id','urls','notes'], additionalProperties: false },
+      discover: async context => parseResult(await agy(marker + '\n' + discoveryPrompt(person, context), {
+        repoRoot: ROOT, timeoutMs: BIO_AUDIT.timeoutMs, disableSlashCommands: true,
+        jsonSchema: { type: 'object', properties: { id: { type: 'string' }, urls: { type: 'array', items: { type: 'string' } }, notes: { type: 'string' } }, required: ['id','urls','notes'], additionalProperties: false },
       })),
       onSources: detail => emit('sources_fetched', { slug: person.slug, ...detail }),
-      assess: async (materials, context) => parseResult(await agyCall(`${marker}-assessment\n${researchPrompt(person, context, materials)}`, {
-      docs: RULEBOOKS, repoRoot: ROOT, model: BIO_AUDIT.model, timeoutMs: BIO_AUDIT.timeoutMs,
-      disableSlashCommands: true, privateLog: true,
+      assess: async (materials, context) => parseResult(await agy(marker + '-assessment\n' + researchPrompt(person, context, materials), {
+        docs: RULEBOOKS, repoRoot: ROOT, timeoutMs: BIO_AUDIT.timeoutMs, disableSlashCommands: true,
       })),
     })
   } catch (error) {
-    if (error.quotaExhausted || /Individual quota reached/i.test(error.message) || matchingQuotaLog(startedAt, marker, usedAccount)) {
-      await switchQuotaAccount(usedAccount)
-      throw new Error('RETRY_AFTER_ACCOUNT_SWITCH')
-    }
-    if (/時間|시간 초과|timeout/i.test(error.message)) {
+    if (/agy 시간 초과/.test(error.message)) {
       try {
-        const probeMarker = `bio-audit-probe-${randomUUID()}`
-        const probe = await agyCall(`${probeMarker} Reply with exactly: OK. No tools.`,
-          { model: BIO_AUDIT.model, timeoutMs: 60_000, disableSlashCommands: true, privateLog: true })
+        const probe = await agy('Reply with exactly: OK. No tools.', { timeoutMs: 60_000, disableSlashCommands: true })
         if (!/\bOK\b/.test(probe)) throw new Error('probe failed')
       } catch (probeError) {
-        if (probeError.quotaExhausted || /Individual quota reached/i.test(probeError.message) || matchingQuotaLog(startedAt, marker, usedAccount)) { await switchQuotaAccount(usedAccount); throw new Error('RETRY_AFTER_ACCOUNT_SWITCH') }
+        if (probeError.globalStop) throw probeError
         throw new Error('AGY_UNRESPONSIVE')
       }
     }
@@ -195,7 +149,7 @@ async function applyWindow(state, db, review) {
   state.pending = null; state.stage = 'researching'; save(state)
 }
 async function runner() {
-  mcpPreflight(); ensureAccount()
+  mcpPreflight()
   takeLock()
   const db = database(), state = readState()
   if (!state.pending && existsSync(reviewPath)) unlinkSync(reviewPath)
@@ -261,8 +215,7 @@ async function runner() {
             emit('research_finished', { slug: person.slug, decision: result.decision })
           } catch (error) {
             const reason = String(error.message).slice(0, 500)
-            if (/AGY_UNRESPONSIVE|QUOTA_POOL_EXHAUSTED|ACCOUNT_SWITCH_FAILED|Active global AGY/.test(reason)) fatal = reason
-            if (reason === 'RETRY_AFTER_ACCOUNT_SWITCH') state.attempts[id]--
+            if (error.globalStop || /AGY_UNRESPONSIVE|Active global AGY/.test(reason)) fatal = reason
             if ((state.attempts[id] || 0) >= BIO_AUDIT.maxAttempts && !fatal) state.held[id] = reason
             else state.queue.push(id)
             state.feedback[id] = `직전 작업 실패를 해결하고 실제 출처로 다시 검수: ${reason}`
@@ -296,7 +249,7 @@ async function main() {
     if (existsSync(statePath)) throw new Error('Run already exists')
     const scope = option('scope') || 'all-active'
     if (!['all-active', 'real-light'].includes(scope)) throw new Error('Unknown scope')
-    mcpPreflight(); ensureAccount()
+    mcpPreflight()
     const people = await listPeople(database(), scope)
     if (!people.length) throw new Error('Empty population')
     people.sort((a, b) => Number(!(a.celeb_tier === 'light' && a.celeb_reality === 'REAL'))

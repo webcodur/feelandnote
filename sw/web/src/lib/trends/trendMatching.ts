@@ -39,6 +39,11 @@ export interface TrendSearch {
   started: number
 }
 
+/** Google's public "Trending now" page for one country; parseTrendPage reads it. Shared with the shorts trend tool. */
+export function trendPageUrl(country: TrendCountry): string {
+  return `https://trends.google.com/trending?geo=${country}&hl=en&hours=${TREND_PERIOD_HOURS}`
+}
+
 /** Searches drop or add spaces ("런정 페이"), so spaces are ignored. Keep punctuation and accents: broad token matching can mistake companies or namesakes for people. */
 export function normalizeTrendName(value: string): string {
   return value.normalize('NFKC').replace(/\s+/gu, '').toLowerCase()

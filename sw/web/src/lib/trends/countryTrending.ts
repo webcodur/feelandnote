@@ -1,7 +1,7 @@
 import { unstable_cache } from 'next/cache'
 import { CACHE_TAGS } from '@feelandnote/shared/constants/cache-tags'
 import { selectAllPages } from '@feelandnote/shared/lib/paginate'
-import { TREND_PERIOD_HOURS, type TrendCountry } from '@/constants/trendCountries'
+import type { TrendCountry } from '@/constants/trendCountries'
 import { createStaticClient } from '@/lib/db/static'
 import { rawFetch } from '@/lib/rawFetch'
 import { coalescePublicRead } from '@/lib/coalescePublicRead'
@@ -9,6 +9,7 @@ import {
   matchTrendingPeople,
   parseTrendPage,
   resolveCountryTrendingPeople,
+  trendPageUrl,
   type CountryTrendingPeople,
   type RegisteredTrendPerson,
   type TrendMatch,
@@ -33,7 +34,7 @@ const getRegisteredPeople = unstable_cache(async (): Promise<RegisteredTrendPers
 })
 
 async function fetchCountryMatches(country: TrendCountry): Promise<TrendMatch[]> {
-  const response = await rawFetch(`https://trends.google.com/trending?geo=${country}&hl=en&hours=${TREND_PERIOD_HOURS}`, {
+  const response = await rawFetch(trendPageUrl(country), {
     signal: AbortSignal.timeout(TREND_REQUEST_TIMEOUT_MS),
     headers: { Accept: 'text/html' },
   })

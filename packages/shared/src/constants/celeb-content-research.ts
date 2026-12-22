@@ -54,7 +54,7 @@ export function resolveCelebContentCount(
  */
 export const CELEB_CONTENT_RESEARCH_SOURCES = [
   { key: 'web_search', label: '웹 통합·유형별 검색' },
-  { key: 'recommend_pages', label: '추천사 페이지(알라딘·YES24·아마존)' },
+  { key: 'recommend_pages', label: '추천사 페이지(알라딘·YES24)' },
   { key: 'interviews', label: '인터뷰 기사·문답' },
   { key: 'broadcasts', label: '방송 출연' },
   { key: 'podcasts', label: '팟캐스트' },
