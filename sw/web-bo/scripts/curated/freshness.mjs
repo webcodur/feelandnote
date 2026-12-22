@@ -1,4 +1,4 @@
-// 기관 목록 최신 확인 작업표를 만든다(읽기만). 확인 방법은 lib/freshness.mjs, 절차는 service-03-curated-lists.md 「6. 최신 확인」.
+// 기관 목록 최신 확인 작업표를 만든다(읽기만). 확인 방법은 lib/freshness.mjs, 절차는 service-03-03-curated-operations.md 「6. 최신 확인」.
 // node --env-file=.env scripts/curated/freshness.mjs [--out=<절대경로 JSON>]
 // 상태: stale(기대 연도 항목 없음 → 출처에서 새 회차 확인·추가) / due(발표 달 — 출처 확인) / ok / source(edition·living — 출처와 대조) / alive(fixed·ended — 출처 생존만)
 import fs from 'node:fs';

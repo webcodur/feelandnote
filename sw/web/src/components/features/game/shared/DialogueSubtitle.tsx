@@ -172,7 +172,7 @@ export default function DialogueSubtitle({ subtitle, voiceMuted, onToggleMute, c
     if (subtitle.audioUrl && !voiceMuted) {
       const finish = beginOperation("dialogue_audio", subtitle.label ?? "greeting");
       audioOutcomeRef.current = finish;
-      // 인물별 재생 배속. 게임 대사에서는 한국어에만 걸린다(docs/continuous/celeb-tts-dialogue.md).
+      // 인물별 재생 배속. 게임 대사에서는 한국어에만 걸린다(docs/continuous/cont-21-celeb-tts-dialogue.md).
       const rate = locale === "ko" && subtitle.voiceSpeed ? subtitle.voiceSpeed : 1;
       const audio = new Audio();
       registerVoice(audio);

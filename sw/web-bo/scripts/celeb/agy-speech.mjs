@@ -9,8 +9,7 @@
  *   - 이 배치 대상은 speech_tone 도 비어 있으므로 모델이 6코드 중 하나를 고른다.
  *
  * agy는 search_web 도구로 조사한다. 출처 URL 을 지어내면 검사에서 걸린다.
- * 계정이 죽으면 --accounts 목록 순서대로 agm switch --target agy 후 생존 프로브를 해
- * 살아있는 계정으로 이어 돈다. agm list 의 잔량 수치는 실제 주간 쿼터와 다르다.
+ * 한도에 도달하면 Hydrogen High를 쓸 수 있는 다음 계정으로 전환한다.
  * 재실행 안전: 이미 대사 행이 있거나 이미 만들어 둔 인물은 건너뛴다.
  *
  * 실행 (sw/web-bo 에서):
@@ -21,11 +20,10 @@
 
 import path from 'node:path'
 import fs from 'node:fs'
-import { spawnSync } from 'node:child_process'
-import { homedir } from 'node:os'
 import { config } from 'dotenv'
 import { createClient } from '@feelandnote/db'
-import { agyCall } from '../../../../.agents/skills/agy-antigravity/scripts/agy-call.mjs'
+import { SPEECH_QUOTE_MAX_KO } from '../lib/celeb-speech-research.ts'
+import { createAgyRotation } from '../../../../.agents/skills/agy-antigravity/scripts/agy-rotation.mjs'
 
 config({ path: path.resolve(process.cwd(), '.env'), quiet: true })
 const db = createClient(process.env.NEXT_PUBLIC_DB_API_URL, process.env.DB_SECRET_KEY, {
@@ -39,8 +37,7 @@ const CONC = Number(arg('--conc', '2'))
 const LIST_ONLY = process.argv.includes('--list')
 // --no-switch: 생존 계정이 하나뿐일 때 쓴다. 쿼터 소진 시 죽은 계정으로 헛돌지 않고 즉시 멈춘다.
 const NO_SWITCH = process.argv.includes('--no-switch')
-// --accounts a@x,b@y: 전환 후보를 이 순서로만 순회한다. agm list 의 잔량 수치는 실제와 다르므로
-// 프로 계정처럼 재사용 가능성이 확인된 계정만 명시해 쓴다. 지정 없으면 agm list 에서 고른다.
+// --accounts a@x,b@y: 이 계정들로 후보를 제한한다.
 const ROTATION = (arg('--accounts', '') || '').split(',').map((s) => s.trim()).filter(Boolean)
 // --slugs 는 이미 대사 행이 있는 인물도 강제로 다시 만든다.
 const ONLY_SLUGS = (arg('--slugs', '') || '').split(',').map((s) => s.trim()).filter(Boolean)
@@ -50,68 +47,11 @@ const SHARD = (() => { const m = (arg('--shard', '') || '').match(/^(\d+)\/(\d+)
 const SITUATIONS = ['greeting', 'roll_call', 'deploy', 'battle_win', 'battle_draw', 'battle_lose', 'clash_attack']
 // scripts/lib/celeb-speech-research.ts 의 SPEECH_LINE_MAX_KO 와 같은 값. 그쪽이 바뀌면 여기도 맞춘다.
 const LINE_MAX = { greeting: 40, roll_call: 40, deploy: 35, battle_win: 40, battle_draw: 40, battle_lose: 40, clash_attack: 25 }
-const QUOTE_MAX = 50
+const QUOTE_MAX = SPEECH_QUOTE_MAX_KO
 const TONES = ['loyal', 'composed', 'bold', 'humble', 'gentle', 'free']
 const TONE_HINT = {
   bold: '단언·선언·명령', composed: '절제·관조', gentle: '부드럽고 따뜻한 구어',
   free: '격식에 덜 얽힌 거침없는 구어', humble: '겸양', loyal: '의무·사명',
-}
-
-/** 계정 일일 쿼터 소진 신호는 `Individual quota reached`뿐이다. `RESOURCE_EXHAUSTED`는
- * 모델 서버의 순간 용량 한도(Resets in 0s)라 계정 전환으로 풀리지 않으므로 재시도가 답이다. */
-function agyQuotaExhausted() {
-  try {
-    const dir = path.resolve(process.env.GEMINI_CLI_HOME ?? path.join(homedir(), '.gemini'), 'antigravity-cli/log')
-    const latest = fs.readdirSync(dir).filter((n) => n.endsWith('.log'))
-      .map((n) => ({ n, t: fs.statSync(path.resolve(dir, n)).mtimeMs }))
-      .sort((a, b) => b.t - a.t)[0]
-    return !!latest && /Individual quota reached/.test(
-      fs.readFileSync(path.resolve(dir, latest.n), 'utf8').slice(-20000))
-  } catch { return false }
-}
-
-/** 이번 실행에서 죽은 것으로 판정된 계정. 같은 세션에서 다시 프로브하지 않는다.
- * 프로 계정의 주간 쿼터는 세션 안에 되살아나지 않고, 자격 미달은 영구적이다. */
-const deadAccounts = new Set()
-
-function agmActive() {
-  try {
-    const st = spawnSync('agm', ['status'], { encoding: 'utf8', timeout: 30000 })
-    return String(st.stdout).match(/Active Account:\s*(\S+@\S+)/)?.[1] ?? null
-  } catch { return null }
-}
-
-/** 후보 계정으로 CLI만 넘기고 실제 호출이 사는지 확인한다. agm list 의 잔량 수치는
- * 주간 쿼터와 무관하게 100%로 남아 있어 실측 프로브만 믿는다. 살아있는 계정 이메일이나 null. */
-async function agyRotate(current) {
-  let candidates = ROTATION
-  if (!candidates.length) {
-    try {
-      const list = spawnSync('agm', ['list'], { encoding: 'utf8', timeout: 60000 })
-      for (const line of String(list.stdout).split('\n')) {
-        const m = line.match(/^\s*(\S+@\S+)\s+(.*?)\s+(\d+)%/)
-        if (m && !m[2].includes('token-exp')) candidates.push(m[1])
-      }
-    } catch {}
-  }
-  for (const email of candidates) {
-    if (email === current || deadAccounts.has(email)) continue
-    const r = spawnSync('agm', ['switch', email, '--target', 'agy'], { input: 'y\n', encoding: 'utf8', timeout: 60000 })
-    if (r.status !== 0) { deadAccounts.add(email); continue }
-    console.log(`   [agm switch --target agy] ${email} — 프로브`)
-    if (await agyAlive()) return email
-    deadAccounts.add(email)
-    console.log(`   [probe dead] ${email}`)
-  }
-  return null
-}
-
-/** 타임아웃이 이유 없는 무응답인지 가른다. */
-async function agyAlive() {
-  try {
-    const out = await agyCall('Reply with exactly: OK', { timeoutMs: 60000 })
-    return /\bOK\b/.test(out)
-  } catch { return false }
 }
 
 function buildPrompt(r, { web = false } = {}) {
@@ -170,7 +110,7 @@ function buildPrompt(r, { web = false } = {}) {
 
 greeting 40자 · roll_call 40자 · **deploy 35자** · battle_win 40자 · battle_draw 40자 · battle_lose 40자 · **clash_attack 25자**
 
-공백과 문장부호를 포함해 센다. 상한을 넘기느니 문장을 자르고 한 가지만 남긴다. 두 문장을 이어 붙이지 말고 한 호흡으로 끝낸다. 한마디(quote_ko)는 50자 이내다. 글자 수를 스크립트로 세지 말고 눈대중으로 맞춘다.
+공백과 문장부호를 포함해 센다. 상한을 넘기느니 문장을 자르고 한 가지만 남긴다. 상황 대사는 두 문장을 이어 붙이지 말고 한 호흡으로 끝낸다. 한마디(quote_ko)는 ${QUOTE_MAX}자 이내이고, 원문 발언을 줄이거나 떨어진 대목과 합치지 않는다. 글자 수를 스크립트로 세지 말고 눈대중으로 맞춘다.
 
 각 상황에 **서로 다른 3개**를 쓴다(총 21개).
 
@@ -292,16 +232,15 @@ async function main() {
   console.log(`이번 회차 ${todo.length}명 (동시 ${CONC})`)
 
   const queue = [...todo]
-  let done = 0, failed = 0, switched = 0, unavail = 0, halted = false
-  let currentAcct = agmActive()
-  console.log(`agy 계정: ${currentAcct ?? '미확인'}`)
+  let done = 0, failed = 0, unavail = 0, halted = false
+  const agy = createAgyRotation({ allowSwitch: !NO_SWITCH, onlyAccounts: ROTATION })
 
   const worker = async () => {
     for (;;) {
       const r = queue.shift()
       if (!r || halted) return
       try {
-        const text = await agyCall(buildPrompt(r), { timeoutMs: 600000 })
+        const text = await agy(buildPrompt(r), { timeoutMs: 600000 })
         const { ok, issues } = validate(text, r)
         if (!ok) {
           failed++
@@ -314,25 +253,9 @@ async function main() {
         console.log(`OK   ${r.nickname} [${ok.tone}] — ${ok.unavailable ? '한마디 없음' : `한마디 «${ok.quote_ko.slice(0, 30)}»`} (누적 ${done})`)
       } catch (e) {
         const msg = String(e.message)
-        // 계정이 죽은 신호: 주간 쿼터(`Individual quota reached`)·자격 미달·프로브 불통.
-        // RESOURCE_EXHAUSTED·503·그냥 시간 초과는 모델 서버의 순간 용량 문제라
-        // 전환으로 안 풀리므로 잠시 쉬고 같은 계정으로 다시 돌린다.
-        const accountDead = /Individual quota reached|not eligible|Eligibility check/i.test(msg)
-          || (/시간 초과/.test(msg) && (agyQuotaExhausted() || !(await agyAlive())))
-        if (accountDead) {
-          if (currentAcct) deadAccounts.add(currentAcct)
-          queue.unshift(r)
-          if (!NO_SWITCH) {
-            const next = await agyRotate(currentAcct)
-            if (next) {
-              currentAcct = next
-              switched++
-              console.log(`SWITCH → ${next} (${switched}회) — 이어 돈다`)
-              continue
-            }
-          }
+        if (e.globalStop) {
           halted = true
-          console.log(`HALT ${r.nickname} — 쓸 수 있는 계정 없음. 충전 뒤 같은 명령으로 이어 돌린다`)
+          console.log('HALT ' + msg)
           return
         }
         const transient = /시간 초과|RESOURCE_EXHAUSTED|UNAVAILABLE|429|503|capacity/i.test(msg)
@@ -350,7 +273,7 @@ async function main() {
   }
 
   await Promise.all(Array.from({ length: Math.min(CONC, todo.length) }, worker))
-  console.log(`\n생성 ${done}명 (한마디 확보 ${done - unavail} / 없음 ${unavail}) · 실패 ${failed} · 계정전환 ${switched}`)
+  console.log(`\n생성 ${done}명 (한마디 확보 ${done - unavail} / 없음 ${unavail}) · 실패 ${failed}`)
   console.log(`출력: ${OUT_DIR}`)
   if (halted) process.exit(3)
 }

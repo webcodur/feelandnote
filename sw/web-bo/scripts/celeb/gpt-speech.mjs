@@ -24,6 +24,7 @@ import path from 'node:path'
 import fs from 'node:fs'
 import { config } from 'dotenv'
 import { createClient } from '@feelandnote/db'
+import { SPEECH_QUOTE_MAX_KO } from '../lib/celeb-speech-research.ts'
 import { codexCall, looksRateLimited } from '../../../../.agents/skills/codex-gpt/scripts/codex-call.mjs'
 
 config({ path: path.resolve(process.cwd(), '.env'), quiet: true })
@@ -42,7 +43,7 @@ const ONLY_SLUGS = (arg('--slugs', '') || '').split(',').map((s) => s.trim()).fi
 const SITUATIONS = ['greeting', 'roll_call', 'deploy', 'battle_win', 'battle_draw', 'battle_lose', 'clash_attack']
 // scripts/lib/celeb-speech-research.ts 의 SPEECH_LINE_MAX_KO 와 같은 값. 그쪽이 바뀌면 여기도 맞춘다.
 const LINE_MAX = { greeting: 40, roll_call: 40, deploy: 35, battle_win: 40, battle_draw: 40, battle_lose: 40, clash_attack: 25 }
-const QUOTE_MAX = 50
+const QUOTE_MAX = SPEECH_QUOTE_MAX_KO
 const TONE_HINT = {
   bold: '단언·선언·명령', composed: '절제·관조', gentle: '부드럽고 따뜻한 구어',
   free: '격식에 덜 얽힌 거침없는 구어', humble: '겸양', loyal: '의무·사명',
@@ -91,7 +92,7 @@ function buildPrompt(r) {
 
 greeting 40자 · roll_call 40자 · **deploy 35자** · battle_win 40자 · battle_draw 40자 · battle_lose 40자 · **clash_attack 25자**
 
-공백과 문장부호를 포함해 센다. 상한을 넘기느니 문장을 자르고 한 가지만 남긴다. 두 문장을 이어 붙이지 말고 한 호흡으로 끝낸다. 한마디(quote_ko)는 50자 이내다.
+공백과 문장부호를 포함해 센다. 상한을 넘기느니 문장을 자르고 한 가지만 남긴다. 상황 대사는 두 문장을 이어 붙이지 말고 한 호흡으로 끝낸다. 한마디(quote_ko)는 ${QUOTE_MAX}자 이내이고, 원문 발언을 줄이거나 떨어진 대목과 합치지 않는다.
 
 각 상황에 **서로 다른 3개**를 쓴다(총 21개).
 

@@ -1,7 +1,7 @@
 /**
  * 인물 단위 책장 정밀 정비의 대상 선정(읽기 전용).
  * view_count·celeb_influence 합집합 상위 인물 중 책장 결손이 있는 사람을 점수 순으로 낸다.
- * 절차는 docs/continuous/figure-books.md 「인물 단위 정밀 정비」가 쥔다.
+ * 절차는 docs/continuous/cont-13-figure-books.md 「인물 단위 정밀 정비」가 쥔다.
  *
  * node --env-file=.env --import tsx scripts/figure-books/shelf-audit-targets.mjs
  * node --env-file=.env --import tsx scripts/figure-books/shelf-audit-targets.mjs --limit 30 --out ../../data/celeb/figure-books/shelf-audit-targets.json

@@ -177,6 +177,15 @@ const REVIEWED_MISSING_AUTHORS: Readonly<Record<string, { bookId: string; creato
   // 추기경 김수환 (가톨릭출판사, 2025) 회고록 개정판. YES24 서지는 「김수환 저/조한건 감수」다(26.11.11).
   // https://www.yes24.com/product/goods/163307429
   '9788932119809': { bookId: '7068136', creator: '김수환' },
+  // 아래 네 판본은 같은 ISBN13의 YES24 상품 서지로 저자를 확인했다(26.11.22). 번역자는 넣지 않는다.
+  // 화산귀환 1 (에이템포미디어, 2023) 「STUDIO LICO 글그림/비가 원저」 https://www.yes24.com/product/goods/116963008
+  '9791169630436': { bookId: '6265208', creator: 'STUDIO LICO, 비가' },
+  // GOGO 몬스터 (문학동네, 2025) 「마츠모토 타이요 글,그림/천강원 역」 https://www.yes24.com/product/goods/153611939
+  '9791141611361': { bookId: '7021228', creator: '마츠모토 타이요' },
+  // 시동 1 (더오리진, 2019) 「조금산 글,그림」 https://www.yes24.com/product/goods/84188399
+  '9788950984328': { bookId: '5141938', creator: '조금산' },
+  // 외계인 인터뷰 (아이커넥, 2013) 「로렌스 R. 스펜서 편/유리타역」 https://www.yes24.com/product/goods/11268008
+  '9788996671022': { bookId: '1464865', creator: '로렌스 R. 스펜서' },
 }
 
 function reviewedMissingAuthor(isbn: string, url: string): string {

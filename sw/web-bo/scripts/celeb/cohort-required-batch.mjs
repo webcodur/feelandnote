@@ -9,7 +9,7 @@ import {codexCall,looksRateLimited} from '../../../../.agents/skills/codex-gpt/s
 import * as speechModule from '../lib/celeb-speech-research.ts';
 import * as revalidationModule from '../../src/lib/revalidate-web.ts';
 import {HEADLINE_BAN} from './headline-rewrite/rules.mjs';
-const {validateSpeechResearch,speechLinesSha256,NO_VERIFIED_QUOTE_KO,NO_VERIFIED_QUOTE_EN}=speechModule.default??speechModule;
+const {validateSpeechResearch,speechLinesSha256,NO_VERIFIED_QUOTE_KO,NO_VERIFIED_QUOTE_EN,SPEECH_QUOTE_MAX_KO}=speechModule.default??speechModule;
 const {revalidateWebItems}=revalidationModule.default??revalidationModule;
 config({path:'.env',quiet:true});
 const db=createClient(process.env.NEXT_PUBLIC_DB_API_URL,process.env.DB_SECRET_KEY,{auth:{persistSession:false}});
@@ -27,7 +27,7 @@ const generation=[
 'Do not run commands, read/write files, call paid APIs, invoke agents, or modify DB. Output one JSON object, no Markdown.',
 'Only when needsHeadline=true create ten DISTINCT Korean headline ideas (12–28 characters) and four independently written English ideas (<=90); otherwise return empty pools. Ten ideas do not require ten achievements: confirm a few representative concrete facts, then develop genuinely different actions, scenes, stages or combinations from those facts. Do not reject a person merely because fewer than ten achievements exist. Every fact must have a verified source. Do not choose a winner. No inflated slogans or mere synonym swaps. Hold if evidence is insufficient.',
 guide,
-'When needsQuote=true, select one meaningful complete actual utterance <=50 Korean characters. Preserve all original words and endings/punctuation, remove only outer quotation marks. Do not invent, abridge clauses, quote the interviewer, or use weak dated sales forecasts just to fill a field. Translate faithfully to English.',
+`When needsQuote=true, select one meaningful complete actual utterance <=${SPEECH_QUOTE_MAX_KO} Korean characters. Preserve all original words and endings/punctuation, remove only outer quotation marks. Do not invent, abridge clauses, quote the interviewer, or use weak dated sales forecasts just to fill a field. Translate faithfully to English.`,
 'The speech rulebook explicitly accepts the person\'s own books and letters, as well as interviews, speeches and official accounts. An authenticated first-person statement in their own writing is admissible; do not reject it solely because it was written rather than spoken. For historical scholars, distinguish the author\'s own words from quotations of someone else, and check the original/established translation and exact location. If a source is inaccessible, try another legitimate primary archive or an accessible scholarly transcription; do not keep retrying the same unavailable URL or claim it was read.',
 'If a quote remains unresolved or only inaccessible/too-long quotations exist, use null quoteKo/quoteEn with hold reason. Do not mark unavailable unless a careful completed source search genuinely found no attributable utterance.',
 'Unavailable standard values: '+JSON.stringify({ko:NO_VERIFIED_QUOTE_KO,en:NO_VERIFIED_QUOTE_EN}),

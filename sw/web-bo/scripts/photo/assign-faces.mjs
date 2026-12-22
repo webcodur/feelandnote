@@ -44,7 +44,7 @@ const BUCKET = {
 /** 위에 없는 나머지는 전부 유럽 계통으로 본다 */
 const DEFAULT_BUCKET = 'white-etc'
 
-/** 국적으로 못 가르는 인물의 문화권 지정 (docs/todo/founding-myth.md) */
+/** 국적으로 못 가르는 인물의 문화권 지정 (docs/todo/todo-25-founding-myth.md) */
 const OVERRIDE = {
   mazigh: 'MiddleEastern', 'madghis-al-abtar': 'MiddleEastern',
   'alp-er-tunga': 'EastAsian', 'oghuz-khagan': 'EastAsian', 'yizhi-nishidu': 'EastAsian', nadulu: 'EastAsian',

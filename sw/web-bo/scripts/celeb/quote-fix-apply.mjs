@@ -11,23 +11,27 @@
  *
  * 상황 대사(lines 의 7상황)는 건드리지 않는다. quote 키 하나만 바꾼다.
  *
- * 실행 (sw/web-bo 에서): node scripts/celeb/quote-fix-apply.mjs [--apply]
+ * 실행 (sw/web-bo 에서): node scripts/celeb/quote-fix-apply.mjs [--dir=<산출물 폴더>] [--only-empty] [--apply]
  */
 
 import path from 'node:path'
 import fs from 'node:fs'
 import { config } from 'dotenv'
 import { createClient } from '@feelandnote/db'
+import { SPEECH_QUOTE_MAX_KO } from '../lib/celeb-speech-research.ts'
 
 config({ path: path.resolve(process.cwd(), '.env'), quiet: true })
 const db = createClient(process.env.NEXT_PUBLIC_DB_API_URL, process.env.DB_SECRET_KEY, {
   auth: { autoRefreshToken: false, persistSession: false },
 })
 
-const DIR = path.resolve(process.cwd(), '../../data/celeb/gap-fill/quote-fix/out')
+const argDir = process.argv.find((a) => a.startsWith('--dir='))?.slice(6)
+const DIR = argDir ? path.resolve(argDir) : path.resolve(process.cwd(), '../../data/celeb/gap-fill/quote-fix/out')
 const KO = '[확인된 어록이 없습니다]'
 const EN = '[No verified quote]'
 const APPLY = process.argv.includes('--apply')
+// 신규 인물 일괄 반영용. 이미 한마디가 있는 인물은 건드리지 않는다.
+const ONLY_EMPTY = process.argv.includes('--only-empty')
 
 const host = (u) => { try { return new URL(u).host } catch { return '' } }
 
@@ -39,7 +43,7 @@ function validate(o) {
     // 찾았다면 한영 한마디와 출처 URL 하나가 있어야 한다.
     const ko = String(o.quote_ko ?? '').trim()
     if (!ko) errs.push('quote_ko 없음')
-    else if ([...ko].length > 50) errs.push(`quote_ko ${[...ko].length}자 — 50자 초과`)
+    else if ([...ko].length > SPEECH_QUOTE_MAX_KO) errs.push(`quote_ko ${[...ko].length}자 — ${SPEECH_QUOTE_MAX_KO}자 초과`)
     if (!String(o.quote_en ?? '').trim()) errs.push('quote_en 없음')
     if (!host(o.quote_src)) errs.push(`quote_src 가 URL 이 아니다: ${String(o.quote_src ?? '').slice(0, 60)}`)
     if ((o.inspected?.length ?? 0) < 2) errs.push('inspected 2건 미만')
@@ -75,19 +79,18 @@ async function main() {
     if (errs.length) { failed++; console.log(`FAIL ${o.slug ?? f} — ${errs.join(' | ')}`); continue }
 
     const id = idOf.get(o.slug)
-    const dia = id && diaOf.get(id)
-    if (!dia) { failed++; console.log(`FAIL ${o.slug} — 대사 행 없음`); continue }
+    if (!id) { failed++; console.log(`FAIL ${o.slug} — 인물 없음`); continue }
+    const current = String(diaOf.get(id)?.lines?.quote ?? '').trim()
+    if (ONLY_EMPTY && current) { console.log(`SKIP ${o.slug} — 한마디 있음`); continue }
 
     const ko = o.found ? o.quote_ko.trim() : KO
     const en = o.found ? o.quote_en.trim() : EN
     console.log(`${o.found ? 'QUOTE' : 'NONE '} ${o.slug}\t${nameOf.get(o.slug) ?? ''}\t${ko}`)
 
     if (APPLY) {
-      const { error: e } = await db.from('celeb_dialogues').update({
-        lines: { ...dia.lines, quote: ko },
-        lines_en: { ...(dia.lines_en ?? {}), quote: en },
-      }).eq('celeb_id', id)
-      if (e) { failed++; console.log(`  ERR ${e.message}`); continue }
+      // 대사 행이 없는 신규 인물도 받도록 RPC로 쓴다. RPC는 quote 키만 바꾸고 다른 대사 키를 보존한다.
+      const { data: ok, error: e } = await db.rpc('set_celeb_quote', { p_celeb_id: id, p_quote_ko: ko, p_quote_en: en })
+      if (e || ok !== true) { failed++; console.log(`  ERR ${e?.message ?? 'set_celeb_quote false'}`); continue }
     }
     if (o.found) found++; else unavailable++
   }

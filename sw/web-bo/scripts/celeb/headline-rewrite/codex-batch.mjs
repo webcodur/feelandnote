@@ -20,15 +20,14 @@
  *   기록:  data/celeb/headline-rewrite/.tmp/relay/record/lane-NN.json → cli.ts record --file
  */
 import { createHash } from 'node:crypto'
-import { execSync, spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
-import { homedir } from 'node:os'
+import { execSync } from 'node:child_process'
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { config } from 'dotenv'
 import { createClient } from '@feelandnote/db'
 import { codexCall, looksRateLimited } from '../../../../../.agents/skills/codex-gpt/scripts/codex-call.mjs'
-import { agyCall } from '../../../../../.agents/skills/agy-antigravity/scripts/agy-call.mjs'
+import { createAgyRotation } from '../../../../../.agents/skills/agy-antigravity/scripts/agy-rotation.mjs'
 import { HEADLINE_BAN } from './rules.mjs'
 
 // 외부 CLI(agy·codex·opencode·claude·kiro)는 사용자가 승인한 실행에서만 쓴다. 기본은 본 모델이 직접 수행한다(AGENTS.md 「데이터·외부 서비스」).
@@ -45,7 +44,6 @@ const GUIDE = path.join(REPO, 'docs/project/celeb/celeb-01-02-profile-intro.md')
 const REVIEW_VERSION = 2
 const LANE_COUNT = 20
 const BAN = HEADLINE_BAN
-const AGY_MODEL = 'gemini-4-hydrogen-high'
 const GEN_TIMEOUT_MS = 8 * 60_000
 const REVIEW_TIMEOUT_MS = 6 * 60_000
 const CONCURRENCY_FILE = path.join(TMP, 'concurrency.txt')
@@ -150,86 +148,21 @@ const FACT_RULE = ENGINE === 'agy'
 
 class StopAll extends Error {}
 
-/** agy는 쿼터 소진 시 오류 대신 내부 429 재시도로 시간 초과까지 매달린다. 최신 실행 로그로 가른다. */
-function agyQuotaExhausted() {
-  try {
-    const dir = path.resolve(homedir(), '.gemini/antigravity-cli/log')
-    const latest = readdirSync(dir).filter((n) => n.endsWith('.log'))
-      .map((n) => ({ n, t: statSync(path.resolve(dir, n)).mtimeMs }))
-      .sort((a, b) => b.t - a.t)[0]
-    return !!latest && /Individual quota reached/.test(readFileSync(path.resolve(dir, latest.n), 'utf8').slice(-20000))
-  } catch { return false }
-}
-
-async function agyAlive() {
-  try { return /\bOK\b/.test(await agyCall('Reply with exactly: OK', { model: AGY_MODEL, timeoutMs: 60_000 })) } catch { return false }
-}
-
-function agmActive() {
-  const st = spawnSync('agm', ['status'], { encoding: 'utf8', timeout: 30_000, windowsHide: true })
-  return String(st.stdout ?? '').match(/Active Account:\s*(\S+@\S+)/)?.[1] ?? null
-}
-
-/** 이번 실행에서 쿼터·로그인·무응답으로 죽은 계정. 같은 실행 안에서는 다시 쓰지 않는다. */
-// --dead a@x,b@y: 앞선 실행에서 이미 소진된 계정. 다시 프로브하느라 계정마다 1분씩 버리지 않는다.
-const deadAccounts = new Set((argOf('dead') ?? '').split(',').map((s) => s.trim()).filter(Boolean))
-let currentAccount = ENGINE === 'agy' ? agmActive() : null
-let rotating = null
-
-/** agm list 순서대로 CLI 계정만 넘기고 인사 프로브가 사는 첫 계정을 쓴다. agm list 잔량 수치는 실제 쿼터와 달라 믿지 않는다. */
-async function agyRotate() {
-  // 토큰은 갱신 뒤 약 1시간이면 token-exp로 바뀐다. 갱신 없이 거르면 쓸 수 있는 계정을 소진으로 오판한다.
-  spawnSync('agm', ['validate'], { encoding: 'utf8', timeout: 180_000, windowsHide: true })
-  const list = spawnSync('agm', ['list'], { encoding: 'utf8', timeout: 60_000, windowsHide: true })
-  const candidates = []
-  for (const line of String(list.stdout ?? '').split('\n')) {
-    const m = line.match(/^\s*(\S+@\S+)\s+(.*?)\s+(\d+)%/)
-    if (m && !m[2].includes('token-exp')) candidates.push(m[1])
-  }
-  for (const email of candidates) {
-    if (deadAccounts.has(email)) continue
-    const r = spawnSync('agm', ['switch', email, '--target', 'agy'], { input: 'y\n', encoding: 'utf8', timeout: 60_000, windowsHide: true })
-    if (r.status !== 0) { deadAccounts.add(email); continue }
-    if (await agyAlive()) { console.log(`${stamp()} 계정 전환 → ${email}`); return email }
-    deadAccounts.add(email)
-    console.log(`${stamp()} 프로브 실패 ${email}`)
-  }
-  return null
-}
-
-/** 동시에 여러 작업이 소진을 만나도 전환은 한 번만 한다. 호출 시작 계정이 이미 바뀌었으면 전환 없이 다시 돈다. */
-async function rotateFrom(account) {
-  if (account !== currentAccount) return currentAccount
-  if (!rotating) {
-    rotating = (async () => {
-      if (currentAccount) deadAccounts.add(currentAccount)
-      console.log(`${stamp()} 쿼터 소진 ${currentAccount} — 다음 계정을 찾는다`)
-      currentAccount = await agyRotate()
-      rotating = null
-      return currentAccount
-    })()
-  }
-  return rotating
-}
+const agy = ENGINE === 'agy' ? createAgyRotation({
+  allowSwitch: true, skipAccounts: (argOf('dead') ?? '').split(',').map(email => email.trim()).filter(Boolean),
+}) : null
 
 async function callModel(prompt, { timeoutMs, codexOpts }) {
   if (ENGINE === 'codex') return codexCall(prompt, codexOpts)
   for (let attempt = 1; attempt <= 5; attempt++) {
-    if (rotating) await rotating
-    const account = currentAccount
     try {
-      return await agyCall(prompt, { model: AGY_MODEL, timeoutMs })
+      return await agy(prompt, { timeoutMs })
     } catch (e) {
       const msg = String(e.message ?? e)
-      const timedOut = /시간 초과|timeout/i.test(msg)
-      // `not eligible`은 계정 자격 미달이라 그 계정으로는 다시 돌지 않는다. 같은 Eligibility 문구라도 네트워크 끊김은 일시 오류다.
-      if (/Individual quota reached|Authentication required|로그인|not eligible/i.test(msg) || (timedOut && agyQuotaExhausted())) {
-        if (!(await rotateFrom(account))) throw new StopAll('agy 계정 풀 전원 소진')
-        continue
-      }
+      if (e.globalStop) throw new StopAll(msg)
       // 모델 서버 순간 용량 한도는 계정 전환으로 풀리지 않는다. 짧게 쉬고 다시 친다.
       if (/RESOURCE_EXHAUSTED|429|rate.?limit|overloaded|high load|503|unavailable/i.test(msg)) { await sleep(20_000 * attempt); continue }
-      if (timedOut && !(await agyAlive())) throw new StopAll('agy 무응답(인사 프로브 실패)')
+      if (/agy 시간 초과/.test(msg)) throw new StopAll('agy 응답 시간 초과')
       throw e
     }
   }
@@ -401,7 +334,7 @@ async function runPipeline(targets, limit, concurrency) {
   const guide = guideSection()
   const head = headLedger()
   const todo = targets.filter((t) => !existsSync(reviewPath(t))).slice(0, limit)
-  console.log(`run 대상 ${targets.length} · 남은 ${todo.length} · 엔진 ${ENGINE}${ENGINE === 'agy' ? ` (${AGY_MODEL}, 계정 ${currentAccount})` : ''}`)
+  console.log(`run 대상 ${targets.length} · 남은 ${todo.length} · 엔진 ${ENGINE}`)
   await pool(todo, concurrency, async (t, tag) => {
     if (!existsSync(genPath(t)) && !(await genOne(t, guide, tag))) return false
     return reviewOne(t, guide, head, tag)

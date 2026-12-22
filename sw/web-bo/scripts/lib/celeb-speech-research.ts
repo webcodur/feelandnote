@@ -21,7 +21,7 @@ export type SpeechSituation = CelebDialogueSituation
 export const SPEECH_LINES_PER_SITUATION = CELEB_DIALOGUE_VARIANTS_PER_SITUATION
 
 /** 표시용 한국어 한마디 상한. */
-export const SPEECH_QUOTE_MAX_KO = 50
+export const SPEECH_QUOTE_MAX_KO = 150
 
 /**
  * 상황별 한국어 대사 상한. clash·deploy·roll_call·battle_* 는 룰북 실측값이고,

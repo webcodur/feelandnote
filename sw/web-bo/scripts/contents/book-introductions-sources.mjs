@@ -15,7 +15,7 @@ export const BOOK_INTRODUCTION_PROVIDERS = ['kakao', 'openlibrary', 'google', 'g
 const TIMEOUT_MS = 20_000, INTERVAL_MS = 350
 const descriptionText = value => typeof value === 'string' ? value : value?.value ?? null
 const plainText = value => String(value ?? '').replace(/<br\s*\/?\s*>/gi, '\n')
-  .replace(/<\/p>/gi, '\n\n').replace(/<[^>]*>/g, ' ').replace(/&amp;/g, '&').replace(/&nbsp;/g, ' ')
+  .replace(/<\/p>/gi, '\n\n').replace(/<(?:!DOCTYPE\b[^>]*|!--[\s\S]*?--|\/?[a-z][^>]*)>/gi, ' ').replace(/&amp;/g, '&').replace(/&nbsp;/g, ' ')
   .replace(/&quot;/g, '"').replace(/&#39;/g, "'").trim()
 
 export function googleBooksPageCandidate(html, isbn, locale) {

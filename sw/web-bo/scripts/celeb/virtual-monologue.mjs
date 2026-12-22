@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { createAgyRotation } from '../../../../.agents/skills/agy-antigravity/scripts/agy-rotation.mjs'
 
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
@@ -1935,75 +1936,17 @@ async function writeMonologueEn(db, row, english) {
   return true
 }
 
-async function runAgm(args) {
-  const bin = resolve(homedir(), 'go/bin/agm.exe')
-  return new Promise((done, fail) => {
-    const child = spawn(bin, args, { windowsHide: true })
-    let output = ''
-    child.stdout.setEncoding('utf8'); child.stderr.setEncoding('utf8')
-    child.stdout.on('data', (text) => { output += text })
-    child.stderr.on('data', (text) => { output += text })
-    child.on('error', fail)
-    child.on('close', (code) => code === 0 ? done(output) : fail(new Error(`agm 실패 (${code}): ${output.slice(-300)}`)))
-  })
-}
-
-async function agmAccounts() {
-  const output = await runAgm(['list'])
-  return [...output.matchAll(/^(\S+@\S+)\s+(.*?)\s+(\d+)%\s+(\d+)%\s+(\d+)%\s*$/gm)]
-    .map((match) => ({ email: match[1], current: /\bcli\b/.test(match[2]), flash: Number(match[4]) }))
-}
-
 async function agyTranslationCaller() {
-  const model = argValue('--model') ?? AGY_TEXT_MODEL
-  const spent = new Set()
-  let epoch = 0
-  let switching = null
-  async function switchAccount(reason = 'quota') {
-    const accounts = await agmAccounts()
-    const current = accounts.find((account) => account.current)
-    if (current) { spent.add(current.email); console.log(`${reason === 'quota' ? 'AGM_EXHAUSTED' : 'AGM_INELIGIBLE'} ${current.email}`) }
-    let next = null
-    for (const candidate of accounts.filter((account) => !spent.has(account.email) && account.flash > 0)
-      .sort((a, b) => b.flash - a.flash)) {
-      await runAgm(['refresh', candidate.email])
-      const fresh = (await agmAccounts()).find((account) => account.email === candidate.email)
-      if (fresh?.flash > 0) { next = fresh; break }
-      spent.add(candidate.email)
-    }
-    if (!next) throw new Error('AGY_STOP: 현재 실행에서 사용 가능한 agm Flash 계정 없음')
-    await runAgm(['switch', next.email, '--target', 'agy'])
-    if (!(await agmAccounts()).some((account) => account.email === next.email && account.current)) throw new Error('AGY_STOP: agm CLI 계정 전환 확인 실패')
-    epoch += 1
-    console.log(`AGM_SWITCH ${next.email} flash=${next.flash}%`)
-  }
-  const active = (await agmAccounts()).find((account) => account.current)
-  if (!active) throw new Error('AGY_STOP: 적용된 agm CLI 계정 없음')
-  if (active.flash === 0) await switchAccount()
-  console.log(`AGY_MODEL ${model}`)
+  const model = argValue('--model')
+  if (model && model !== AGY_TEXT_MODEL) throw new Error(`AGY 계정 순환 모델은 ${AGY_TEXT_MODEL}입니다.`)
+  const agy = createAgyRotation({ allowSwitch: true })
   return async (prompt) => {
-    for (;;) {
-      if (switching) await switching
-      const startedEpoch = epoch
-      try {
-        return await agyCall(prompt, { model, timeoutMs: 180_000, disableSlashCommands: true })
-      } catch (error) {
-        const message = error instanceof Error ? error.message : String(error)
-        const timedOut = /시간 초과|timeout/i.test(message)
-        const quota = /Individual quota reached|RESOURCE_EXHAUSTED|quota.*exhaust|quota.*reached/i.test(message)
-          || (timedOut && agyQuotaExhausted())
-        const ineligible = /Eligibility check failed|account is not eligible/i.test(message)
-        if (quota || ineligible) {
-          if (startedEpoch === epoch && !switching) {
-            switching = switchAccount(ineligible ? 'eligibility' : 'quota').finally(() => { switching = null })
-          }
-          if (switching) await switching
-          continue
-        }
-        if (/Authentication required|login required|로그인 필요/i.test(message)) throw new Error('AGY_STOP: agy 인증 필요')
-        if (timedOut && !(await agyAlive())) throw new Error('AGY_STOP: 쿼터 외 무응답, 연결 프로브 실패')
-        throw error
-      }
+    try {
+      return await agy(prompt, { timeoutMs: 180_000, disableSlashCommands: true })
+    } catch (error) {
+      if (error.globalStop) throw new Error('AGY_STOP: ' + error.message)
+      if (/agy 시간 초과/.test(error.message) && !(await agyAlive())) throw new Error('AGY_STOP: 쿼터 외 무응답, 연결 프로브 실패')
+      throw error
     }
   }
 }

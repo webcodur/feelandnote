@@ -2,6 +2,7 @@
  * 알라딘 「저자의 추천」 수집. 인물이 추천사를 쓴 책과 추천사 본문을 끝 페이지까지 모은다.
  *
  * 1) 저자 후보 찾기 — 활동명·본명·별칭으로 검색하고, 후보마다 분류·출생·최근작·추천 수·추천한 책 앞 3권을 보여 준다.
+ *    YES24 「작가의 추천」이 있는 동명 작가도 함께 보인다(Y로 시작하는 ID, 작가 페이지 주소).
  *    pnpm celeb:research:aladin -- find --slug a,b            (DB의 nickname·aliases로 검색)
  *    pnpm celeb:research:aladin -- find --name "전한길"
  * 2) 수집 — 본인으로 판정한 저자 ID의 추천 목록 전체를 JSON으로 저장한다.
@@ -12,7 +13,8 @@
  */
 import { writeFileSync } from 'node:fs'
 
-const args = process.argv.slice(2)
+// pnpm 10은 `pnpm <스크립트> -- find`의 `--`를 그대로 넘긴다.
+const args = process.argv.slice(2).filter((a, i) => !(i === 0 && a === '--'))
 const command = args[0]
 const opt = (name: string) => {
   const i = args.indexOf(`--${name}`)
@@ -21,9 +23,11 @@ const opt = (name: string) => {
 const flag = (name: string) => args.includes(`--${name}`)
 const UA = { headers: { 'User-Agent': 'Mozilla/5.0 (feelandnote research)' } }
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
+// 추천 글은 <개그콘서트>처럼 작품 제목을 꺾쇠로 감싼 채 내려온다. 실제 HTML 태그만 지워 제목을 살린다.
+const HTML_TAG = /<\/?(?:a|b|i|u|p|br|hr|div|span|font|strong|em|img|li|ul|ol|table|tbody|tr|td|th|sup|sub|h[1-6]|center|blockquote)\b[^<>]*>/gi
 const strip = (s: string) => s
   .replace(/<script[\s\S]*?<\/script>/g, ' ').replace(/<style[\s\S]*?<\/style>/g, ' ')
-  .replace(/<[^>]+>/g, ' ').replace(/&nbsp;|&#160;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+  .replace(HTML_TAG, ' ').replace(/&nbsp;|&#160;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
   .replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\s+/g, ' ').trim()
 const pageUrl = (author: string, page = 1) =>
   `https://www.aladin.co.kr/author/wauthor_recommend.aspx?AuthorSearch=@${author}&ViewRowsCount=100&SortOrder=5&page=${page}`
@@ -89,6 +93,21 @@ if (command === 'find') {
         const p = profile(page)
         const first = parseItems(page).slice(0, 3).map((x) => x.title).join(' / ')
         console.log(`  ${id.padEnd(9)} [${name}] ${p.name} | ${p.category} | ${p.born} ${p.job} | 최근작 ${p.recent} | 추천 ${p.total}${first ? ` | ${first}` : ''}`)
+        await sleep(500)
+      }
+      // YES24 「작가의 추천」: 이름이 정확히 같은 작가만 후보로 보이고, 추천한 책이 있을 때만 출력한다.
+      const search = await get(`https://www.yes24.com/Product/Search?domain=ALL&query=${encodeURIComponent(name)}`)
+      const yids = [...new Set([...search.matchAll(/product\/author\/(\d+)"[^>]*>([^<]+)</g)].filter((m) => m[2].trim() === name).map((m) => m[1]))].slice(0, 5)
+      for (const id of yids) {
+        if (seen.has(`y${id}`)) continue
+        seen.add(`y${id}`)
+        const list = await get(`https://www.yes24.com/Product/Author/GetAuthorRecommendList?pageNumber=1&pageSize=100&authNo=${id}`)
+        const n = new Set([...list.matchAll(/goods\/(\d+)/g)].map((m) => m[1])).size
+        if (n) {
+          const titles = [...list.matchAll(/info_name">\s*<a [^>]*>([^<]+)</g)].map((m) => m[1].trim()).slice(0, 3).join(' / ')
+          const desc = ((await get(`https://www.yes24.com/product/author/${id}`)).match(/name="description" content="([^"]+)/) ?? [])[1] ?? ''
+          console.log(`  Y${id.padEnd(8)} [${name}] YES24 https://www.yes24.com/product/author/${id} | ${desc.slice(0, 80)} | 추천 ${n} | ${titles}`)
+        }
         await sleep(500)
       }
     }

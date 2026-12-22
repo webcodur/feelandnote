@@ -1,0 +1,17 @@
+{
+ "https://zbmath.org/3010031": {
+  "verdict": "alive",
+  "checkedBy": "사용자 브라우저",
+  "at": "2026-12-17"
+ },
+ "https://zbmath.org/3010032": {
+  "verdict": "alive",
+  "checkedBy": "zbMATH 공개 API 기록 확인(같은 사이트 Cloudflare 봇 확인)",
+  "at": "2026-12-17"
+ },
+ "https://zbmath.org/3028204": {
+  "verdict": "alive",
+  "checkedBy": "zbMATH 공개 API 기록 확인(같은 사이트 Cloudflare 봇 확인)",
+  "at": "2026-12-17"
+ }
+}

@@ -1,5 +1,5 @@
 -- 신화·세력 카드(faction_lv2)의 한 줄 정의. 화면에서 이름 바로 아래에 보이고, 검색 설명의 첫 문장이 된다.
--- 쓰는 규칙은 docs/project/service/service-01-explore.md 「한 줄 정의」가 쥔다. 분류(faction_lv1)에는 두지 않는다.
+-- 쓰는 규칙은 docs/project/service/service-01-03-explore-faction.md 「한 줄 정의」가 쥔다. 분류(faction_lv1)에는 두지 않는다.
 begin;
 set local lock_timeout = '5s';
 set local statement_timeout = '30s';
