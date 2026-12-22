@@ -6,6 +6,7 @@ import {readingWaySection} from './reading-way-section.mjs';
 import {PERSON_FULL_LIST,personFullListSection,listTableHtml} from './person-full-list.mjs';
 import {formattedPlainText, formattedTextHtml, quoteCarries, NAVER_REVIEW_COLOR} from './formatted-text.mjs';
 import {pathToFileURL} from 'node:url';
+import {STORE_CAPTION,STORE_SEPARATOR,storeLinks,isCoupangHref,yes24LinkKind} from './store-links.mjs';
 
 // One policy for the HTML preview, native writer, and completion checker.
 export const UNIFIED_ARTICLE = Object.freeze({
@@ -33,7 +34,7 @@ const clean = value => String(value ?? '').replace(/\r\n/g, '\n').replace(/[ \t�
 const escape = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // SmartEditor turns pasted <br> into separate paragraphs as well.
 const split = value => clean(value).split(/\n+/).map(clean).filter(Boolean);
-const materialHash = input => {const stable=structuredClone(input);for(const book of stable.books??[])if(book.yes24)delete book.yes24.resolvedAt;return digest(stable);};
+const materialHash = input => {const stable=structuredClone(input);for(const book of stable.books??[]){if(book.yes24)delete book.yes24.resolvedAt;if(book.coupang)delete book.coupang.resolvedAt;}return digest(stable);};
 export function textPresentation(op){return{size:UNIFIED_ARTICLE.font[op.role],align:op.align,bold:op.bold??(op.kind==='text'&&['heading','label'].includes(op.role)),color:op.color??'#222222',background:op.background??null,gapBefore:op.gapBefore??(op.kind==='text'&&['heading','label'].includes(op.role))};}
 
 export const SMARTEDITOR_IMAGE_MIN_HEIGHT=50;
@@ -47,20 +48,33 @@ export function coverDisplayWidth(book) {
 
 export function yes24Link(book) {
   if (book.yes24?.url) {
-    const target = new URL(book.yes24.url);
-    if (target.protocol !== 'https:' || !(target.hostname === 'yes24.com' || target.hostname.endsWith('.yes24.com')) || target.username || target.password) throw Error('YES24 destination differs');
+    // 상품은 수수료가 붙는 애드온 주소와 일반 상품 주소를 함께 받는다(yes24LinkKind).
+    const kind = yes24LinkKind(book.yes24.url);
+    if (!kind) throw Error('YES24 destination differs');
+    const href = new URL(book.yes24.url).href;
     if (book.yes24.kind === 'product') {
-      if (!/^\/Product\/Goods\/\d+\/?$/i.test(target.pathname)) throw Error('YES24 product address required');
-      return {text:'YES24에서 보기',href:target.href};
+      if (kind !== 'addon' && kind !== 'product') throw Error('YES24 product address required');
+      return {text:'YES24에서 보기',href};
     }
-    if (book.yes24.kind !== 'search' || !/^\/Product\/Search\/?$/i.test(target.pathname)) throw Error('YES24 link kind differs');
-    return {text:'YES24에서 찾기',href:target.href};
+    if (book.yes24.kind !== 'search' || kind !== 'search') throw Error('YES24 link kind differs');
+    return {text:'YES24에서 찾기',href};
   }
   const isbn = clean(book.isbn).replace(/[-\s]/g,'');
   const query = /^(?:\d{13}|\d{9}[\dXx])$/.test(isbn) ? isbn : clean(book.title)+' '+clean(book.creator);
   const encodedQuery = encodeURIComponent(query).replace(/\(/g,'%28').replace(/\)/g,'%29');
   return {text:'YES24에서 찾기',href:'https://www.yes24.com/Product/Search?domain=BOOK&query='+encodedQuery};
 }
+
+export function coupangLink(book){
+  if(!book.coupang?.url)return null;
+  if(!isCoupangHref(book.coupang.url))throw Error('Coupang destination differs');
+  return new URL(book.coupang.url).href;
+}
+/** 표지 설명란: 쿠팡 주소가 있으면 「YES24 · 쿠팡」 두 링크, 없으면 YES24 하나 */
+export function coverCaption(yes24,coupang){return coupang?{text:STORE_CAPTION,href:yes24.href,links:storeLinks(yes24.href,coupang)}:yes24;}
+/** 링크 부품의 링크 목록. 설명란 두 링크는 links에 든다 */
+export const opLinks=op=>op.links??[{text:op.text,href:op.href}];
+export const linkHtml=(op,esc)=>opLinks(op).map(l=>'<a href="'+esc(l.href)+'">'+esc(l.text)+'</a>').join(esc(STORE_SEPARATOR));
 
 export function isVerifiedSelectionOnlyInstitution(input){
  return input.kind==='curated'&&input.books?.length===UNIFIED_ARTICLE.maxBooks&&input.selection?.method==='verified-curated-selection-without-reader-notes'
@@ -119,8 +133,8 @@ export function compileUnifiedArticle(input) {
     addText(String(index+1).padStart(2,'0')+' · 『'+book.title+'』','heading','center','book-'+String(index+1).padStart(2,'0'));
     addText(book.creator,'author','center');
     operations.push({kind:'image',url:url(book.coverUrl),width:coverDisplayWidth(book),role:'cover',name:book.title+' 표지'});
-    const yes24=yes24Link(book);addLink(yes24.text,yes24.href,'center');
-    Object.assign(operations.at(-1),{placement:'cover-caption',bold:true,gapBefore:false});
+    const caption=coverCaption(yes24Link(book),coupangLink(book));addLink(caption.text,caption.href,'center');
+    Object.assign(operations.at(-1),{placement:'cover-caption',bold:true,gapBefore:false},caption.links?{links:caption.links}:{});
     addText('책 소개','label',null,null,{gapBefore:false});const introductionStart=operations.length;addText(book.introduction,'body','left',null,{gapBefore:true});Object.assign(operations[introductionStart],{gapBefore:false,attachPrevious:true});
     const notes = book.reviews ?? (book.review ? [book] : []);
     if (!notes.length&&!selectionOnly) throw Error('Service reading background required: '+book.title);
@@ -188,11 +202,11 @@ export function renderUnifiedArticle(article,{imageSources={}}={}) {
     if(op.placement==='cover-caption')return '';
     // 나란히 놓기 묶음은 첫 사진 자리에서 한 줄로 그린다.
     if(op.kind==='image'&&op.strip){if(article.operations[index-1]?.strip===op.strip)return '';const members=article.operations.slice(index).filter((o,i,a)=>a.slice(0,i+1).every(x=>x.strip===op.strip));return `<figure style="display:flex;gap:6px;margin:28px 0">${members.map(o=>`<img src="${escape(imageSources[o.url]??o.url)}" alt="${escape(o.name)}" style="flex:1 1 0;min-width:0;width:100%;height:auto;align-self:center">`).join('')}</figure>`;}
-    if(op.kind==='image'){const next=article.operations[index+1],caption=next?.placement==='cover-caption'?`<figcaption><p data-role="label" style="font-size:${f.label}px;text-align:center;font-weight:700;line-height:1.5;margin:9px 0 0">${next.kind==='link'?`<a href="${escape(next.href)}"><strong>${escape(next.text)}</strong></a>`:`<strong>${escape(next.text)}</strong>`}</p></figcaption>`:'';return `<figure style="text-align:center;margin:28px 0"><img src="${escape(imageSources[op.url]??op.url)}" alt="${escape(op.name)}" style="display:block;margin:auto;width:${op.width}px;max-width:100%;height:auto">${caption}</figure>`;}
+    if(op.kind==='image'){const next=article.operations[index+1],caption=next?.placement==='cover-caption'?`<figcaption><p data-role="label" style="font-size:${f.label}px;text-align:center;font-weight:700;line-height:1.5;margin:9px 0 0">${next.kind==='link'?`<strong>${linkHtml(next,escape)}</strong>`:`<strong>${escape(next.text)}</strong>`}</p></figcaption>`:'';return `<figure style="text-align:center;margin:28px 0"><img src="${escape(imageSources[op.url]??op.url)}" alt="${escape(op.name)}" style="display:block;margin:auto;width:${op.width}px;max-width:100%;height:auto">${caption}</figure>`;}
     if(op.kind==='divider')return '<hr style="border:0;border-top:1px solid #ddd;margin:28px 0">';
     if(op.kind==='table')return listTableHtml(op);
     const p=textPresentation(op),style=`font-size:${p.size}px;line-height:1.7;text-align:${p.align};font-weight:${p.bold?700:400};color:${p.color};margin:${p.gapBefore?26*(op.gapLines??1):0}px 0 ${op.role==='label'?8:op.quote?4:12}px;${op.quote?'border-left:3px solid #ccc;padding-left:16px;':''}`;
-    const value=op.kind==='link'?'<a href="'+escape(op.href)+'">'+escape(op.text)+'</a>':op.formattedText?formattedTextHtml(op.text,p,op.quoteCarry):escape(op.text).replace(/\n/g,'<br>');
+    const value=op.kind==='link'?linkHtml(op,escape):op.formattedText?formattedTextHtml(op.text,p,op.quoteCarry):escape(op.text).replace(/\n/g,'<br>');
     const content=p.bold?'<strong>'+value+'</strong>':value;
     return `<p data-role="${op.role}"${op.anchor?' id="'+escape(op.anchor)+'"':''} style="${style}scroll-margin-top:24px">${p.background?'<span style="background-color:'+p.background+'">'+content+'</span>':content}</p>`;
   }).join('\n');

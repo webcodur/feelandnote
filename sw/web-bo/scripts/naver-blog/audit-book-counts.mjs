@@ -20,7 +20,7 @@ const digits='([0-9][0-9,]*)';
 
 export function countClaims(title,paragraphs){
  const totals=[],introduced=[];
- const titlePattern=new RegExp('(?:읽은|읽었던|추천한|선정한|독서\\s*기록\\s*[:：]?)\\s*(?:총\\s*)?'+digits+'\\s*권','gu');
+ const titlePattern=new RegExp('(?:읽은|읽었던|추천한|선정한|독서\\s*기록\\s*[:：]?)\\s*(?:책\\s*)?(?:총\\s*)?'+digits+'\\s*권','gu');
  for(const match of clean(title).matchAll(titlePattern))totals.push({field:'title',count:number(match[1]),text:clean(title)});
  for(const paragraph of paragraphs){
   const text=clean(paragraph);let match;

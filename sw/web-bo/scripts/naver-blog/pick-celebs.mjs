@@ -60,7 +60,7 @@ const page = async (t, sel, tune) => {
   return out;
 };
 
-/** 조건에 맞는 책이 몇 권인지 센다. 규칙은 docs/continuous/blog-naver-book.md 를 따른다. */
+/** 조건에 맞는 책이 몇 권인지 센다. 규칙은 docs/project/blog/blog-04-naver-manuscript.md 를 따른다. */
 export function usableBooks(rows, koByContent, typeById) {
   return rows
     .filter((r) => typeById.get(r.content_id) === 'BOOK')

@@ -205,5 +205,5 @@ for (const row of targets) {
 console.log(`\n완료 — 반영 ${done} / 건너뜀 ${skipped} / 실패 ${failed}`);
 if (fails.length) console.log(`실패한 글: ${fails.join(', ')}`);
 if (launched) await browser.close(); else browser.disconnect();
-// 평문으로 넣은 책 소개의 서식을 같은 작업 안에서 되돌린다(blog-naver-book.md 본문 서식 정책).
+// 평문으로 넣은 책 소개의 서식을 같은 작업 안에서 되돌린다(blog-02-naver-post-format.md 본문 서식 정책).
 restyleAfterSave(appliedLogs);

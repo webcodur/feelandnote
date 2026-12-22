@@ -105,6 +105,7 @@ try {
         inspectedAt: new Date().toISOString(),
         ...evidence,
         isbnVisible: evidence.isbnMatches.includes(isbn),
+        // 페이지 전역(상단 메뉴의 로켓 아이콘 포함)을 긁은 거친 신호다. 판정에 쓰지 말고 상품 영역(.prod-atf)의 배지를 눈으로 본다.
         hasDeliveryEvidence: evidence.deliveryLines.length > 0 || evidence.imageBadges.length > 0,
       }
       reviewed.push(row)

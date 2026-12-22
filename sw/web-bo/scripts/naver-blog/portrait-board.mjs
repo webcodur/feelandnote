@@ -142,6 +142,7 @@ const plan = {
   queue: pending.map(p => ({ slug: p.slug, at: p.at })), queueHead,
   candidates: candidates.map(x => x.c !== undefined ? { c: x.c } : { slug: x.slug }),
   demoted, names, moves,
+  seen: Object.fromEntries(Object.values(PLAN_FILES).map(n => [n, fs.existsSync(path.join(dir, n)) ? fs.readFileSync(path.join(dir, n), 'utf8') : ''])),
 };
 const hubHref = path.relative(dir, path.join(ASSETS, '..', 'outreach', 'index.html')).split(path.sep).map(encodeURIComponent).join('/');
 
@@ -164,7 +165,7 @@ aside iframe{flex:1;border:0;width:100%;background:var(--card)}
 @media (max-width:900px){body.open main.hub{margin-right:0}}
 /* 블로그 편성 */
 i.k-q{background:var(--line);color:var(--ink)}${PLAN_CSS}
-</style></head><body>
+</style><script src="../../video/desk/open.js"></script></head><body>
 ${hubBar({ page: 'board', hrefs: { hub: hubHref }, stamp: stamp.replace('T', ' ') + ' 생성' })}
 <main class="hub">
 ${planHtml(plan.cap)}

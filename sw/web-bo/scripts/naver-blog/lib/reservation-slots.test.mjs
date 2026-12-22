@@ -29,6 +29,11 @@ test('12시간 칸은 기존 예약이 차지한 칸만 건너뛴다', () => {
   const slots = buildReservationSlots({ count: 4, start: '2026-10-04', times: ['09:00', '21:00'], now: Date.parse('2026-10-04T10:00:00+09:00'), occupied: ['2026. 10. 05 09:00', '2026.10.06 20:00', '제목\n2026. 10. 07. 09:00', '2026-10-08'] });
   assert.deepEqual(at(slots), ['2026-10-04 21:00', '2026-10-05 21:00', '2026-10-06 09:00', '2026-10-07 21:00']);
 });
+test('기관 전용 12:00 예약은 09:00 인물 칸을 막지 않는다', () => {
+  const at = slots => slots.map(slot => new Date(slot.getTime() + 9 * 3600000).toISOString().slice(0, 16).replace('T', ' '));
+  const slots = buildReservationSlots({ count: 2, start: '2026-12-19', times: ['09:00', '21:00'], now: Date.parse('2026-12-03T15:00:00+09:00'), occupied: ['2026. 12. 19 12:00', '2026. 12. 19 21:00'] });
+  assert.deepEqual(at(slots), ['2026-12-19 09:00', '2026-12-20 09:00']);
+});
 test('잘못된 날짜와 시각을 거부한다', () => {
   for (const extra of [{ start: '2026-02-30' }, { time: '24:00' }, { time: '09:05' }, { dows: [0] }]) {
     assert.throws(() => buildReservationSlots({ count: 1, start: '2026-10-04', time: '09:00', ...extra }));

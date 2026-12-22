@@ -57,7 +57,7 @@ test('서비스 원문의 단일 개행도 네이버가 만드는 문단과 맞�
 test('옛 원고와 보너스 사진·음악·중복 명언을 넘겨도 새 본문에 섞지 않는다',()=>{const i=input();i.legacyBody='옛 본문';i.bonusPhotos=['https://example.com/bonus.jpg'];i.oldQuotes=['낡은 명언'];const a=compileUnifiedArticle(i),html=renderUnifiedArticle(a);for(const value of ['옛 본문','bonus.jpg','낡은 명언'])assert.ok(!html.includes(value));assert.ok(UNIFIED_ARTICLE.remove.includes('video'));assert.ok(html.includes('font-size:'+UNIFIED_ARTICLE.font.body+'px'));});
 test('기관은 작은 감상자 아바타와 전체 선정 목록을 보존하며 사진 역할을 구별한다',()=>{const i=input();i.kind='curated';i.serviceUrl='https://feelandnote.com/library/curated/type/name';i.books[0].reviews=[{id:'r',review:'감상입니다.',source_url:'https://example.com/source',person:{name:'감상자',title:'봄·봄 작가',avatar_url:'https://example.com/avatar.jpg'}}];i.fullList={columns:['작품','작가'],rows:[['책','작가'],['다른 책','다른 작가']],source:'official-list'};const a=compileUnifiedArticle(i),avatarAt=a.operations.findIndex(o=>o.role==='avatar');assert.equal(a.operations[avatarAt].width,UNIFIED_ARTICLE.avatarWidth);assert.equal(a.operations[avatarAt].name,'감상자');assert.equal(a.operations[avatarAt+1].text,'봄·봄 작가 감상자');assert.throws(()=>{const blank=structuredClone(i);blank.books[0].reviews[0].person.title=' ';compileUnifiedArticle(blank);},/title/);assert.deepEqual(a.operations.find(o=>o.kind==='table').rows,i.fullList.rows);delete i.fullList;assert.throws(()=>compileUnifiedArticle(i));});
 test('HTML은 재료의 태그를 실행하지 않고 준비한 요약의 문단과 끝 문장까지 보존한다',()=>{const i=input();i.subject.name='<script>alert(1)</script>';i.books[0].introduction='완성된 소개입니다. '.repeat(30)+'\n\n마지막 문단입니다.';const a=compileUnifiedArticle(i),html=renderUnifiedArticle(a);assert.ok(!html.includes('<script>'));assert.ok(a.operations.some(o=>o.text==='완성된 소개입니다. '.repeat(30).trim()));assert.ok(a.operations.some(o=>o.text==='마지막 문단입니다.'));i.books[0].introductionSource='content_locales:book:ko';assert.throws(()=>compileUnifiedArticle(i),/fallback is disabled/);});
-test('YES24 상품 링크와 검색 링크를 구별하고 ISBN을 우선하며 잘못된 목적지를 거부한다',()=>{const b=input().books[0];b.isbn='978-89-374-6044-9';assert.equal(new URL(yes24Link(b).href).searchParams.get('query'),'9788937460449');assert.equal(yes24Link(b).text,'YES24에서 찾기');b.yes24={url:'https://www.yes24.com/Product/Goods/12345',kind:'product'};assert.equal(yes24Link(b).text,'YES24에서 보기');b.yes24.url='https://yes24.com.evil.example/Product/Goods/12345';assert.throws(()=>yes24Link(b));b.yes24={url:'https://www.yes24.com/Product/Search?query=test',kind:'product'};assert.throws(()=>yes24Link(b));});
+test('YES24 상품 링크와 검색 링크를 구별하고 ISBN을 우선하며 잘못된 목적지를 거부한다',()=>{const b=input().books[0];b.isbn='978-89-374-6044-9';assert.equal(new URL(yes24Link(b).href).searchParams.get('query'),'9788937460449');assert.equal(yes24Link(b).text,'YES24에서 찾기');b.yes24={url:'https://www.yes24.com/Product/Goods/12345',kind:'product'};assert.equal(yes24Link(b).text,'YES24에서 보기');b.yes24.url='https://yes24.com.evil.example/Product/Goods/12345';assert.throws(()=>yes24Link(b));b.yes24={url:'https://www.yes24.com/Product/Search?query=test',kind:'product'};assert.throws(()=>yes24Link(b));b.yes24={url:'https://apis.yes24.com/a/V6HZfAC7AOd0w8u0/goods/12345',kind:'product'};assert.deepEqual(yes24Link(b),{text:'YES24에서 보기',href:'https://apis.yes24.com/a/V6HZfAC7AOd0w8u0/goods/12345'});b.yes24.url='https://apis.yes24.com/a/V6HZfAC7AOd0w8u0/goods/12345?x=1';assert.throws(()=>yes24Link(b));});
 test('링크 조회 시각만 달라지면 같은 원고로 판단하고 감상이 바뀌면 다른 원고로 판단한다',()=>{const a=input();a.books[0].yes24={url:'https://www.yes24.com/Product/Goods/12345',kind:'product',resolvedAt:'first'};const before=compileUnifiedArticle(a);a.books[0].yes24.resolvedAt='later';assert.equal(compileUnifiedArticle(a).articleHash,before.articleHash);a.books[0].review+='\n\n새 감상입니다.';assert.notEqual(compileUnifiedArticle(a).articleHash,before.articleHash);});
 test('마무리에 필앤노트의 용도를 설명하고 브랜드·인물·목적을 담은 링크를 한 번 둔다',()=>{const a=compileUnifiedArticle(input()),last=a.operations.at(-1);assert.deepEqual(last,{kind:'link',text:'필앤노트에서 인물의 전체 감상 기록 보기',href:'https://feelandnote.com/celeb/test',role:'body',align:'center',bold:true,gapBefore:true});assert.ok(a.operations.some(o=>o.text?.startsWith('필앤노트는 인물들의 감상 기록을 통해')));assert.equal(a.operations.filter(o=>o.kind==='link'&&o.href===a.serviceUrl).length,1);});
 test('상단 번호 목차가 본문 순서와 기관 목록·한마디 유무를 반영하며 미동작 내부 링크를 만들지 않는다',()=>{for(const kind of ['celeb','curated'])for(const closing of [true,false]){const i=input();i.kind=kind;if(!closing)delete i.closingLine;if(kind==='curated'){i.books[0].reviews=[{id:'r',review:'감상',source_url:'https://example.com',person:{name:'독자',title:'수식어',avatar_url:'https://example.com/a.jpg'}}];i.fullList={columns:['작품'],rows:[['책']],source:'list'};}const a=compileUnifiedArticle(i),entries=a.operations.filter(o=>o.tocTarget),targets=a.operations.filter(o=>o.anchor).map(o=>'#'+o.anchor),html=renderUnifiedArticle(a);assert.deepEqual(entries.map(o=>'#'+o.tocTarget),targets);assert.ok(!a.operations.some(o=>o.kind==='link'&&o.href.startsWith('#')));assert.ok(a.operations.findIndex(o=>o.text==='목차')<a.operations.findIndex(o=>o.anchor==='book-01'));for(const entry of entries)assert.ok(html.includes('id="'+entry.tocTarget+'"'));}});
@@ -99,4 +99,47 @@ test('consecutive images sharing a strip id form one side-by-side flow item', ()
     {kind: 'image'},
   ]};
   assert.deepEqual(unifiedFlow(article), [{kind: 'text', text: 'A'}, {kind: 'imageStrip', indexes: [0, 1, 2]}, {kind: 'imageStrip', indexes: [3, 4]}, {kind: 'image', index: 5}]);
+});
+test('쿠팡 주소가 있으면 「YES24 · 쿠팡」 두 링크 설명란을 두고, 없으면 기존 원고를 그대로 만든다',async()=>{
+ const {COUPANG_NOTICE,STORE_CAPTION}=await import('./store-links.mjs');
+ const plain=compileUnifiedArticle(input());assert.ok(!plain.operations.some(o=>o.text===COUPANG_NOTICE||o.links));
+ const i=input(),coupang='https://link.coupang.com/re/AFFSRP?lptag=AF1&pageKey=x';i.books[0].coupang={url:coupang,resolvedAt:'2026-12-17T00:00:00Z'};
+ const a=compileUnifiedArticle(i),ops=a.operations,caption=ops.find(o=>o.placement==='cover-caption');
+ assert.ok(!ops.some(o=>o.text===COUPANG_NOTICE));assert.equal(ops[0].kind,'image');assert.deepEqual(ops.filter(o=>o!==caption),plain.operations.filter(o=>o.placement!=='cover-caption'||o.href!==caption.href));
+ assert.equal(caption.text,STORE_CAPTION);assert.deepEqual(caption.links.map(l=>l.text),['YES24','쿠팡']);assert.equal(caption.links[1].href,coupang);
+ assert.match(renderUnifiedArticle(a),/>YES24<\/a> · <a href="https:\/\/link\.coupang\.com/);
+ assert.equal(compileUnifiedArticle({...i,books:[{...i.books[0],coupang:{...i.books[0].coupang,resolvedAt:'later'}}]}).articleHash,a.articleHash);
+ i.books[0].coupang.url='https://www.coupang.com/vp/products/1';assert.throws(()=>compileUnifiedArticle(i),/Coupang destination/);
+});
+test('기관 안내서도 쿠팡 주소를 받으면 두 링크 설명란을 둔다',async()=>{
+ const {compileCuratedGuide}=await import('./curated-guide-article.mjs'),{COUPANG_NOTICE,STORE_CAPTION}=await import('./store-links.mjs');
+ const book={heading:'책',title:'책',creator:'저자',coverUrl:'https://example.com/c.jpg',intro:'책 소개입니다.',readers:[],caption:'YES24에서 보기',captionHref:'https://www.yes24.com/Product/Goods/1',content_id:'id'};
+ const m=coupangHref=>({kind:'curated',logNo:'1',title:'기관 권장도서',name:'기관',serviceUrl:'https://feelandnote.com/library/curated/a/b',linkUrl:'https://feelandnote.com/library/curated/a/b',topLink:'전체 보기 →',logo:{name:'로고',url:'https://example.com/l.png'},sections:[{title:'주목작',blocks:[{reviewBook:{...book,...(coupangHref?{coupangHref}:{})}}]}],closing:'끝',closingLink:'보기'});
+ const plain=compileCuratedGuide(m(null)).operations;assert.ok(!plain.some(o=>o.text===COUPANG_NOTICE||o.links));assert.equal(plain.find(o=>o.placement==='cover-caption').text,'YES24에서 보기');
+ const ops=compileCuratedGuide(m('https://link.coupang.com/re/AFFSDP?lptag=AF1&pageKey=1')).operations,caption=ops.find(o=>o.placement==='cover-caption');
+ assert.ok(!ops.some(o=>o.text===COUPANG_NOTICE));assert.equal(ops[0].text,'전체 보기 →');assert.equal(caption.text,STORE_CAPTION);assert.deepEqual(caption.links.map(l=>l.href),['https://www.yes24.com/Product/Goods/1','https://link.coupang.com/re/AFFSDP?lptag=AF1&pageKey=1']);
+});
+test('쿠팡 반영 뒤 현행 초안은 바꾼 설명란만 달라지게 다시 만든다',async()=>{
+ const {storeDraft}=await import('../update-store-links.mjs'),{COUPANG_NOTICE}=await import('./store-links.mjs');
+ const material=input(),article=compileUnifiedArticle(material),caption=article.operations.find(o=>o.placement==='cover-caption');
+ const change={contentId:material.books[0].content_id,fromYes24Href:caption.href,yes24Href:caption.href,coupangHref:'https://link.coupang.com/re/AFFSRP?lptag=AF1&pageKey=x'};
+ assert.equal(storeDraft({unifiedMaterial:material,unifiedArticle:article},{unified:{articleHash:'old'}},[change],[],'t'),null);
+ const next=storeDraft({unifiedMaterial:material,unifiedArticle:article},{unified:{articleHash:article.articleHash}},[change],[],'t');
+ assert.ok(!next.article.operations.some(o=>o.text===COUPANG_NOTICE));assert.equal(next.article.operations.length,article.operations.length);assert.equal(next.material.books[0].coupang.url,change.coupangHref);assert.equal(material.books[0].coupang,undefined);
+ assert.throws(()=>storeDraft({unifiedMaterial:material,unifiedArticle:article},{unified:{articleHash:article.articleHash}},[{...change,fromYes24Href:'https://www.yes24.com/Product/Goods/9'}],[],'t'),/YES24/);
+ // 쿠팡과 함께 YES24를 애드온으로 맞추면 설명란 YES24 주소와 재료가 함께 바뀐다
+ const addon='https://apis.yes24.com/a/K1/goods/77';
+ const both=storeDraft({unifiedMaterial:material,unifiedArticle:article},{unified:{articleHash:article.articleHash}},[{...change,yes24Href:addon}],[],'t');
+ const cap=both.article.operations.find(o=>o.placement==='cover-caption');assert.equal(cap.href,addon);assert.deepEqual(cap.links.map(l=>l.href),[addon,change.coupangHref]);assert.equal(both.material.books[0].yes24.url,addon);
+ // 이미 두 링크인 원고의 YES24만 옮긴다
+ const two=both.material,twoArticle=both.article,addon2='https://apis.yes24.com/a/K1/goods/78';
+ const moved=storeDraft({unifiedMaterial:two,unifiedArticle:twoArticle},{unified:{articleHash:twoArticle.articleHash}},[],[{kind:'yes24',contentId:two.books[0].content_id,href:addon,nextHref:addon2}],'t');
+ assert.deepEqual(moved.article.operations.find(o=>o.placement==='cover-caption').links.map(l=>l.href),[addon2,change.coupangHref]);
+});
+test('YES24 주소 종류: 수수료가 붙는 애드온만 addon이다',async()=>{
+ const {yes24LinkKind}=await import('./store-links.mjs');
+ assert.equal(yes24LinkKind('https://apis.yes24.com/a/V6HZfAC7AOd0w8u0/goods/2746329'),'addon');
+ assert.equal(yes24LinkKind('https://www.yes24.com/product/goods/2746329'),'product');
+ assert.equal(yes24LinkKind('https://www.yes24.com/Product/Search?domain=BOOK&query=1'),'search');
+ for(const bad of ['https://apis.yes24.com/v1/goods/1','http://apis.yes24.com/a/k/goods/1','https://yes24.com.evil.example/Product/Goods/1','x'])assert.equal(yes24LinkKind(bad),null);
 });

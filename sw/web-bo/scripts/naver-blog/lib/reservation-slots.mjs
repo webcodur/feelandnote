@@ -4,8 +4,10 @@
  */
 // 하루의 편성 칸(26.11.17 사용자 지시: 09시 한국인, 21시 외국인, 12·15시 역사 인물·기관). 발행 도구는 이 값을 쓴다.
 // 칸이 09·21 둘뿐이던 때는 12:00·15:00 예약이 「가장 가까운 칸」 계산으로 09:00을 차지한 것으로 잡혀 빈 칸에 새 글을 넣지 못했다.
-// 26.11.18 사용자 지시: 글이 쏟아져 피로하다는 피드백으로 하루 두 칸(09:00·21:00)만 쓴다. 12:00·15:00 예약은 모두 두 칸으로 옮겼다.
+// 26.11.18 사용자 지시: 인물 글은 하루 두 칸(09:00·21:00)만 쓴다.
+// 26.12.02 사용자 지시: 기관 글은 전부 12:00 전용 칸에 배치하고, 남은 09:00·21:00 칸은 인물 글로 채운다.
 export const DAILY_SLOT_TIMES = ['09:00', '21:00'];
+export const CURATED_SLOT_TIME = '12:00';
 
 export function reservationDate(value) {
   const match = String(value ?? '').match(/(\d{4})[.-]\s*(\d{2})[.-]\s*(\d{2})/);
@@ -26,10 +28,13 @@ export function buildReservationSlots({ count, start, time, times = [time], occu
   if (!dows.length || dows.some(day => !Number.isInteger(day) || day < 1 || day > 7)) throw new Error('요일은 1~7');
   const order = [...times].sort();
   const nearest = at => order.reduce((best, t) => Math.abs(minutes(t) - at) < Math.abs(minutes(best) - at) ? t : best);
+  const curatedMinutes = minutes(CURATED_SLOT_TIME);
   const busy = new Set();
   for (const value of occupied) {
     const date = reservationDate(value), at = reservationMinutes(value);
     if (!date) continue;
+    // 기관 전용 12:00 칸은 인물 전용 09:00·21:00 칸을 막지 않는다(26.12.02 사용자 지시).
+    if (order.length > 1 && at === curatedMinutes && !order.includes(CURATED_SLOT_TIME)) continue;
     for (const t of at === null ? order : [nearest(at)]) busy.add(`${date} ${t}`);
   }
   const cursor = new Date(`${start}T00:00:00+09:00`);

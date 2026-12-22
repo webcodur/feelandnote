@@ -102,7 +102,7 @@ async function replaceOne(browser,db,post,dir,apply){
   const reopened=await openTarget(page,post);await assertPublishOptions(page,{preserve:opened.state});if(!same(reopened.state,opened.state)||!same(reopened.reservation,opened.reservation))throw Error('Saved settings or reservation changed');
   await closePublishPanel(page,editor);const style=await check();
   const all=read(REGISTRY),p=all.find(x=>x.logNo===post.logNo);if(!p||p.title!==post.title)throw Error('Registry identity changed');
-  p.bodyStyle={version:BODY_STYLE_VERSION,verifiedAt:new Date().toISOString(),...textsDigest(style.map(x=>x.text))};p.readingWay={sourceHash:hash(person.reading_way),verifiedAt:new Date().toISOString()};write(REGISTRY,all);
+  p.bodyStyle={version:BODY_STYLE_VERSION,verifiedAt:new Date().toISOString(),...textsDigest(style.map(x=>x.text))};p.readingWay={sourceHash:hash(person.reading_way),verifiedAt:new Date().toISOString()};delete p.unified;write(REGISTRY,all);
   return{changed:true,sections:plan.length,reserved:Boolean(reopened.reservation)};
  }catch(error){await page.screenshot({path:path.join(dir,'failure.png')}).catch(()=>{});error.saved=saved;throw error;}
  finally{await page.close().catch(()=>{});}

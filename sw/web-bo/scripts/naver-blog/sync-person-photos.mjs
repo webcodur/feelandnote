@@ -11,11 +11,11 @@ import sharp from 'sharp';
 import { createClient } from '@feelandnote/db';
 import { ASSETS } from '../blog-assets.mjs';
 import { repoPath } from '../lib/paths.ts';
-import { photoRole, assetsForPost } from './lib/person-photo-plan.mjs';
+import { photoRole, assetsForPost, planPersonPhotos, needsShelfCardSync } from './lib/person-photo-plan.mjs';
 
 const args = process.argv.slice(2);
 const value = key => args.find(a => a.startsWith(`--${key}=`))?.slice(key.length + 3);
-const apply = args.includes('--apply'), watch = args.includes('--watch');
+const apply = args.includes('--apply'), watch = args.includes('--watch'), skipShelfCards = args.includes('--no-shelf-cards');
 if (watch && !apply) throw new Error('--watch requires --apply');
 const base = path.join(ASSETS, 'naver-blog');
 const repo = repoPath();
@@ -62,6 +62,23 @@ process.on('SIGTERM', () => { stopped = true; });
 process.on('SIGINT', () => { stopped = true; });
 const log = o => console.log(JSON.stringify({ at: new Date().toISOString(), ...o }));
 const runner = fileURLToPath(new URL('./replace-person-photos.mjs', import.meta.url));
+const shelfCardRunner = fileURLToPath(new URL('./replace-shelf-cards.mjs', import.meta.url));
+
+async function runShelfCardSync(logNo, workDir) {
+  let output = '';
+  const code = await new Promise(resolve => {
+    const child = spawn(
+      process.execPath,
+      [shelfCardRunner, `--logs=${logNo}`, `--work=${workDir}`, '--apply'],
+      { cwd: path.join(repo, 'sw/web-bo'), windowsHide: true },
+    );
+    child.stdout.on('data', b => { const s = b.toString(); output += s; process.stdout.write(s); });
+    child.stderr.on('data', b => { const s = b.toString(); output += s; fs.appendFileSync(path.join(root, 'errors.log'), s); });
+    child.on('error', e => { output += `\n${e.message}`; resolve(-1); });
+    child.on('exit', resolve);
+  });
+  return { ok: code === 0, code, output };
+}
 
 async function prepare() {
   const people = [];
@@ -78,8 +95,14 @@ async function prepare() {
     if (new Set(routes).size === 1) post.slug = routes[0];
   }
   const historical = json(path.join(base, 'portrait-images/targets.json'));
-  const wanted = new Set([...oldAssets.assets.map(a => a.slug), ...posts.map(p => p.slug), ...Object.values(auditMap.nicknames)]);
-  const current = people.filter(p => p.publication_status === 'active' && wanted.has(p.slug)).flatMap(person => ['portrait', 'avatar'].filter(role => person[role === 'avatar' ? 'avatar_url' : 'portrait_url']).map(role => ({ person, role })));
+  // 인물 글만 고르면 그 주인공 사진만 받는다. 기관 글은 감상자를 미리 알 수 없어 전원을 받는다.
+  const chosen = selected ? posts.filter(p => selected.includes(String(p.logNo))) : [];
+  const celebOnly = chosen.length && chosen.every(p => p.kind === 'celeb' && p.slug);
+  const roles = celebOnly ? ['portrait'] : ['portrait', 'avatar'];
+  const wanted = celebOnly
+    ? new Set(chosen.map(p => p.slug))
+    : new Set([...oldAssets.assets.map(a => a.slug), ...posts.map(p => p.slug), ...Object.values(auditMap.nicknames)]);
+  const current = people.filter(p => p.publication_status === 'active' && wanted.has(p.slug)).flatMap(person => roles.filter(role => person[role === 'avatar' ? 'avatar_url' : 'portrait_url']).map(role => ({ person, role })));
   const assets = [];
   let index = 0;
   await Promise.all(Array.from({ length: 4 }, async () => {
@@ -124,7 +147,12 @@ async function cycle() {
   let { targets, assets } = await prepare();
   if (!apply) return;
   let bySlug = new Map(assets.map(a => [`${a.role}:${a.slug}`, a]));
-  const signature = (target, slugs) => sha(JSON.stringify([target.title, target.scheduledAt, slugs.map(s => [s, bySlug.get(`${photoRole(target)}:${s}`)?.sourceSha256]), ...(target.kind === 'curated' ? ['reviewer-avatar'] : [])]));
+  const signature = (target, slugs) => sha(JSON.stringify([
+    target.title,
+    target.scheduledAt,
+    slugs.map(s => [s, bySlug.get(`${photoRole(target)}:${s}`)?.sourceSha256]),
+    ...(target.kind === 'curated' ? ['reviewer-avatar'] : ['with-shelf-card']),
+  ]));
   const deferred = new Set();
   const pendingTargets = () => targets.filter(t => {
     if (deferred.has(String(t.logNo))) return false;
@@ -138,7 +166,11 @@ async function cycle() {
     const run = fs.mkdtempSync(path.join(root, 'batch-'));
     let output = '';
     const code = await new Promise(resolve => {
-      const child = spawn(process.execPath, [runner, `--root=${run}`, `--targets=${path.join(root, 'pending.json')}`, `--assets=${path.join(root, 'assets.json')}`, '--apply', '--live-match', '--limit=10'], { cwd: repo, windowsHide: true });
+      const child = spawn(
+        process.execPath,
+        [runner, `--root=${run}`, `--targets=${path.join(root, 'pending.json')}`, `--assets=${path.join(root, 'assets.json')}`, '--apply', '--live-match', '--limit=10'],
+        { cwd: repo, windowsHide: true, env: { ...process.env, ...(skipShelfCards ? {} : { NB_SYNC_MANAGES_SHELF_CARD: '1' }) } },
+      );
       child.stdout.on('data', b => { const s = b.toString(); output += s; process.stdout.write(s); });
       child.stderr.on('data', b => fs.appendFileSync(path.join(root, 'errors.log'), b));
       child.on('error', e => { log({ event: 'spawn-error', error: e.message }); resolve(-1); });
@@ -153,10 +185,37 @@ async function cycle() {
       handled.add(String(result.logNo));
       if (['saved-and-reopened', 'already-replaced', 'no-person-photo'].includes(result.result)) {
         const beforeFile = path.join(run, fs.readdirSync(run).find(n => n.startsWith('run-')) ?? '', `before-${result.logNo}.json`);
-        const { planPersonPhotos } = await import('./lib/person-photo-plan.mjs');
         const before = json(beforeFile).snapshot;
         const slugs = [...new Set(planPersonPhotos(before.images, assetsForPost(assets, target), auditMap, target.changes, target).changes.map(c => c.slug))].sort();
-        state.checked[result.logNo] = { slugs, signature: signature(target, slugs), verifiedAt: new Date().toISOString() };
+        const portraitSha = target.kind === 'celeb' && slugs[0] ? bySlug.get(`portrait:${slugs[0]}`)?.sourceSha256 ?? null : null;
+        let shelfCardSynced = false;
+        if (!skipShelfCards && target.kind === 'celeb') {
+          const check = needsShelfCardSync({
+            target,
+            result: result.result,
+            images: before.images,
+            portraitSha,
+            savedState: state.checked[result.logNo],
+          });
+          if (check.needed) {
+            const cardWork = fs.mkdtempSync(path.join(root, `shelf-card-${result.logNo}-`));
+            log({ event: 'shelf-card-sync-start', logNo: result.logNo, slug: target.slug ?? slugs[0], reason: check.reason });
+            const cardRun = await runShelfCardSync(result.logNo, cardWork);
+            if (!cardRun.ok) {
+              deferred.add(String(result.logNo));
+              log({ event: 'needs-review', logNo: result.logNo, saved: false, error: `책장 카드(목차사진) 동반 교체 실패(${cardRun.code}): ${cardRun.output.slice(-300)}` });
+              continue;
+            }
+            shelfCardSynced = true;
+            log({ event: 'shelf-card-sync-done', logNo: result.logNo, slug: target.slug ?? slugs[0] });
+          }
+        }
+        state.checked[result.logNo] = {
+          slugs,
+          signature: signature(target, slugs),
+          ...(target.kind === 'celeb' && portraitSha ? { shelfCardPortraitSha: portraitSha, shelfCardSynced } : {}),
+          verifiedAt: new Date().toISOString(),
+        };
       } else if (result.complete === false) {
         deferred.add(String(result.logNo));
         if (/공개 글과 편집기의 사진 목록이 다르다/.test(result.error ?? '') && !result.saved) {

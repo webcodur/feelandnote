@@ -68,7 +68,7 @@ export function renderRoster(r, { top = 120 } = {}) {
     `| 미작성 신규 인물 후보 | — | ${r.candidates.length} |`, '',
     '글 수는 글 번호별로 보존한다. 이번 작성은 초안과 글 대장의 글 번호를 대조한 결과이며, 예약·공개 여부는 실제 네이버 화면에서 확인한다.', '',
     `## 신규 인물 후보 (${r.candidates.length}명 중 상위 ${Math.min(top, r.candidates.length)}명)`, '',
-    '이 표는 프로그램이 산출한 실행 순서다. 작업·검수 원칙은 `docs/continuous/blog-naver-book.md`를 따른다.', '',
+    '이 표는 프로그램이 산출한 실행 순서다. 작업·검수 원칙은 `docs/project/blog/README.md`를 따른다.', '',
     '| # | 인물 | 직군 | 사용 가능한 책 | slug |', '|---:|---|---|---:|---|'];
   r.candidates.slice(0, top).forEach((c, i) => out.push(`| ${i + 1} | ${personLink(c)} | ${cell(c.profession)} | ${c.n} | ${c.slug} |`));
   for (const [title, rows] of [['이번에 쓴 인물 글', r.current], ['기존 인물 글', r.existing]]) {

@@ -163,5 +163,5 @@ try {
   await page.close().catch(() => {});
   if (launched) await browser.close(); else await browser.disconnect();
 }
-// 빈 문단을 넣은 글의 서식을 같은 작업 안에서 되돌린다(blog-naver-book.md 본문 서식 정책).
+// 빈 문단을 넣은 글의 서식을 같은 작업 안에서 되돌린다(blog-02-naver-post-format.md 본문 서식 정책).
 restyleAfterSave(savedLogs);

@@ -12,6 +12,7 @@ export const HUB_MODES = Object.freeze([
   {id: 'sns', label: 'SNS 카드', page: 'hub'},
   {id: 'shorts', label: '쇼츠', page: 'hub'},
   {id: 'longform', label: '롱폼', page: 'hub'},
+  {id: 'emoticon', label: '이모티콘', page: 'hub'},
   {id: 'promo', label: '홍보 영상', page: 'hub'},
   {id: 'intro', label: '소개 글', page: 'hub'},
   {id: 'etc', label: '문서·폴더', page: 'hub'},

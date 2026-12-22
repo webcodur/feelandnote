@@ -11,7 +11,7 @@ import {fileURLToPath} from 'node:url';
 import {ASSETS} from '../blog-assets.mjs';
 import {getBrowser} from './lib/browser.mjs';
 import {createExistingEditor} from './lib/existing-editor.mjs';
-import {compileUnifiedArticle,UNIFIED_ARTICLE,textPresentation,canonicalHttpHref,servicePostUrl,isVerifiedSelectionOnlyInstitution,unifiedFlow} from './lib/unified-article.mjs';
+import {compileUnifiedArticle,UNIFIED_ARTICLE,textPresentation,canonicalHttpHref,servicePostUrl,isVerifiedSelectionOnlyInstitution,unifiedFlow,opLinks,linkHtml} from './lib/unified-article.mjs';
 import {readParagraphPresentation,assertParagraphPresentation} from './lib/unified-typography.mjs';
 import {prepareImages,clearBody,leaveFullListTable,centerTitle,assertCenteredTitle,centerDividers} from './apply-institution-revisions.mjs';
 import {editorialReservation} from './apply-editorial-changes.mjs';
@@ -32,7 +32,7 @@ export function assertUnifiedSnapshot(article,snapshot,table,prepared,anchorTarg
  const actualFlow=snapshot.flow.flatMap(o=>o.kind==='se-text'?(o.paragraphs??[]).filter(Boolean).map(text=>({kind:'text',text})):o.kind==='image'?[{kind:'image'}]:o.kind==='imageStrip'?[{kind:'imageStrip',count:o.sources.length}]:o.kind==='se-horizontalLine'?[{kind:'divider'}]:o.kind==='se-table'?[{kind:'table'}]:o.kind==='se-quotation'?[{kind:'quote',paragraphs:(o.paragraphs??[]).filter(t=>t!=='출처 입력')}]:[{kind:o.kind}]);
  if(!same(expectedFlow,actualFlow))throw Error('Unified component order/type differs or legacy media remain');
  const wantedTables=article.operations.filter(o=>o.kind==='table').flatMap(o=>[o.columns,...o.rows]);if(!same(table,wantedTables))throw Error('Complete selection or reading list table differs');
- const links=article.operations.filter(o=>o.kind==='link').map(o=>({text:o.text,href:canonicalHttpHref(o.href.startsWith('#')?anchorTargets[o.href]:o.href)}));
+ const links=article.operations.filter(o=>o.kind==='link').flatMap(opLinks).map(o=>({text:o.text,href:canonicalHttpHref(o.href.startsWith('#')?anchorTargets[o.href]:o.href)}));
  if(!same(snapshot.links.map(l=>({text:l.text,href:canonicalHttpHref(l.href)})),links))throw Error('Visible link labels or destinations differ');
  const images=article.operations.filter(o=>o.kind==='image');for(const [i,op]of images.entries()){const next=article.operations[article.operations.indexOf(op)+1],caption=next?.placement==='cover-caption'?[next.text]:[];if(!same(snapshot.images[i]?.caption,caption))throw Error('Cover purchase caption differs');}if(images.length!==snapshot.images.length||images.length!==prepared.length)throw Error('Unified image count differs');
  for(const [i,image]of snapshot.images.entries()){if(!image.src.includes(prepared[i].marker)||(images[i].strip?image.componentKind!=='imageStrip':Number(image.width)!==images[i].width||image.align!=='se-section-align-center')||image.naturalWidth<=0||image.naturalWidth>prepared[i].widthOriginal||Math.abs(image.naturalHeight-image.naturalWidth*prepared[i].heightOriginal/prepared[i].widthOriginal)>1||image.representative!==(i===0))throw Error('Unified image identity, geometry, alignment or representative differs');}
@@ -52,7 +52,7 @@ export function fragment(ops) {
   const presentation = textPresentation(op);
   const style = `font-family:나눔고딕,sans-serif;font-size:${presentation.size}px;line-height:1.7;text-align:${presentation.align};`;
   let value = esc(op.text).replace(/\n/g, '<br>');
-  if (op.kind === 'link') value = '<a href="' + esc(op.href) + '">' + esc(op.text) + '</a>';
+  if (op.kind === 'link') value = linkHtml(op, esc);
   else if (op.formattedText) value = formattedTextHtml(op.text, presentation, op.quoteCarry);
   const gap = presentation.gapBefore ? '<p><span style="font-size:16px">\u200b</span></p>'.repeat(op.gapLines ?? 1) : '';
   return gap + `<p style="${style}"><span style="font-size:${presentation.size}px;font-weight:${presentation.bold ? 700 : 400};color:${presentation.color};${presentation.background ? 'background-color:' + presentation.background + ';' : ''}">${presentation.bold ? '<strong>' + value + '</strong>' : value}</span></p>`;

@@ -1,6 +1,6 @@
 // Apply an individually reviewed paragraph/cell edit plan without rebuilding the article.
 // node scripts/naver-blog/apply-editorial-changes.mjs --plan=<OS-temp JSON> [--apply] [--review]
-// Rules: docs/continuous/blog-naver-book.md. Stop the photo watcher before using this editor.
+// Rules: docs/project/blog/blog-05-naver-tools.md. Stop the photo watcher before using this editor.
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -28,7 +28,7 @@ export function editorialReservation(reservation,beforeTitle,afterTitle){
 }
 
 export function prepareEditorialChanges(original, plan) {
-  if (!original?.post || !original.snapshot || !Array.isArray(original.table) || !Array.isArray(plan.edits) || (!plan.edits.length && (!Array.isArray(plan.formats) || !plan.formats.length))) throw new Error('Complete original and reviewed edits or typography required');
+  if (!original?.post || !original.snapshot || !Array.isArray(original.table) || !Array.isArray(plan.edits) || (!plan.edits.length && (!Array.isArray(plan.formats) || !plan.formats.length) && plan.title===undefined)) throw new Error('Complete original and reviewed edits or typography required');
   if (String(plan.logNo)!==String(original.post.logNo) || !['celeb','curated'].includes(original.post.kind)) throw new Error('Editorial target identity differs');
   if(plan.title!==undefined&&(typeof plan.title!=='string'||!plan.title.trim()||plan.title!==plan.title.trim()||plan.title.length>100||/[\r\n]|https?:\/\//.test(plan.title)))throw new Error('Only a reviewed single-line post title can change');
   const paragraphs=original.snapshot.flow.flatMap(f=>f.paragraphs??[]);
@@ -209,6 +209,8 @@ async function main(){
    if(plan.title&&plan.title!==original.post.title){const file=path.join(ASSETS,'naver-blog','posts.json'),all=JSON.parse(fs.readFileSync(file,'utf8')),p=all.find(p=>String(p.logNo)===String(plan.logNo));if(!p||p.title!==original.post.title)throw new Error('Registry title changed during the edit');p.title=plan.title;fs.writeFileSync(file+'.tmp',JSON.stringify(all,null,2));fs.renameSync(file+'.tmp',file);}
    // 기관 글은 restyle-body를 거치지 않으므로 대조를 마친 지금 본문으로 검증 기준을 갱신한다(안 하면 verify-body가 손상으로 본다).
    if(original.post.kind==='curated'){const texts=(await page.evaluate(readParagraphPresentation,EDITOR_SELECTOR)).map(p=>p.text),file=path.join(ASSETS,'naver-blog','posts.json'),all=JSON.parse(fs.readFileSync(file,'utf8')),p=all.find(p=>String(p.logNo)===String(plan.logNo));if(p?.bodyStyle){p.bodyStyle={...p.bodyStyle,verifiedAt:new Date().toISOString(),...textsDigest(texts)};fs.writeFileSync(file+'.tmp',JSON.stringify(all,null,2));fs.renameSync(file+'.tmp',file);}}
+   // 본문 일부를 고쳤으므로 옛 통합 원고 표시를 지운다. 남기면 verify-body가 옛 원고와 대조해 손상으로 본다(검증 기준은 restyle-after-save가 갱신한다).
+   {const file=path.join(ASSETS,'naver-blog','posts.json'),all=JSON.parse(fs.readFileSync(file,'utf8')),p=all.find(p=>String(p.logNo)===String(plan.logNo));if(p?.unified){delete p.unified;fs.writeFileSync(file+'.tmp',JSON.stringify(all,null,2));fs.renameSync(file+'.tmp',file);}}
    fs.writeFileSync(path.join(dir,plan.logNo+'-changes-applied.json'),JSON.stringify({verified:true,snapshot:after,table:await table(),settings:reopened.state,reservation:reopened.reservation},null,2));console.log(JSON.stringify({stage:'saved-and-reopened',logNo:plan.logNo,edits:plan.edits.length}));
   }else console.log(JSON.stringify({stage:'dry-ready',logNo:plan.logNo}));
  }catch(error){fs.writeFileSync(path.join(dir,plan.logNo+'-changes-failure.json'),JSON.stringify({step,saved,error:String(error)},null,2));await page.screenshot({path:path.join(dir,plan.logNo+'-changes-failure.png')}).catch(()=>{});throw error;}
@@ -216,7 +218,7 @@ async function main(){
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(path.resolve(process.argv[1])).href){
  await main();
- // 평문으로 넣은 단락의 서식을 같은 작업 안에서 되돌린다(blog-naver-book.md 본문 서식 정책).
+ // 평문으로 넣은 단락의 서식을 같은 작업 안에서 되돌린다(blog-02-naver-post-format.md 본문 서식 정책).
  // restyle-body는 인물 글 구조(「목차」·「01 · 『」)만 다룬다. 기관 안내서 글은 저장·재열기 대조로 끝낸다.
  if(process.argv.includes('--apply')){const plan=JSON.parse(fs.readFileSync(process.argv.find(a=>a.startsWith('--plan=')).slice(7),'utf8'));if(JSON.parse(fs.readFileSync(plan.originalFile,'utf8')).post.kind==='celeb')restyleAfterSave([plan.logNo]);}
  process.exit(0);

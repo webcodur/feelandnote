@@ -43,6 +43,10 @@ test('옛 전체 권수 안내와 독서 기록 제목, 천 단위 쉼표를 읽
  assert.equal(countClaims(title,['여기까지가 7권 가운데 다섯 권입니다.']).totals.at(-1).count,7);
 });
 
+test('현행 제목 「추천도서·읽은 책 N권」을 읽는다',()=>{
+ assert.deepEqual(countClaims('『지금 다시 계몽』 저자 스티븐 핑커의 추천도서·읽은 책 13권 (Steven Pinker)',[]).totals.map(c=>[c.field,c.count]),[['title',13]]);
+});
+
 test('서재 장서 수와 소설의 분권 수는 서비스 전체 권수로 세지 않는다',()=>{
  const result=compareBookCounts(snapshot(['본가 책장에는 300여 권이 있었다.','총 두 권의 소설 중 첫 권이다.']),7,title);
  assert.equal(result.status,'unverified');assert.deepEqual(result.missing,['body-total-not-found']);

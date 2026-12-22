@@ -64,15 +64,31 @@ body{width:${width}px;height:${height}px;overflow:hidden;position:relative;backg
 </body></html>`;
 }
 
+async function inlineImage(url) {
+  if (!url || url.startsWith('data:')) return url;
+  const res = await fetch(url, { headers: { 'user-agent': 'Mozilla/5.0' }, signal: AbortSignal.timeout(20000), cache: 'no-store' });
+  if (!res.ok) throw Error(`Shelf card image fetch failed (${res.status}): ${url}`);
+  const type = res.headers.get('content-type')?.split(';')[0]?.trim() || 'image/jpeg';
+  const buf = Buffer.from(await res.arrayBuffer());
+  if (buf.length < 100) throw Error(`Shelf card image too small: ${url}`);
+  return `data:${type};base64,${buf.toString('base64')}`;
+}
+
 // page: puppeteer page. 모든 이미지와 글꼴을 기다린 뒤 PNG를 쓴다.
 export async function renderPersonShelfCard(page, card, file) {
-  const { width, height } = PERSON_SHELF_CARD;
+  const { width, height, maxCovers } = PERSON_SHELF_CARD;
+  const heroSource = card.portraitUrl || card.avatarUrl;
+  const [heroData, covers] = await Promise.all([
+    inlineImage(heroSource),
+    Promise.all((card.covers ?? []).slice(0, maxCovers).map(async c => ({ ...c, url: await inlineImage(c.url) }))),
+  ]);
+  const inlined = { ...card, portraitUrl: heroData, avatarUrl: heroData, covers };
   await page.setViewport({ width, height, deviceScaleFactor: 1 });
-  await page.setContent(personShelfCardHtml(card), { waitUntil: 'load', timeout: 60000 });
+  await page.setContent(personShelfCardHtml(inlined), { waitUntil: 'load', timeout: 60000 });
   await page.waitForFunction(() => [...document.images].every(i => i.complete), { timeout: 30000 });
   await page.evaluate(() => document.fonts.ready);
   const broken = await page.$$eval('img', imgs => imgs.filter(i => !i.naturalWidth).map(i => i.src.slice(0, 80)));
-  const hero = await page.evaluate(src => new Promise(r => { const i = new Image(); i.onload = () => r(i.naturalWidth > 0); i.onerror = () => r(false); i.src = src; }), card.portraitUrl || card.avatarUrl);
+  const hero = await page.evaluate(src => new Promise(r => { const i = new Image(); i.onload = () => r(i.naturalWidth > 0); i.onerror = () => r(false); i.src = src; }), heroData);
   if (broken.length || !hero) throw Error('Shelf card image failed: ' + [...broken, hero ? '' : 'portrait'].join(', '));
   await page.screenshot({ path: file, clip: { x: 0, y: 0, width, height } });
 }

@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import {UNIFIED_ARTICLE} from './unified-article.mjs';
+import {UNIFIED_ARTICLE,coverCaption,coupangLink} from './unified-article.mjs';
 import {formattedPlainText} from './formatted-text.mjs';
 import {READING_WAY_STYLE} from './reading-way-section.mjs';
 
@@ -55,7 +55,9 @@ export function compileCuratedGuide(m) {
     ops.push({kind: 'image', url, width: b.width ?? CURATED_GUIDE.width[kind], role: kind === 'person' ? 'portrait' : kind, name: clean(b.name), ...(b.sha256 ? {sha256: b.sha256} : {})});
     if (b.caption) {
       const caption = {placement: 'cover-caption', role: 'label', align: 'center', bold: true, gapBefore: false};
-      if (b.captionHref) link(b.caption, b.captionHref, 'label', caption); else ops.push({kind: 'text', text: clean(b.caption), ...caption});
+      // 쿠팡 주소(coupangHref)가 있으면 「YES24 · 쿠팡」 두 링크로 둔다(unified-article.mjs coverCaption).
+      if (b.captionHref) { const c = coverCaption({text: clean(b.caption), href: new URL(b.captionHref).href}, coupangLink({coupang: {url: b.coupangHref}})); link(c.text, c.href, 'label', {...caption, ...(c.links ? {links: c.links} : {})}); }
+      else ops.push({kind: 'text', text: clean(b.caption), ...caption});
     }
   };
   const block = b => {
@@ -79,10 +81,10 @@ export function compileCuratedGuide(m) {
       // 표지와 그 책을 읽은 인물의 대표 사진을 한 장으로 합쳐 넣는다(26.11.16 사용자 지시: 책마다 인물 한 명, 표지 옆에 바로 붙인다).
       // 편집기 사진 묶음은 PC에서 가로폭을 꽉 채워 과하므로 쓰지 않고, 합친 사진을 CURATED_GUIDE.width.pair 폭으로 둔다.
       const first = v.readers[0];
-      if (!first) image({name: v.title + ' 표지', url: v.coverUrl, caption: v.caption, captionHref: v.captionHref}, 'cover'); // 감상이 없는 주목작은 표지만
+      if (!first) image({name: v.title + ' 표지', url: v.coverUrl, caption: v.caption, captionHref: v.captionHref, coupangHref: v.coupangHref}, 'cover'); // 감상이 없는 주목작은 표지만
       else {
         if (!v.pairUrl) throw Error('Cover-reader pair image required: ' + v.heading);
-        image({name: v.title + ' 표지와 ' + first.name, url: v.pairUrl, sha256: v.pairSha256, width: CURATED_GUIDE.width.pair, caption: v.caption, captionHref: v.captionHref}, 'tile');
+        image({name: v.title + ' 표지와 ' + first.name, url: v.pairUrl, sha256: v.pairSha256, width: CURATED_GUIDE.width.pair, caption: v.caption, captionHref: v.captionHref, coupangHref: v.coupangHref}, 'tile');
       }
       if (v.position) text(v.position, 'body', 'center', {color: UNIFIED_ARTICLE.reviewColor, gapBefore: false});
       // 「책 소개」「감상 배경」 머리말은 주목작 위치 줄처럼 가운데 한 줄로 따로 두고, 한 줄 띄워 본문을 잇는다(26.11.16 사용자 지시).
@@ -95,6 +97,10 @@ export function compileCuratedGuide(m) {
         link('감상 근거', n.source_url, 'label', {align: 'right', gapBefore: true}); // 인물 글과 같은 작은 글씨(label)
       }
       link('작품 상세', 'https://feelandnote.com/content/' + v.content_id + '?category=book', 'label', {align: 'right', gapBefore: !v.readers.length}); // 감상 근거 바로 아래 줄에 붙인다(26.11.17 사용자 지시)
+      // 감상자 인물 페이지 링크를 작품 상세 바로 아래 줄에 붙인다(26.12.07 사용자 승인).
+      for (const n of v.readers) {
+        if (clean(n.slug)) link(clean(n.name) + ' 서재', 'https://feelandnote.com/celeb/' + clean(n.slug), 'label', {align: 'right', gapBefore: false});
+      }
       return;
     }
     // 작품의 부커상에서의 위치 한 줄. 본문 크기, 감상 배경 색(UNIFIED_ARTICLE.reviewColor)으로 가운데 둔다.
