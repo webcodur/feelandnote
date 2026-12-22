@@ -20,10 +20,10 @@ RAM_RESERVE_FRACTION = 0.15
 GPU_FREE_MIB = 3072
 GPU_MAX_PERCENT = 80
 CPU_MAX_PERCENT = 85
-CPU_THREADS_MAX = 8
-WAIT_SECONDS = 300
+CPU_THREADS_MAX = 8  # 26.12.07 사용자: 병렬은 두지 않고(INFERENCE_SLOTS=1) 속도만 살짝 올린다. 한가하면 8, 바쁘면 그만큼 줄인다
+WAIT_SECONDS = 600
 POLL_SECONDS = 2
-INFERENCE_SLOTS = 3
+INFERENCE_SLOTS = 1
 LOCK_PATH = Path(tempfile.gettempdir()) / "feelandnote-whisper.lock"
 
 
@@ -114,7 +114,7 @@ def choose_plan(resources: Resources, device: str = "auto") -> Plan:
     reserve = max(RAM_RESERVE_GIB, resources.ram_total_gib * RAM_RESERVE_FRACTION)
     if resources.ram_available_gib < reserve:
         raise ResourceBusy(f"RAM headroom too low ({resources.ram_available_gib:.1f} GiB available)")
-    threads = max(1, min(CPU_THREADS_MAX, int(resources.cpu_count * (1 - resources.cpu_percent / 100) / 4)))
+    threads = max(1, min(CPU_THREADS_MAX, int(resources.cpu_count * (1 - resources.cpu_percent / 100) / 3)))
     if device in ("auto", "cuda"):
         eligible = [gpu for gpu in resources.gpus
                     if len(gpu) == 3 and gpu[1] >= GPU_FREE_MIB and gpu[2] <= GPU_MAX_PERCENT]
@@ -285,6 +285,69 @@ class ManagedSegments:
             self.close()
         except Exception:
             pass
+
+
+@contextmanager
+def whisper_session(model_size_or_path, device="cpu", *, compute_type="int8", **kwargs):
+    """Single-slot, medium-CPU Whisper session for batch scripts (e.g. align-marks).
+
+    Holds the shared OS inference lock once across a short batch so parallel
+    callers serialize cleanly without loading/unloading per clip, while capping
+    CPU threads and running at below-normal process priority.
+    """
+    deadline = time.monotonic() + WAIT_SECONDS
+    while True:
+        lock = inference_lock()
+        try:
+            lock.__enter__()
+        except ResourceBusy as error:
+            reason = error
+        else:
+            try:
+                resources = snapshot()
+                plan = choose_plan(resources, device)
+            except ResourceBusy as error:
+                lock.__exit__(None, None, None)
+                reason = error
+            except BaseException:
+                lock.__exit__(*sys.exc_info())
+                raise
+            else:
+                break
+        if time.monotonic() >= deadline:
+            raise ResourceBusy(f"Whisper deferred after {WAIT_SECONDS}s: {reason}")
+        print(f"[whisper] waiting: {reason}", file=sys.stderr, flush=True)
+        time.sleep(POLL_SECONDS)
+
+    model = None
+    try:
+        from faster_whisper import WhisperModel
+        lower_priority()
+        options = {
+            **kwargs,
+            "device": plan.device,
+            "device_index": plan.device_index,
+            # 그래픽카드에선 int8_float16 이 맞다(26.12.07 small 12줄: GPU 8.3초 · CPU 35.9초). CPU로 물러나면 받은 그대로 쓴다
+            "compute_type": "int8_float16" if plan.device == "cuda" and compute_type == "int8" else compute_type,
+            "cpu_threads": plan.cpu_threads,
+            "num_workers": 1,
+        }
+        print(
+            f"[whisper] session {plan.device}:{plan.device_index}, CPU threads={plan.cpu_threads}, "
+            f"CPU={resources.cpu_percent:.0f}%, RAM free={resources.ram_available_gib:.1f} GiB",
+            file=sys.stderr,
+            flush=True,
+        )
+        model = WhisperModel(model_size_or_path, **options)
+        yield model
+    finally:
+        try:
+            if model is not None:
+                model.model.unload_model()
+        finally:
+            model = None
+            gc.collect()
+            lock.__exit__(None, None, None)
 
 
 if __name__ == "__main__":

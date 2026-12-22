@@ -12,7 +12,7 @@
  * 무효 키를 찾을 때는 googleFreeKeyName(keyIndex)으로 변수명을 확인한다.
  *
  * 소비자: remotion 합성 스크립트(voice/lib/gemini-engine.ts), web-bo 미리듣기 라우트
- * (lib/gemini-tts.ts).
+ * (lib/gemini-tts.ts), 쇼츠 D:/feelandnote/video/tools/tts-gemini.mjs(gemini-engine 경유).
  */
 
 const FREE_KEY_PATTERN = /^GOOGLE_GENAI_API_KEY_FREE(\d+)$/

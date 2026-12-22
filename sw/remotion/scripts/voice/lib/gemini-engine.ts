@@ -28,6 +28,8 @@ export type GeminiTtsClient = {
    * text는 verbatim transcript, style은 발화 지시(≤3.1은 텍스트 prefix로, 3.8은 speechMetadata로 적용).
    */
   synthesize: (text: string, voiceName: string, model?: string, style?: string) => Promise<Buffer>
+  /** 지금 쓰는 키 번호(1-based). 다음 실행의 startKeyIndex 로 넘겨 1번 키부터 429를 거듭 맞지 않게 한다. */
+  keyIndex: () => number
 }
 
 /** 키 로테이션 상태를 가진 합성 클라이언트. startKeyIndex 는 재개용 시작 키(1-based). */
@@ -124,7 +126,10 @@ export function createGeminiTts(opts: { model: string; startKeyIndex?: number })
     }
   }
 
-  return { synthesize: (text, voiceName, model, style) => synthesizeRaw(text, voiceName, model ?? opts.model, style) }
+  return {
+    synthesize: (text, voiceName, model, style) => synthesizeRaw(text, voiceName, model ?? opts.model, style),
+    keyIndex: () => keyIndex + 1,
+  }
 }
 
 // --- WAV 저장 (24kHz mono 16-bit) ---

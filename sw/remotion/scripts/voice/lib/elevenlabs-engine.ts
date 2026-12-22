@@ -11,12 +11,16 @@ import { spawn } from 'node:child_process'
 import { resolveEleAccountForVoice } from '@feelandnote/shared/lib/ele-accounts'
 import { fetchElevenlabsSpeech } from '@feelandnote/shared/lib/elevenlabs-tts'
 
-/** ElevenLabs TTS → MP3 Buffer. 계정 해소 실패·HTTP 오류는 throw. */
-export async function fetchElevenlabsMp3(text: string, voiceId: string): Promise<Buffer> {
-  const account = await resolveEleAccountForVoice(voiceId)
-  if (!account) throw new Error(`해당 음성을 가진 ElevenLabs 계정을 찾지 못함: ${voiceId}`)
+/**
+ * ElevenLabs TTS → MP3 Buffer. 계정 해소 실패·HTTP 오류는 throw.
+ * accountId 를 주면 그 계정 키로만 만든다(프로페셔널·복제 음성은 붙은 계정에서만 생성된다. 쇼츠 tools/tts-eleven.mjs 가 쓴다).
+ * modelId 를 주면 그 모델로 만든다(생략하면 elevenlabs-defaults.json 의 모델).
+ */
+export async function fetchElevenlabsMp3(text: string, voiceId: string, accountId?: string | null, modelId?: string): Promise<Buffer> {
+  const account = await resolveEleAccountForVoice(voiceId, accountId)
+  if (!account) throw new Error(accountId ? `ElevenLabs 계정 키가 없거나 잘못됨: ${accountId}` : `해당 음성을 가진 ElevenLabs 계정을 찾지 못함: ${voiceId}`)
 
-  const res = await fetchElevenlabsSpeech(account.apiKey, voiceId, text)
+  const res = await fetchElevenlabsSpeech(account.apiKey, voiceId, text, undefined, modelId)
   if (!res.ok) {
     throw new Error(`ElevenLabs ${res.status}: ${(await res.text()).slice(0, 300)}`)
   }

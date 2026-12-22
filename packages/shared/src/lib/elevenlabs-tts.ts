@@ -23,11 +23,12 @@ export function elevenlabsSpeechBody(text: string, settings: ElevenlabsSpeechSet
   }
 }
 
-export function fetchElevenlabsSpeech(apiKey: string, voiceId: string, text: string, settings?: ElevenlabsSpeechSettings) {
+/** modelId 를 주면 그 모델로 만든다(생략하면 기본값 파일의 모델). 쇼츠는 목소리 종류로 v3·v2를 고른다. */
+export function fetchElevenlabsSpeech(apiKey: string, voiceId: string, text: string, settings?: ElevenlabsSpeechSettings, modelId?: string) {
   return fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voiceId)}?output_format=mp3_44100_128`, {
     method: 'POST',
     headers: { 'xi-api-key': apiKey, 'Content-Type': 'application/json', Accept: 'audio/mpeg' },
     cache: 'no-store',
-    body: JSON.stringify(elevenlabsSpeechBody(text, settings)),
+    body: JSON.stringify(elevenlabsSpeechBody(text, settings, modelId)),
   })
 }

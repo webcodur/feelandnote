@@ -6,7 +6,7 @@
  *
  *   pnpm --filter remotion exec node scripts/book-person/review.mjs elon-musk-capital [다른 편 ...]
  *
- * 운용 규칙 (docs/continuous/book-person.md)
+ * 운용 규칙 (docs/continuous/cont-31-book-person.md)
  * - 지적은 받되 제미니가 제안한 "고친 문장"은 쓰지 않는다. 고친 문장에서 사실을 지어낸 사례가 있다(강백호 등번호, 왓슨 독서 목록).
  * - 재료 목록에 있는 사실을 "재료에 없다"고 하는 오탐이 있다. 지적마다 facts.json과 대조한 뒤 수용한다.
  */
