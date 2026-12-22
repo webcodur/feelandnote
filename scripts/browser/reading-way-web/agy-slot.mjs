@@ -1,5 +1,5 @@
 // agyCall에 프로세스 간 동시 실행 상한을 건다(한 계정에 호출이 몰리면 30분 시간 초과가 잇따른다, 26.11.15).
-// 슬롯은 OS 임시 폴더의 feelandnote/agy-slots/<n> 디렉터리를 mkdir로 잡고, 죽은 PID의 슬롯은 회수한다. 상한: AGYQ_MAX(기본 2).
+// 슬롯은 OS 임시 폴더의 feelandnote/agy-slots/<n> 디렉터리를 mkdir로 잡고, 죽은 PID의 슬롯은 회수한다. 상한: AGYQ_MAX(기본 3).
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { pathToFileURL } from 'node:url'
 const { agyCall: raw } = await import(new URL('../../../.agents/skills/agy-antigravity/scripts/agy-call.mjs', import.meta.url).href)
 // 26.11.15 동시 호출 4개 + 크롬 탭 9개로 컴퓨터가 멈춰 재부팅했다. 여유 메모리 6GB 미만이면 새 호출을 띄우지 않는다. 기본 상한은 사용자 승인으로 3(26.11.15 23시).
@@ -18,8 +18,10 @@ async function take() {
     await new Promise(r => setTimeout(r, 5000 + Math.random() * 5000))
   }
 }
-// 독서방식 agy 호출의 기본 모델(26.11.27 사용자 지시: Carbon은 응답률이 떨어져 쓰지 않고 Neon을 기본으로 한다). RW_MODEL로 덮어쓴다.
-export const RW_AGY_MODEL = process.env.RW_MODEL || 'gemini-4-neon-high'
+// 독서방식 agy 호출의 기본 모델은 Carbon 높음이고 RW_MODEL로 Neon을 고를 수 있다. Hydrogen은 쓰지 않는다(26.11.29 사용자 지시).
+// 계정 순환(AGY_ALLOW_SWITCH)은 Hydrogen High로 고정되므로 독서방식에서는 받지 않는다.
+if (process.env.AGY_ALLOW_SWITCH === '1' || /hydrogen/i.test((process.env.RW_MODEL || '') + (process.env.AGYQ_MODEL || ''))) throw new Error('독서방식은 Hydrogen을 쓰지 않는다: AGY_ALLOW_SWITCH·RW_MODEL·AGYQ_MODEL을 확인한다')
+export const RW_AGY_MODEL = process.env.RW_MODEL || 'gemini-4-carbon-high'
 export async function agyCall(prompt, opt) {
   const d = await take()
   // AGYQ_MODEL: Ultra 한도가 찼을 때 Pro 계정 CLI의 Argon으로 잇는다(26.11.15 Pro 계정 CLI에 Argon 개방 확인).

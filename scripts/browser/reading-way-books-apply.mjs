@@ -16,11 +16,12 @@ const http=value=>{try{return ['http:','https:'].includes(new URL(value).protoco
 const fields=['locale','title','creator','isbn','publisher','thumbnail_url','description','sources'];
 
 export function validatePlan(p){
-  if(!/^[a-z0-9][a-z0-9.-]*$/.test(p.slug??''))throw Error('Invalid slug');
+  // 실제 slug에 작은따옴표·쉼표·비ASCII 소문자(sha'carri-richardson, daron-acemoğlu, almina-herbert,-countess-of-carnarvon)가 있다. SQL 값은 s()가 이스케이프한다.
+  if(!/^[\p{Ll}0-9][\p{Ll}0-9.,'-]*$/u.test(p.slug??''))throw Error('Invalid slug');
   if(!Array.isArray(p.originals)||!p.originals.length||!Array.isArray(p.relations)||!p.relations.length)throw Error('Missing originals/relations');
   for(const o of p.originals){
     if(!path.isAbsolute(o.path)||!/^[a-f0-9]{64}$/.test(o.sha256??''))throw Error('Invalid original reference');
-    // celeb-05-02 「Carbon은 독서방식 본문에만」(26.11.12): 감상배경은 실행자가 직접 쓴다. 실행자 원고는 작성자와 직접 대조한 출처를 남긴다.
+    // celeb-05-02 「실행자 처리 › 모델·한도 › Carbon 쓰임」(26.11.12): 감상배경은 실행자가 직접 쓴다. 실행자 원고는 작성자와 직접 대조한 출처를 남긴다.
     if(o.modelObservation?.route==='executor'){required(o.modelObservation.author,'executor author');if(!o.modelObservation.verifiedSources?.length||!o.modelObservation.verifiedSources.every(http))throw Error('Executor original needs verified sources');}
     else assertCollectionMode(o.modelObservation);
   }

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // [목소리·문장·설정] 목록을 받아 스튜디오 편집기에서 한 줄씩 생성하고 wav로 저장한다.
 // 스튜디오 안 생성은 크레딧을 쓰지 않는다. 다운로드 단추는 누르지 않는다.
-// 사용: node generate-voices.mjs --url <스튜디오 프로젝트 주소> --job <줄 목록.json> --out <저장 폴더>
+// 사용: node generate-voices.mjs --url <스튜디오 프로젝트 주소> --job <줄 목록.json> --out <저장 폴더> [--profile <ego 프로필>] [--email <구글 계정>]
 // 줄 목록: [{ "voice": "필재", "text": "...", "emotion": "기쁨", "intensity": 120, "speed": 1.1, "pitch": 0, "name": "선택" }]
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -28,9 +28,9 @@ const { files } = runEgo(async (P, lib) => {
   const fs = await import("node:fs/promises");
   await fs.mkdir(P.out, { recursive: true });
   return lib.withTask(`typecast voice generate ${Date.now()}`, async (task) => {
-    const page = await lib.openProject(task, P.url);
+    const page = await lib.openProject(task, P.url, P.email);
     // 열자마자 남아 있던 대본(직전 작업의 마지막 줄)의 음원 요청이 뒤늦게 와 첫 줄에 섞인다(26.11.22: 첫 화면 앞에 앞 편 9번이 붙음). 한 번 재생해 흘려보낸다.
-    await lib.playAndCollect(page).catch(() => {});
+    await lib.playAndCollect(page, { flush: true }).catch(() => {});
     const files = [];
     for (const [i, L] of P.lines.entries()) {
       const n = i + 1;
@@ -43,7 +43,16 @@ const { files } = runEgo(async (P, lib) => {
           console.error(`${n}: 생성 한도 — ${min}분 기다린다`);
           await page.waitForTimeout(min * 60000);
           await page.reload({ timeout: 60000 });
-          if (await lib.ensureLogin(page)) await page.goto(P.url, { timeout: 60000 }); // 기다리는 사이 로그인이 풀렸으면 다시 들어간다
+          if (await lib.ensureLogin(page, { email: P.email })) await page.goto(P.url, { timeout: 60000 }); // 기다리는 사이 로그인이 풀렸으면 다시 들어간다
+          await page.waitForSelector('button[aria-label="Play"]', { timeout: 30000 });
+          await lib.applyLine(page, L);
+          bufs = await lib.playAndCollect(page);
+        }
+        // 새 요청이 없으면 같은 페이지가 받아 둔 음원을 재사용한 것이다(26.11.27: 앞선 실패가 편집기에 이 줄을 남겨 두었고, 열자마자 흘려보내기가 그 줄을 생성해 버렸다).
+        // 새로 고침하면 재생할 때 음원을 다시 받아 오므로 한 번 새로 고쳐 다시 재생한다
+        if (!bufs.length && !(await lib.rateLimited(page))) {
+          await page.reload({ timeout: 60000 });
+          if (await lib.ensureLogin(page, { email: P.email })) await page.goto(P.url, { timeout: 60000 });
           await page.waitForSelector('button[aria-label="Play"]', { timeout: 30000 });
           await lib.applyLine(page, L);
           bufs = await lib.playAndCollect(page);
@@ -52,14 +61,16 @@ const { files } = runEgo(async (P, lib) => {
         const buf = lib.joinWav(bufs);
         const file = `${P.out}/${L.name || `${String(n).padStart(2, "0")}-${L.voice}`}.wav`;
         await fs.writeFile(file, buf);
-        files.push({ n, file, ...lib.wavInfo(buf) });
+        // 스튜디오가 문장을 여러 조각으로 만들면 조각 길이를 곁에 남긴다(이음매 진단용, 26.11.29)
+        if (bufs.length > 1) await fs.writeFile(file.replace(/\.wav$/, ".parts.json"), JSON.stringify(bufs.map((b) => lib.wavInfo(b).sec)));
+        files.push({ n, file, parts: bufs.length, ...lib.wavInfo(buf) });
       } catch (e) {
         files.push({ n, error: e.message });
       }
     }
     return { files };
-  });
-}, { url: a.url, out: resolve(a.out).replace(/\\/g, "/"), lines });
+  }, P.profile);
+}, { url: a.url, out: resolve(a.out).replace(/\\/g, "/"), lines, profile: a.profile || null, email: a.email || null });
 
 printFiles(files);
 if (files.some((f) => f.error)) process.exit(1);

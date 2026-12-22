@@ -39,7 +39,7 @@ Plan A가 페이지를 제대로 읽지 못하면 Plan B로 전환한다. 두 �
 
 독서 방식 작업의 읽기 전용 진행 화면은 `node scripts/browser/reading-way-progress.mjs`로 연다. [HTML](reading-way-progress.html)은 `http://127.0.0.1:4317`에서 DB 집계·실행 상태·작업 기록과 한국 시간 타임스탬프를 자동 갱신한다.
 
-독서 방식 본문·감상배경의 현행 작성 도구는 [`reading-way-web/`](reading-way-web/)에 있다. 사용자 Chrome의 웹 Gemini(Carbon 높음)로 보내는 발송 JS 생성, 회수 원문 대조, 번역·저장, 책장 보완을 맡는다. 실행 순서와 판단 기준은 [독서 방식 룰북](../../docs/project/celeb/celeb-05-02-reading-way.md) 「단독 실행 도구」가 쥐고, 작업 폴더는 [`paths.mjs`](reading-way-web/paths.mjs)가 정한다.
+독서 방식 본문·감상배경의 현행 작성 도구는 [`reading-way-web/`](reading-way-web/)에 있다. 사용자 Chrome의 웹 Gemini(Carbon 높음)로 보내는 발송 JS 생성, 회수 원문 대조, 번역·저장, 책장 보완을 맡는다. 실행 순서와 판단 기준은 [독서 방식 룰북](../../docs/project/celeb/celeb-05-02-reading-way.md) 「도구」가 쥐고, 작업 폴더는 [`paths.mjs`](reading-way-web/paths.mjs)가 정한다.
 
 독서 방식 본문과 책장의 전수 대조 후보는 `node --env-file=sw/web-bo/.env --import tsx scripts/browser/reading-way-shelf-scan.mts <결과.json>`로 뽑는다. 초벌이며 판단 기준은 [독서 방식 룰북](../../docs/project/celeb/celeb-05-02-reading-way.md)이 쥔다.
 

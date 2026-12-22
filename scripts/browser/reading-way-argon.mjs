@@ -9,6 +9,7 @@ import {AsideClient} from '../../.agents/skills/aside-browser/scripts/aside-clie
 import {removeVerifiedDownloadCopy} from '../../.agents/skills/aside-browser/scripts/download-cleanup.mjs';
 import {CACHE_TAGS, itemRevalidationTags, revalidationApiPathForTags, isCompleteCacheRevalidationResponse} from '../../packages/shared/src/constants/cache-tags.ts';
 import {stripMarkdownEmphasis} from './reading-way-text.mjs';
+import {lintBody} from './reading-way-web/lint.mjs';
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..');
 const rulebook=path.join(root,'docs/project/celeb/celeb-05-02-reading-way.md');
@@ -384,6 +385,9 @@ async function save(person,p,work,modelObservation){
   }
   p.ko=stripMarkdownEmphasis(p.ko);p.en=stripMarkdownEmphasis(p.en);
   validate(p,person);
+  // 웹채팅 경로와 같은 검사기로 거른다. 현학어·직역어·제목 부호 오류는 저장하지 않는다.
+  const lint=lintBody({ko:p.ko,en:p.en,gender:person.gender});for(const w of lint.warnings)log('lint_warning',{slug:person.slug,warning:w});
+  if(lint.errors.length)throw Error('Reading way lint: '+lint.errors.join(' / '));
   const q=`BEGIN;SET LOCAL statement_timeout='15s';
 DO $guard$ DECLARE b jsonb;a jsonb;n integer;BEGIN
 SELECT to_jsonb(c) INTO STRICT b FROM public.celebs c WHERE id=${sql(person.id)}::uuid AND slug=${sql(person.slug)} AND celeb_reality IN ('REAL','BOTH') AND reading_way IS NOT DISTINCT FROM ${sql(person.ko)} AND reading_way_en IS NOT DISTINCT FROM ${sql(person.en)} FOR UPDATE;

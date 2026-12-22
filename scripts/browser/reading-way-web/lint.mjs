@@ -8,6 +8,13 @@ export function lintBody({ ko, en, gender }) {
   const kp = paras(ko), ep = paras(en)
   if (kp.length !== ep.length) errors.push(`한영 문단 수 ${kp.length}/${ep.length}`)
   kp.forEach((p, i) => { const n = [...p].length; if (n > 450) errors.push(`P${i + 1} ${n}자 — 450자 이하로 나눈다`); else if (n > 400) warnings.push(`P${i + 1} ${n}자`) })
+  // 현학어·직역어와 짜깁기 신호(26.12.10 사용자 지적: "너무 현학적이다, 짜깁기나 마찬가지").
+  const outside = ko.replace(/“[^”]*”|"[^"]*"/g, '')
+  const jargon = [...new Set(outside.match(/정신적 (공기|지형도?)|공명(하|한|했|해)|천착|(?<![구입])체화|투영(하|한|했|되)|궤적을/g) || [])]
+  if (jargon.length) errors.push('현학어·직역어: ' + jargon.join(', ') + ' — 보통 독자가 한 번에 알아듣는 말로 바꾼다')
+  for (const s of outside.split(/(?<=[다요]\.)\s+/)) if ([...s].length > 130) warnings.push(`긴 문장 ${[...s].length}자: ${s.slice(0, 30)}…`)
+  const heads = (outside.match(/에 (따르면|실린)|인터뷰에서/g) || []).length
+  if (heads >= 3) warnings.push(`출처 머리 ${heads}회 — 문장 앞 출처 표기를 덜어 낸다`)
   if (!/[다요죠.!?…”"’'」』)]$/.test(ko.trim())) errors.push('한국어 끝 문장이 끝나지 않음: ' + ko.trim().slice(-20))
   if (!/[.!?”"’')]$/.test(en.trim())) errors.push('영어 끝 문장이 끝나지 않음: ' + en.trim().slice(-20))
   if (gender === false) {

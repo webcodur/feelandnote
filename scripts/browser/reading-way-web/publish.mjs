@@ -1,5 +1,5 @@
 // 독서방식 처리(본문 또는 조사 미달)를 마친 inactive 인물을 active 요건 점검(celeb:audit:inactive-required) 뒤 미비가 없는 사람만 공개로 바꾼다.
-// 독서방식 본문이 비어 있어도(조사 미달) 공개할 수 있다. NULL(미조사)과 대표 사진이 없는 인물은 바꾸지 않는다.
+// 독서방식 본문이 비어 있어도(조사 미달) 공개할 수 있다. NULL(미조사)과 아바타(avatar_url)가 없는 인물은 바꾸지 않는다.
 // 사용(저장소 루트): node --import tsx <이 파일> slug1,slug2 [--apply]
 import { R } from './paths.mjs'
 import { execFileSync } from 'node:child_process'

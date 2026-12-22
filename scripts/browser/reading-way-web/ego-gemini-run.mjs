@@ -1,6 +1,6 @@
 // Gemini 웹챗에서 export-packets가 만든 요청 묶음을 보내 한국어 원고와 문장별 출처표를 회수한다.
 // 실행: ego-browser nodejs -e "await import('file:///C:/project/feelandnote/scripts/browser/reading-way-web/ego-gemini-run.mjs?job=<ABSOLUTE_JSON>')"
-// 작업 JSON: { slug, profileId, modelPref?: "auto"|"carbon"|"neon", packetPath, outDir?, askSources?: boolean, timeoutMs?: number }
+// 작업 JSON: { slug, profileId, modelPref?: "auto"|"carbon"|"neon"|"carbon-mid"|"neon-mid"|"any", packetPath, outDir?, askSources?: boolean, timeoutMs?: number, stuckPolls?: number }
 const fs = await import('node:fs/promises')
 const path = await import('node:path')
 const q = new URL(import.meta.url).searchParams
@@ -9,17 +9,20 @@ if (!JOB) throw new Error('missing ?job=<ABSOLUTE_JSON>')
 
 const job = JSON.parse(await fs.readFile(JOB, 'utf8'))
 const slug = job.slug
-const profileId = job.profileId
+const profileId = q.get('profile') ?? job.profileId
 const modelPref = job.modelPref || 'auto'
 const packetPath = job.packetPath
 const outDir = (job.outDir || 'C:/Users/webco/AppData/Local/Temp/feelandnote/rw-chrome/web').replace(/\/+$/, '')
 const askSources = job.askSources !== false
 const timeoutMs = Number(job.timeoutMs) || 1620000
 const resumeUrl = job.resumeUrl || null
+const stuckPolls = Number(job.stuckPolls) || 36 // 주소 없이 생성 중 표시만 이어질 때 끊는 폴링 수(5초 간격)
+const prefix = q.has('attempt') ? outDir + '/' + slug + '.web-attempt-' + Number(q.get('attempt')) : outDir + '/' + slug
 const SENDS_LOG = 'C:/Users/webco/AppData/Local/Temp/feelandnote/rw-chrome/web-sends.jsonl'
 
 const INSTRUCTION = '아래 요청과 룰북, 참조 링크로 직접 조사하고 독서 방식 원고를 완성해주세요. 한국인이 한국어로 쓴 글답게 주의해서 작성해주세요. 개별 책 감상을 나열하지 말고 독서 방식 자체가 하나의 스토리가 되게 쓰며, 상투적 요약 문구(AI SLOP)를 피해주세요. 지정한 JSON 코드 블록 하나로 주세요.\n\n'
 const SOURCE_PROMPT = '본문은 그대로 두고 각 문장이 근거로 삼은 출처 URL을 문장별로 표로 주세요. 실제로 열람한 출처와 그 출처 원문의 해당 대목도 함께 적어 주세요. 출처가 없는 문장은 ‘없음’이라고 적어 주세요.'
+const limitNotice = text => /사용 한도|한도에 도달|한도가 .* 초기화|usage limit|limit resets/i.test(text)
 
 function extractJsonWithKo(text, targetSlug) {
   const candidates = []
@@ -73,7 +76,7 @@ try {
 
   task = await taskSpace(`rw-gem-${slug}-${tag}`, { profileId })
   const page = (await task.pages())[0] ?? (await task.newPage())
-  await page.goto(resumeUrl || 'https://gemini.google.com/app?hl=ko', { timeout: 45000 })
+  await page.goto(resumeUrl || 'https://gemini.google.com/app?hl=' + (job.hl || 'ko'), { timeout: 45000 })
   await page.waitForFunction(
     () => Boolean(document.querySelector('rich-textarea div[contenteditable="true"]')) || /google\.com\/sorry|accounts\.google\.com/.test(location.href),
     undefined,
@@ -93,7 +96,7 @@ try {
   res.url = preCheck.url
 
   if (preCheck.sorry) throw new Error('captcha_sorry')
-  if (preCheck.signIn) throw new Error('signed_out')
+  if (preCheck.signIn) throw new Error(/\/challenge\//.test(preCheck.url) ? 'verification_required' : 'signed_out')
   if (!preCheck.hasBox) throw new Error('no_input_box')
 
   if (resumeUrl) {
@@ -127,8 +130,9 @@ try {
         return null
       }
 
-      const tryPick = async (family) => {
-        const okRe = family === 'carbon' ? /(Carbon|카본)\s*(높음|High)/ : /(Neon|네온)\s*(높음|High)/
+      const tryPick = async (family, lv = '(높음|High)') => {
+        const okRe = new RegExp((family === 'carbon' ? '(Carbon|카본)' : '(Neon|네온)') + '\\s*' + lv)
+        const lvRe = new RegExp('^' + lv + '(\\s|$)')
         const famRe = family === 'carbon'
           ? /Carbon|카본|Most complex work|가장 복잡한 작업/
           : /Neon|네온|Deeper analysis|심층 분석/
@@ -150,11 +154,11 @@ try {
             }
           }
           if (!items().length) { tap(btn()); await w(800) }
-          let hi = items().find((e) => e.getAttribute('role') === 'menuitemradio' && /^(높음|High)(\s|$)/.test(e.innerText.trim()))
+          let hi = items().find((e) => e.getAttribute('role') === 'menuitemradio' && lvRe.test(e.innerText.trim()))
           if (!hi) {
             const s = await openMenu(/사고 수준|Thinking level/)
             if (s) { tap(s); await w(900) }
-            hi = items().find((e) => e.getAttribute('role') === 'menuitemradio' && /^(높음|High)(\s|$)/.test(e.innerText.trim()))
+            hi = items().find((e) => e.getAttribute('role') === 'menuitemradio' && lvRe.test(e.innerText.trim()))
           }
           if (!hi) { esc(); return { ok: false, why: `${family}_no_high` } }
           if (hi.getAttribute('aria-disabled') === 'true') {
@@ -171,8 +175,14 @@ try {
         return { ok: okRe.test(label), label, why: okRe.test(label) ? '' : `label_mismatch:${label}` }
       }
 
+      // any: 모델을 고르지 않고 현재 모델로 보낸다(번역처럼 높음이 필요 없는 일, 높음이 없는 무료 프로필). 현재 모델이 Carbon·Neon이 아니면(Hydrogen·Auto) 보내지 않는다(26.11.29 사용자 지시).
+      if (pref === 'any') { const b = btn(); const label = b ? b.getAttribute('aria-label') || '' : ''; return /Neon|Carbon|카본|네온/i.test(label) ? { ok: true, label } : { ok: false, label, why: `model_not_allowed:${label}` } }
       if (pref === 'carbon') return await tryPick('carbon')
       if (pref === 'neon') return await tryPick('neon')
+      // neon-mid: Neon 보통. Neon 높음으로 긴 원고가 멈추는 프로필용(26.12.05 사용자 허용)
+      if (pref === 'neon-mid') return await tryPick('neon', '(보통|Medium)')
+      // carbon-mid: Carbon 보통. 높음에서 웹 검색이 빠지는 날의 조사용(26.12.09 높음은 「웹 검색 도구를 사용할 수 없다」, 보통은 검색됨)
+      if (pref === 'carbon-mid') return await tryPick('carbon', '(보통|Medium)')
       const c = await tryPick('carbon')
       if (c.ok) return c
       const n = await tryPick('neon')
@@ -181,6 +191,36 @@ try {
 
     if (!modeSel.ok) throw new Error('mode_failed:' + (modeSel.why || modeSel.carbonWhy || 'unknown'))
     res.mode = modeSel.label
+
+    // 「업로드 및 도구 > Google 검색」 칩은 끈다. 칩을 켜면 기본 검색까지 막혀 「웹 검색 도구를 사용할 수 없다」는 빈 답이 온다.
+    // 칩이 꺼진 기본 상태에서 Gemini가 스스로 검색한다(26.12.10 같은 계정·같은 질문으로 대조 확인).
+    if (!resumeUrl) {
+      res.googleSearch = await page.evaluate(async () => {
+        const w = (ms) => new Promise((r) => setTimeout(r, ms))
+        const tap = (e) => { for (const t of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click']) e.dispatchEvent(new (t.startsWith('pointer') ? PointerEvent : MouseEvent)(t, { bubbles: true, cancelable: true, view: window, button: 0 })) }
+        const esc = () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true }))
+        const toolsBtn = () => [...document.querySelectorAll('button')].find((b) => /업로드 및 도구|Upload and tools|^도구$|^Tools$/.test(b.getAttribute('aria-label') || ''))
+        const item = () => [...document.querySelectorAll('[role=menuitemcheckbox]')].find((e) => /Google 검색|Google Search/.test(e.innerText || e.getAttribute('aria-label') || ''))
+        const read = async () => { const b = toolsBtn(); if (!b) return null; tap(b); await w(1200); return item() }
+        let i = await read()
+        if (!i) { esc(); return 'no_toggle' }
+        if (i.getAttribute('aria-checked') !== 'true') { esc(); return 'off' }
+        tap(i); await w(1000); esc(); await w(600)
+        i = await read()
+        const on = i?.getAttribute('aria-checked') === 'true'
+        esc(); await w(400)
+        return on ? 'toggle_failed' : 'turned_off'
+      })
+      if (res.googleSearch === 'toggle_failed') throw new Error('google_search_toggle_failed')
+    }
+
+    // 새 대화 입력칸에 이전 실패가 남긴 초안이 복원되면 비운다(이어 쓰기 대화는 건드리지 않는다)
+    if (!resumeUrl && await page.evaluate(() => !!(document.querySelector('rich-textarea div[contenteditable="true"]')?.innerText || '').trim())) {
+      await page.focus('rich-textarea div[contenteditable="true"]')
+      await page.keyboard.press('Control+A')
+      await page.keyboard.press('Delete')
+      await page.waitForTimeout(800)
+    }
 
     // 패킷 입력 및 전송 (document.execCommand 유실 방지를 위해 keyboard.insertText + 클릭/Enter 보조 사용)
     const preInput = await page.evaluate(() => {
@@ -274,16 +314,20 @@ try {
     if (snap1.toast) lastToast = snap1.toast
     res.diag = { everSawBusy, everSawResponse, maxCount, lastToast, elapsedSec: Math.round((Date.now() - pollStartedAt) / 1000) }
     if (snap1.sorry) throw new Error('captcha_during_gen')
+    if (!snap1.count && limitNotice(lastToast)) throw new Error('limit_reached')
     const isFreshAppUrl = /^https:\/\/gemini\.google\.com\/app\/?(?:\?.*)?$/i.test(snap1.url)
     if (snap1.count === 0 && !snap1.busy && isFreshAppUrl) {
       noStartPolls++
-      if (noStartPolls >= 6) throw new Error((everSawBusy || everSawResponse) ? 'stream_aborted_reset' : 'send_dropped_no_chat')
+      if (noStartPolls >= 6) {
+        res.dropDbg = await page.evaluate(() => ({ boxLen: (document.querySelector('rich-textarea div[contenteditable="true"]')?.innerText || '').length, sendBtns: [...document.querySelectorAll('button[aria-label*="보내기"],button[aria-label="Send message"]')].map((b) => [b.getAttribute('aria-label'), b.disabled, b.getAttribute('aria-disabled'), b.className.slice(-80)]), inputBtns: [...(document.querySelector('rich-textarea')?.closest('.input-area-container, .input-area, form, fieldset') || document.body).querySelectorAll('button')].slice(-12).map((b) => b.getAttribute('aria-label')), tail: document.body.innerText.slice(-600) })).catch((e) => String(e)) // 전송 유실 원인 확인용
+        throw new Error((everSawBusy || everSawResponse) ? 'stream_aborted_reset' : 'send_dropped_no_chat')
+      }
     } else {
       noStartPolls = 0
     }
     if (snap1.count === 0 && snap1.busy && isFreshAppUrl) {
       zeroCountBusyPolls++
-      if (zeroCountBusyPolls >= 36) throw new Error('stuck_busy_no_response')
+      if (zeroCountBusyPolls >= stuckPolls) throw new Error('stuck_busy_no_response')
     } else {
       zeroCountBusyPolls = 0
     }
@@ -338,11 +382,14 @@ try {
     return `${label} [${checked.join(' / ')}]`.trim()
   })
 
-  const rawPath = `${outDir}/${slug}.gem-raw.txt`
+  const rawPath = `${prefix}.gem-raw.txt`
   await fs.writeFile(rawPath, snap1.text, 'utf8')
 
   const rawText = snap1.text
-  const isLimit = /사용 한도|한도에 도달|한도가 .* 초기화/.test(rawText)
+  const isLimit = limitNotice(rawText)
+    || /(?:Neon|네온|Carbon|카본)\s*(?:낮음|Low)|\bFlash\b/i.test(postMode.split(' [', 1)[0])
+    // 응답 중 높음 한도가 차면 이름표가 「Neon 모드」로 바뀌고 낮음은 체크 항목([… / 낮음 …])에만 남는다(26.12.04 aamir-khan이 낮음으로 작성된 사고).
+    || (modelPref !== 'any' && /[[/]\s*(?:낮음|Low)(?:\s|\]|$)/i.test(postMode.slice(postMode.indexOf(' ['))))
   const isWebBlocked = /외부 웹 접속이 제한|웹 검색을 실행할 수 없어|웹 검색을 수행할 수 없|외부 링크 열람.*웹 검색을 수행할 수 없|웹 검색이 불가능|웹 검색 도구를 사용할 수 없/.test(rawText)
   const isTransient = /An error occurred|문제가 발생했습니다|오류가 발생했습니다/.test(rawText) && rawText.length < 300
 
@@ -413,7 +460,7 @@ try {
         }
       }
       if (sourcesText) {
-        sourcesPath = `${outDir}/${slug}.gem-sources.txt`
+        sourcesPath = `${prefix}.gem-sources.txt`
         await fs.writeFile(sourcesPath, sourcesText, 'utf8')
       }
     }
@@ -440,6 +487,7 @@ try {
     profileId,
     account: preCheck.account,
     preMode: res.mode,
+    googleSearch: res.googleSearch ?? null,
     postMode,
     url: res.url,
     ko,
@@ -450,12 +498,13 @@ try {
     sourcesPath,
     at: new Date().toISOString(),
   }
-  await fs.writeFile(`${outDir}/${slug}.gem-body.json`, JSON.stringify(bodyRecord, null, 2), 'utf8')
+  await fs.writeFile(`${prefix}.gem-body.json`, JSON.stringify(bodyRecord, null, 2), 'utf8')
 } catch (e) {
   res.why = String(e?.message || e).slice(0, 240)
-  await fs.writeFile(`${outDir}/${slug}.gem-body.json`, JSON.stringify({ ...res, at: new Date().toISOString() }, null, 2), 'utf8').catch(() => {})
+  await fs.writeFile(`${prefix}.gem-body.json`, JSON.stringify({ ...res, at: new Date().toISOString() }, null, 2), 'utf8').catch(() => {})
 } finally {
   if (task) try { await task.finish({ keep: [] }) } catch {}
 }
 
-console.log(JSON.stringify(res))
+if (!q.has('attempt')) console.log(JSON.stringify(res))
+export { res, prefix }

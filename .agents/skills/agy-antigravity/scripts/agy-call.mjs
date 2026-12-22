@@ -7,7 +7,7 @@
  * 설계 근거:
  *   - Windows에서는 확인된 agy.exe 절대경로를 직접 spawn한다.
  *   - 기본 모델은 gemini-4-hydrogen-high다(26.11.13 사용자 지시로 3.8 Flash를 대체). Pro 이상 계정에서만 열린다.
- *   - Hydrogen 한도가 모두 차면 Argon, Carbon의 high로 넘어간다(AGY_TEXT_MODELS). Flash는 쓰지 않는다(26.11.15 사용자 지시).
+ *   - Hydrogen High 계정 순환은 agy-rotation.mjs가 맡는다.
  *   - 다른 모델이 필요한 작업은 호출부가 확인한 모델 ID를 명시한다.
  *   - 긴 한국어는 셸을 거치지 않고 하나의 argv로 넘겨 따옴표 재해석을 막는다.
  *   - 저장소를 어지르지 않도록 전용 임시 cwd에서 실행한다.
@@ -21,8 +21,6 @@ import { isAbsolute, resolve } from 'node:path'
 const AGY_BIN = process.env.AGY_BIN
   ?? 'C:/Users/webco/AppData/Local/agy/bin/agy.exe'
 export const AGY_TEXT_MODEL = 'gemini-4-hydrogen-high'
-// 텍스트 생성 모델 순서. 앞 모델을 쓸 수 있는 계정이 모두 한도에 걸리면 다음 모델로 넘어간다.
-export const AGY_TEXT_MODELS = Object.freeze([AGY_TEXT_MODEL, 'gemini-4-argon-high', 'gemini-4-carbon-high'])
 export const AGY_OPUS_MODEL = 'claude-opus-4-6-thinking'
 // 인물 단위 작업은 agy 1회 호출에 1명만 넣는다. 여러 명을 묶으면 시간 초과 한 번에 묶음 전원이 실패한다.
 export const AGY_PEOPLE_PER_CALL = 1
@@ -46,6 +44,7 @@ export function agyCall(prompt, opts = {}) {
     jsonSchema, disableSlashCommands = false, privateLog = false,
   } = opts
   if (!String(model).trim()) throw new Error('agy 모델 ID가 비어 있다.')
+  if (/\bflash\b/i.test(model)) throw new Error('AGY 텍스트 호출에서 Flash는 금지되어 있습니다.')
   const work = mkdtempSync(resolve(tmpdir(), 'agy-call-'))
   const fullPrompt = withDocs(prompt, docs, repoRoot)
   const privateLogPath = privateLog ? resolve(work, 'cli.log') : null
@@ -80,13 +79,18 @@ export function agyCall(prompt, opts = {}) {
     child.stderr.setEncoding('utf8')
     let settled = false
     let quotaExhausted = false
-    const failure = message => Object.assign(new Error(message), { quotaExhausted })
+    let accountIneligible = false
+    const failure = message => Object.assign(new Error(message), { quotaExhausted, accountIneligible })
     const finish = (callback) => {
       if (settled) return
       settled = true
       clearTimeout(timer)
       if (privateLogPath && existsSync(privateLogPath)) {
-        try { quotaExhausted = /Individual quota reached/i.test(readFileSync(privateLogPath, 'utf8')) } catch { /* stderr remains available */ }
+        try {
+          const log = readFileSync(privateLogPath, 'utf8')
+          quotaExhausted = /Individual quota reached/i.test(log)
+          accountIneligible = /Eligibility check failed|account is not eligible/i.test(log)
+        } catch { /* stderr remains available */ }
       }
       cleanup(work)
       callback()
