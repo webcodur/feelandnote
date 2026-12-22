@@ -58,3 +58,11 @@ test('readback accepts automatic book counters while rejecting old review/privat
   assert.throws(()=>checkReadback(before,{...after,person:{...before.person,reading_way:'수정됨'}},{},[r]));
   assert.throws(()=>checkReadback(before,{...after,works:[{...after.works[0],locales:[{locale:'ko',title:'다른 제목'}]}]},{},[r]));
 });
+test('accepts slugs containing apostrophes, commas, and lowercase diacritics while rejecting invalid characters',()=>{
+  for(const slug of ["patrick-o'shaughnessy",'daron-acemoğlu','almina-herbert,-countess-of-carnarvon']){
+    validatePlan({slug,originals:[originalReference],relations:[relation]});
+  }
+  for(const slug of ['','Upper-Case','bad slug','bad;slug','-leading']){
+    assert.throws(()=>validatePlan({slug,originals:[originalReference],relations:[relation]}),/Invalid slug/);
+  }
+});

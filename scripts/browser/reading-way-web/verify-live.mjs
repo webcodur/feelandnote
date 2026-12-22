@@ -98,7 +98,7 @@ function canonText(s) {
   return String(s || '')
     .replace(/[『《]/g, '《')
     .replace(/[』》]/g, '》')
-    .replace(/[「」〈〉‘’']/g, "'")
+    .replace(/[「」〈〉<>‘’']/g, "'")
     .replace(/[“”"]/g, '"')
     .replace(/\s+/g, ' ')
     .trim()
@@ -410,17 +410,18 @@ for (const slug of slugs) {
         if (rev?.trim()) {
           const revNorm = canonText(rev)
           if (!vis.includes(revNorm)) {
-            const nick = canonText(loc === 'en' ? (c.nickname_en || c.nickname) : c.nickname)
-            const nickOnPage = nick ? vis.includes(nick) : false
+            const authorOnPage = [enc, slug].some((key) =>
+              page.html.includes(`/celeb/${key}"`) || page.html.includes(`/celeb/${key}'`) || page.html.includes(`/celeb/${key}?`),
+            )
             const col = loc === 'en' ? 'review_en' : 'review'
             const totalRev = await getReviewCount(b.id, col)
-            if (totalRev !== null && totalRev > 10 && !nickOnPage) {
+            if (totalRev !== null && totalRev > 10 && !authorOnPage) {
               totalPaginated++
               const msg = `${loc}:book:${b.id.slice(0, 8)}:PAGINATED(total=${totalRev})`
               if (strictBooks) bIssues.push(msg)
               else notes.push(msg)
             } else {
-              bIssues.push(nickOnPage ? `REVIEW_STALE` : `REVIEW_MISSING`)
+              bIssues.push(authorOnPage ? `REVIEW_STALE` : `REVIEW_MISSING`)
             }
           }
         }

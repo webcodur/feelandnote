@@ -13,9 +13,9 @@ export const redact = (s) => String(s ?? "").replace(/(Signature|Key-Pair-Id|Exp
 export function runEgo(body, P) {
   const dir = join(tmpdir(), "typecast-voice-save");
   mkdirSync(dir, { recursive: true });
-  const mod = join(dir, `run-${Date.now()}.mjs`);
+  const mod = join(dir, `run-${Date.now()}-${process.pid}.mjs`);
   writeFileSync(mod, `const lib = await import(${JSON.stringify(LIB)});\nconsole.log(${JSON.stringify(MARK)} + JSON.stringify(await (${body.toString()})(${JSON.stringify(P)}, lib)));\n`, "utf8");
-  const r = spawnSync("ego-browser", ["nodejs", "-e", `await import('${pathToFileURL(mod).href}')`], { encoding: "utf8", maxBuffer: 64 << 20 });
+  const r = spawnSync("ego-browser", ["nodejs", "-e", `await import('${pathToFileURL(mod).href}')`], { encoding: "utf8", maxBuffer: 64 << 20, timeout: 20 * 60000 }); // 작업 공간이 닫히면 ego-browser가 끝나지 않고 멈춘다(26.11.25: 17분). 받은 문장은 남아 있어 다시 부르면 이어 받는다
   const out = `${r.stdout || ""}${r.stderr || ""}`;
   const line = out.split(/\r?\n/).find((l) => l.startsWith(MARK));
   if (!line) {

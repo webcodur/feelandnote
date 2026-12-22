@@ -16,7 +16,7 @@ for (const slug of process.argv[2].split(/,(?!-)/)) {
   if (c.slug !== slug || !c.ko || !c.en) throw Error('bad combined ' + slug)
   c.en = strip(c.en); c.ko = strip(c.ko)
   if (/\*/.test(c.en + c.ko)) throw Error('asterisk left ' + slug)
-  const [row] = await (await fetch(`${url}/rest/v1/celebs?slug=eq.${slug}&select=id,slug,gender,reading_way,reading_way_en`, { headers: H })).json()
+  const [row] = await (await fetch(`${url}/rest/v1/celebs?slug=eq.${encodeURIComponent(slug)}&select=id,slug,gender,reading_way,reading_way_en`, { headers: H })).json()
   if (row.reading_way || row.reading_way_en) { console.log('SKIP already has value', slug); continue }
   const lint = lintBody({ ko: c.ko, en: c.en, gender: row.gender })
   for (const w of lint.warnings) console.log('WARN', slug, w)

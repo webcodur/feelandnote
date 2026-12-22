@@ -3,7 +3,9 @@ import fs from 'node:fs'; import { pathToFileURL } from 'node:url'
 import { R, W } from './paths.mjs'
 import { idents } from './ident.mjs'
 const { agyCall, jsonOf, RW_AGY_MODEL } = await import(new URL('./agy-slot.mjs', import.meta.url).href)
-const D=W + '/relist', rules=fs.readFileSync(R + '/docs/project/celeb/celeb-05-02-reading-way.md','utf8')
+// 룰북의 실행자 처리·도구는 실행자 몫이다. 모델에는 웹 경로(export-packets)와 같이 작성 규칙(argon 구간)만 보낸다.
+const { argonSections } = await import(pathToFileURL(R + '/scripts/browser/reading-way-argon.mjs').href)
+const D=W + '/relist', rules=argonSections(fs.readFileSync(R + '/docs/project/celeb/celeb-05-02-reading-way.md','utf8'), 'celeb-05-02-reading-way.md')
 const ident=await idents(process.argv[2].split(','))
 await Promise.all(process.argv[2].split(',').map(async s=>{const t0=Date.now()
  // 다시 쓰는 인물은 relist/<slug>.old.txt(기존 저장본)를 단서로 넘긴다. 기존 본문은 출처 대조를 거쳤으므로 사실을 살리고 더 넓게 조사한다.
