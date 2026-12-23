@@ -36,17 +36,21 @@ export default async function ActivityLogsPage({
 
   const db = await createClient()
 
-  // 쿼리 빌드
+  // 검색어가 있으면 그 닉네임의 활동만 남긴다
+  const inner = searchQuery ? '!inner' : ''
   let query = db
     .from('activity_logs')
     .select(
-      '*, account:user_accounts!activity_logs_accounts_fkey(id, member:member_profiles!member_profiles_id_fkey(id, nickname, avatar_url))',
+      `*, account:user_accounts!activity_logs_accounts_fkey${inner}(id, member:member_profiles!member_profiles_id_fkey${inner}(id, nickname, avatar_url))`,
       { count: 'exact' }
     )
     .order('created_at', { ascending: false })
 
   if (actionFilter) {
     query = query.eq('action_type', actionFilter)
+  }
+  if (searchQuery) {
+    query = query.ilike('account.member.nickname', `%${searchQuery.replace(/[%_\\]/g, '\\$&')}%`)
   }
 
   const { data: logRows, count, error: logsError } = await query
@@ -64,26 +68,23 @@ export default async function ActivityLogsPage({
   const totalPages = Math.ceil(total / perPage)
 
   // 액션 타입별 통계
-  const { data: actionStats, error: actionStatsError } = await db
-    .from('activity_logs')
-    .select('action_type')
-
-  if (actionStatsError) {
-    throw new Error(`Failed to load activity log statistics: ${actionStatsError.message}`)
+  // 행을 받아 세면 1,000행에서 잘리므로 개수만 묻는다
+  const countLogs = async (action?: string): Promise<number> => {
+    const base = db.from('activity_logs').select('id', { count: 'exact', head: true })
+    const { count: value, error } = await (action ? base.eq('action_type', action) : base)
+    if (error) throw new Error(`Failed to load activity log statistics: ${error.message}`)
+    return value ?? 0
   }
-
-  const actionCountMap = (actionStats || []).reduce((acc, item) => {
-    acc[item.action_type] = (acc[item.action_type] || 0) + 1
-    return acc
-  }, {} as Record<string, number>)
+  const actionTypes = Object.keys(ACTION_TYPE_MAP)
+  const [allCount, ...actionCounts] = await Promise.all([countLogs(), ...actionTypes.map((type) => countLogs(type))])
 
   // 필터 옵션 생성
   const filterOptions = [
-    { value: '', label: '전체', count: total },
-    ...Object.entries(ACTION_TYPE_MAP).map(([key, config]) => ({
+    { value: '', label: '전체', count: allCount },
+    ...actionTypes.map((key, index) => ({
       value: key,
-      label: config.label,
-      count: actionCountMap[key] || 0,
+      label: ACTION_TYPE_MAP[key].label,
+      count: actionCounts[index],
     })),
   ]
 

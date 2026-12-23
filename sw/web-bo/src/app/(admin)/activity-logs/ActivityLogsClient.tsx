@@ -17,6 +17,7 @@ import {
   ActionDropdown,
 } from '@/components/ui'
 import type { Column } from '@/components/ui'
+import { deleteActivityLog } from '@/actions/admin/activity-logs'
 
 interface ActivityLog {
   id: string
@@ -61,6 +62,7 @@ export default function ActivityLogsClient({
   const [selectedLog, setSelectedLog] = useState<ActivityLog | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<ActivityLog | null>(null)
   const [isDeleting, setIsDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
 
   const handleSearch = (value: string) => {
     const params = new URLSearchParams()
@@ -72,11 +74,17 @@ export default function ActivityLogsClient({
   const handleDelete = async () => {
     if (!deleteTarget) return
     setIsDeleting(true)
-    // TODO: 실제 삭제 API 호출
-    await new Promise((resolve) => setTimeout(resolve, 500))
-    setIsDeleting(false)
-    setDeleteTarget(null)
-    router.refresh()
+    setDeleteError(null)
+    try {
+      await deleteActivityLog(deleteTarget.id)
+      router.refresh()
+    } catch (error) {
+      console.error('활동 로그 삭제 실패:', error)
+      setDeleteError('활동 로그를 지우지 못했습니다. 목록을 새로 고친 뒤 다시 시도해 주세요.')
+    } finally {
+      setIsDeleting(false)
+      setDeleteTarget(null)
+    }
   }
 
   const columns: Column<ActivityLog>[] = [
@@ -189,6 +197,8 @@ export default function ActivityLogsClient({
           `/activity-logs${value ? `?action=${value}` : ''}${searchQuery ? `&search=${searchQuery}` : ''}`
         }
       />
+
+      {deleteError && <p role="alert" className="text-sm text-red-400">{deleteError}</p>}
 
       {/* 테이블 */}
       <DataTable

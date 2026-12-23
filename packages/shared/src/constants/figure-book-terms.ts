@@ -44,7 +44,7 @@ export const FIGURE_BOOK_TERMS = {
     appearance: { ko: '등장 작품', en: 'Appearing Works' },
     authored: { ko: '창작 작품', en: 'Created Works' },
     /** 인물 화면의 통합 도서 구획. 인물과 책의 관계로 「등장」「감상」「집필」「추천」 모드 탭을 담는다 */
-    relatedAndRecommended: { ko: '참고도서', en: 'Reference Books' },
+    relatedAndRecommended: { ko: '인물과 책', en: 'People and Books' },
   },
 } as const
 

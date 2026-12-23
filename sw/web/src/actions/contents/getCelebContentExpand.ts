@@ -10,7 +10,7 @@ import { cachedDetail, spreadRevalidate, STATIC_REVALIDATE, throwOnQueryError } 
 import { createStaticClient } from '@/lib/db/static'
 import { CELEB_EXPAND_INDEX_LIMIT } from '@/constants/contentLibrary'
 import { CL_SELECT_LIST_WITH_AFFILIATE } from '@/lib/utils/content-locale'
-import { sanitizeSearchTerm } from '@/lib/utils/search-sanitize'
+import { TITLE_SEARCH_JOIN, TITLE_SEARCH_TABLE, titleSearchFilter } from '@/lib/utils/content-title-search'
 import type { ContentType } from '@/types/database'
 import type { GetUserContentsResponse, UserContentPublic } from './getUserContents'
 import { mapCelebIndexRow, mapCelebRecordRow } from './celebContentExpandRows'
@@ -24,37 +24,23 @@ interface CelebIndexParams {
   hasReview?: boolean
 }
 
-async function findSearchIds(search?: string): Promise<string[] | null> {
-  const safeSearch = search ? sanitizeSearchTerm(search) : ''
-  if (safeSearch.length < 2) return null
-  const { data, error } = await createStaticClient()
-    .from('content_locales')
-    .select('content_id')
-    .or(`title.ilike.%${safeSearch}%,creator.ilike.%${safeSearch}%`)
-  throwOnQueryError('celeb content index search', error)
-  return [...new Set((data ?? []).map((row) => row.content_id))]
-}
-
 async function fetchIndex(
   params: Required<Pick<CelebIndexParams, 'userId' | 'page' | 'limit'>> & CelebIndexParams,
   locale: string,
 ): Promise<GetUserContentsResponse> {
-  const searchIds = await findSearchIds(params.search)
-  if (searchIds?.length === 0) {
-    return { items: [], total: 0, page: params.page, totalPages: 0, hasMore: false }
-  }
+  const searchFilter = titleSearchFilter(params.search)
   const offset = (params.page - 1) * params.limit
   const contentFields = `id, type, content_locales(${CL_SELECT_LIST_WITH_AFFILIATE}, isbn)`
   let query = createStaticClient()
     .from('celeb_contents')
-    .select(`id, content_id, status, visibility, created_at, content:contents!inner(${contentFields})`, { count: 'exact' })
+    .select(`id, content_id, status, visibility, created_at, content:contents!inner(${contentFields})${searchFilter ? `, ${TITLE_SEARCH_JOIN}` : ''}`, { count: 'exact' })
     .eq('celeb_id', params.userId)
     .eq('visibility', 'public')
     .eq('status', 'FINISHED')
     .order('created_at', { ascending: false })
 
   if (params.type) query = query.eq('content.type', params.type)
-  if (searchIds) query = query.in('content_id', searchIds)
+  if (searchFilter) query = query.or(searchFilter, TITLE_SEARCH_TABLE)
   if (params.hasReview === true) query = query.not('review', 'is', null).neq('review', '')
   if (params.hasReview === false) query = query.or('review.is.null,review.eq.')
 

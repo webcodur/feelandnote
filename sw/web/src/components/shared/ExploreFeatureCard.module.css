@@ -1,3 +1,8 @@
+:global(:root[data-theme="light"]) .onDark,
+:global(:root:not([data-theme="light"])) .onLight {
+  display: none;
+}
+
 .compactArtwork {
   mask-image: linear-gradient(to right, transparent, #000 30%);
 }
@@ -10,4 +15,9 @@
   .largeArtwork {
     mask-image: linear-gradient(to right, transparent, #000 24%);
   }
+}
+
+/* 라이트 그림은 바탕이 카드색과 같아 경계를 흐릴 필요가 없다 */
+:global(:root[data-theme="light"]) :is(.compactArtwork, .largeArtwork) {
+  mask-image: none;
 }

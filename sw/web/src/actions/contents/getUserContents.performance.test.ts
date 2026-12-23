@@ -1,4 +1,5 @@
 import * as memberContentCache from '../../lib/memberContentCache'
+import * as titleSearch from '../../lib/utils/content-title-search'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
@@ -32,7 +33,7 @@ test('initial celeb records do not wait for sales recommendations or peer reader
     }],
     ['next-intl/server', { getLocale: unexpected }],
     ['@/lib/utils/content-locale', { CL_SELECT_LIST: '*', CL_SELECT_LIST_WITH_AFFILIATE: '*', flattenLocales: unexpected }],
-    ['@/lib/utils/search-sanitize', {}],
+    ['@/lib/utils/content-title-search', titleSearch],
     ['@/actions/home/getAffiliateBooks', { getAffiliateBooksForCeleb: unexpected }],
   ])
   const loaded = { exports: {} as { getPublicUserContents: (params: object, locale: string) => Promise<{ total: number }> } }
@@ -65,7 +66,7 @@ test('책장 선정 원행을 전달해도 일반 공개 감상 목록의 행·�
     '@/lib/db/server': { createClient: async () => db }, '@/lib/db/static': { createStaticClient: () => db },
     '@/lib/cache': { cachedDetail: (_tag: string, _id: string, _keys: string[], read: () => unknown) => read() },
     'next-intl/server': { getLocale: async () => 'ko' }, '@/lib/utils/content-locale': { CL_SELECT_LIST: '*', CL_SELECT_LIST_WITH_AFFILIATE: '*', flattenLocales },
-    '@/lib/utils/search-sanitize': {}, '@/actions/home/getAffiliateBooks': {},
+    '@/lib/utils/content-title-search': titleSearch, '@/actions/home/getAffiliateBooks': {},
   }
   type Response = {
     items: { content: { metadata: unknown; bookLocale: unknown }; public_record: { content_preview: string } }[]; total: number
@@ -111,7 +112,7 @@ test('동시에 등록한 인물 감상은 100건 위치 조회와 20건 페이�
     '@/lib/db/server': {}, '@/lib/db/static': { createStaticClient: () => ({ from }) },
     '@/lib/cache': { cachedDetail: (_tag: string, _id: string, _keys: string[], read: () => unknown) => read() },
     'next-intl/server': {}, '@/lib/utils/content-locale': { CL_SELECT_LIST: '*', CL_SELECT_LIST_WITH_AFFILIATE: '*', flattenLocales },
-    '@/lib/utils/search-sanitize': {}, '@/actions/home/getAffiliateBooks': {},
+    '@/lib/utils/content-title-search': titleSearch, '@/actions/home/getAffiliateBooks': {},
   }
   const loaded = { exports: {} as { getPublicUserContents: (params: object, locale: string) => Promise<{ items: { content_id: string }[] }> } }
   new Function('require', 'module', 'exports', compiled)((key: string) => {

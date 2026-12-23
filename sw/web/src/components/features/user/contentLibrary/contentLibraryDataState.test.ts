@@ -170,3 +170,11 @@ test("list to expand can use the current list page as an immediate expand seed",
   assert.equal(state.shouldKeepContents, true);
   assert.equal(state.shouldShowBlockingLoading, false);
 });
+
+test("the owner's first page comes from the server with its own fields", () => {
+  const own = { items: [], total: 12, page: 1, totalPages: 2, hasMore: true };
+  const options = { ...baseOptions, initialContents: undefined, initialOwnContents: own, isViewer: false };
+  assert.deepEqual(createLibrarySeed(options), { contents: [], totalPages: 2, total: 12 });
+  assert.equal(createLibrarySeed({ ...options, isViewer: true }), null);
+  assert.equal(createLibrarySeed({ ...options, initialSearchQuery: "ab" }), null);
+});

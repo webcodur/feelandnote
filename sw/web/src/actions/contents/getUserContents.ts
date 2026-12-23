@@ -4,7 +4,7 @@ import { CACHE_TAGS } from '@feelandnote/shared/constants/cache-tags'
 import type { DatabaseClient } from '@feelandnote/db'
 import { createClient } from '@/lib/db/server'
 import { createStaticClient } from '@/lib/db/static'
-import { cachedDetail, LIST_REVALIDATE, throwOnQueryError } from '@/lib/cache'
+import { cachedDetail, LIST_REVALIDATE } from '@/lib/cache'
 import type { ContentType, ContentStatus, VisibilityType } from '@/types/database'
 import { getLocale } from 'next-intl/server'
 import {
@@ -14,7 +14,7 @@ import {
   type TitleBadge,
   type ContentLocaleRow,
 } from '@/lib/utils/content-locale'
-import { sanitizeSearchTerm } from '@/lib/utils/search-sanitize'
+import { TITLE_SEARCH_JOIN, TITLE_SEARCH_TABLE, titleSearchFilter } from '@/lib/utils/content-title-search'
 import { getAffiliateBooksForCeleb } from '@/actions/home/getAffiliateBooks'
 import { memberContentCacheId } from '@/lib/memberContentCache'
 
@@ -120,20 +120,7 @@ async function queryUserContents(
   const localeFields = ownerKind === 'celeb' ? CL_SELECT_LIST_WITH_AFFILIATE : CL_SELECT_LIST
   const contentFields = `id, type, metadata, user_count:record_count, content_locales(${localeFields}, isbn${ownerKind === 'celeb' ? ', publisher' : ''})`
 
-  // 검색 필터 - content_locales에서 2-step 검색 (.or() 보간 인젝션 차단)
-  let searchContentIds: string[] | null = null
-  const safeSearch = search ? sanitizeSearchTerm(search) : ''
-  if (safeSearch.length >= 2) {
-    const searchTerm = `%${safeSearch}%`
-    const { data: matchIds, error: matchError } = await db
-      .from('content_locales')
-      .select('content_id')
-      .or(`title.ilike.${searchTerm},creator.ilike.${searchTerm}`)
-    // 조회 실패를 "검색 결과 없음"으로 캐시하지 않는다
-    throwOnQueryError('콘텐츠 검색 조회', matchError)
-    if (!matchIds?.length) return { items: [], total: 0, page, totalPages: 0, hasMore: false }
-    searchContentIds = [...new Set(matchIds.map(m => m.content_id))]
-  }
+  const searchFilter = titleSearchFilter(search)
 
   const needsInnerJoin = !!type
   const contentJoin = needsInnerJoin ? `content:contents!inner(${contentFields})` : `content:contents(${contentFields})`
@@ -153,7 +140,7 @@ async function queryUserContents(
     visibility,
     created_at,
     source_url,
-    ${contentJoin}
+    ${contentJoin}${searchFilter ? `, ${TITLE_SEARCH_JOIN}` : ''}
   `
 
   const buildQuery = () => {
@@ -186,10 +173,8 @@ async function queryUserContents(
   const consumptionStatus = ownerKind === 'celeb' ? 'FINISHED' : status
   if (consumptionStatus) query = query.eq('status', consumptionStatus)
 
-  // 검색 결과 content_id 필터
-  if (searchContentIds) {
-    query = query.in('content_id', searchContentIds)
-  }
+  // 제목·저자 검색
+  if (searchFilter) query = query.or(searchFilter, TITLE_SEARCH_TABLE)
 
   // 리뷰 필터
   if (hasReview === true) {

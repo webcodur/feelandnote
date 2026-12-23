@@ -229,14 +229,12 @@ const fetchScopedAffiliatePoolCached = compressedJsonCache(fetchAffiliatePool, [
 /** 그 인물이 실제로 남긴 기록 중 링크가 걸린 것을 고른다. */
 async function fetchReadByCeleb(celebId: string): Promise<Set<string>> {
   const db = createStaticClient()
-  const { data, error } = await db
+  const rows = await selectAllPages<{ content_id: string }>((from, to) => db
     .from('celeb_contents').eq('status', 'FINISHED')
     .select('content_id')
     .eq('celeb_id', celebId)
-    .limit(1000)
-
-  throwOnQueryError('getAffiliateBooks/celeb-read', error)
-  return new Set((data ?? []).map((r) => r.content_id as string))
+    .order('id').range(from, to))
+  return new Set(rows.map((row) => row.content_id))
 }
 
 /** 같은 직군 인물들이 남긴 기록. 이름난 인물부터 훑어 대표성이 있는 쪽으로 모은다. */

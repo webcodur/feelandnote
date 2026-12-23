@@ -65,7 +65,8 @@ export function useContentLibraryData(options: ContentLibraryDataOptions) {
   const hasLoadedRef = useRef(seed !== null);
   const loadRequestIdRef = useRef(0);
   const countRequestIdRef = useRef(0);
-  const hasSeedForInitialQueryRef = useRef(seed !== null);
+  // 본인 기록은 뒤로 가기로 돌아오면 서버가 준 첫 화면이 옛 목록일 수 있어, 먼저 그리고 곧바로 다시 확인한다.
+  const hasSeedForInitialQueryRef = useRef(seed !== null && options.isViewer);
   const savedContentIdsCacheRef = useRef(new Map<string, Set<string> | null>());
 
   const loadContents = useCallback(async (preferCache = false) => {
