@@ -21,7 +21,7 @@ export default function FactionPersonBooks({ celebId, embedded = false }: { cele
     getCelebReferenceBooks(celebId, locale)
       .then((result) => { if (alive) setData(result); })
       .catch((error) => {
-        console.error("[FactionPersonBooks] 참고도서 조회 실패:", error);
+        console.error("[FactionPersonBooks] 인물과 책 조회 실패:", error);
         if (alive) setFailed(true);
       });
     return () => { alive = false; };

@@ -61,14 +61,14 @@ test('cached spectrum and influence ranking queries reject failures', () => {
 
 test('content type counts propagate query failures instead of returning false zero counts', () => {
   assert.doesNotMatch(countsSource, /withQueryFallback/)
-  assert.match(countsSource, /return countByType\(db, user\.id, false\)/)
-  assert.match(countsSource, /return getCachedUserContentCounts\(userId\)/)
-  assert.match(countsSource, /return getCachedCelebContentCounts\(userId\)/)
+  assert.match(countsSource, /return countByType\(db, user\.id, false, 'member', status\)/)
+  assert.match(countsSource, /throwOnQueryError\(/)
+  assert.match(countsSource, /cachedDetail\([\s\S]*?countByType\(createStaticClient\(\), userId, true, 'member', status\)/)
+  assert.match(countsSource, /cachedDetail\([\s\S]*?countByType\(createStaticClient\(\), userId, true, 'celeb', 'FINISHED'\)/)
 })
 
 test('affiliate recommendations reject source failures before any empty result is cached', () => {
   for (const label of [
-    'celeb-read',
     'profession',
     'profession-peers',
     'origin',
@@ -79,6 +79,8 @@ test('affiliate recommendations reject source failures before any empty result i
       `missing getAffiliateBooks/${label} query guard`,
     )
   }
+  // 인물 감상 기록은 끝까지 나눠 받고, 공유 조회기가 오류를 던진다.
+  assert.match(affiliateSource, /function fetchReadByCeleb[\s\S]*?await selectAllPages</)
   // 판본 풀은 작품 ID 묶음 조회로 옮겨졌고, 공유 조회기가 오류를 전파한다.
   assert.match(affiliateSource, /selectInChunks<SourceContentCountRow>/)
   assert.match(affiliateSource, /selectInChunks<LocaleRow>/)

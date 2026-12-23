@@ -84,6 +84,7 @@
 
 - 바탕은 `#0a0a0a`. 주조 청동의 갈색 암부 위로 모서리·양각·새긴 선에만 따뜻한 금빛이 닿고, 빛은 한쪽에서 낮게 들어온다. 무광에 가까운 금속 사진의 밀도다.
 - 피사체는 200px로 줄여도 읽히게 중앙에 크게 두고 끝까지 프레임 안에 넣는다. 정사각형이 필요하면 긴 원본을 자르지 않고 구도를 다시 짠다.
+- 메뉴 카드 그림은 라이트 짝을 같은 이름 뒤에 `-light`를 붙여 함께 둔다. 다크 그림을 Gemini에 첨부해 형태·각도·크기는 그대로, 바탕만 카드색 `#fffefb`인 밝은 스튜디오 사진으로 다시 뽑고, 바탕이 카드색과 같아지게 밝기를 맞춘다.
 - 가로 원본은 보존하고 노출 비율의 파생본을 만든다. 빈 면은 `#0a0a0a`로 잇고 카드 크기로 열어 경계와 잘림을 본다.
 
 재생성 문구: `Antique cast-bronze relief on an almost-black #0a0a0a background; restrained warm gold side light, fine patina and shallow wear, raised rims and engraved lines; a compact centered composition fully inside the frame, legible at 200 px, photographic metal texture.`

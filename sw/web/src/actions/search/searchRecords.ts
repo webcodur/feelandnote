@@ -2,6 +2,7 @@
 
 import { createClient } from '@/lib/db/server'
 import { getLocale } from 'next-intl/server'
+import { TITLE_SEARCH_JOIN, TITLE_SEARCH_TABLE, titleSearchFilter } from '@/lib/utils/content-title-search'
 import { CL_SELECT_LIST, flattenLocales, type ContentLocaleRow, type TitleBadge } from '@/lib/utils/content-locale'
 
 export interface RecordsSearchResult {
@@ -69,14 +70,8 @@ export async function searchRecords({
 
   const offset = (page - 1) * limit
 
-  // 2-step 검색: content_locales에서 먼저 content_id 검색
-  // egress-allow: 본인 기록 검색 1단계 — content_id만 송출
-  const { data: matchIds } = await db
-    .from('content_locales')
-    .select('content_id')
-    .ilike('title', `%${query}%`)
-  if (!matchIds?.length) return { items: [], total: 0, hasMore: false }
-  const searchContentIds = [...new Set(matchIds.map(m => m.content_id))]
+  const searchFilter = titleSearchFilter(query)
+  if (!searchFilter) return { items: [], total: 0, hasMore: false }
 
   // 내 기록에서 검색 (rating 포함)
   // egress-allow: 본인 기록 검색 — 수정 즉시 반영 필요, 캐시 부적합 (경량 select 적용)
@@ -90,10 +85,10 @@ export async function searchRecords({
       content:contents!inner(
         id, type, user_count:record_count,
         content_locales(${CL_SELECT_LIST})
-      )
+      ), ${TITLE_SEARCH_JOIN}
     `, { count: 'exact' })
     .eq('member_id', user.id)
-    .in('content_id', searchContentIds)
+    .or(searchFilter, TITLE_SEARCH_TABLE)
     .range(offset, offset + limit - 1)
     .order('updated_at', { ascending: false })
 

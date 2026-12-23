@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import type { ContentLibraryMode } from "./useContentLibrary";
 import type { ContentOwnerKind, ViewMode } from "./contentLibraryTypes";
+import type { GetMyContentsResponse } from "@/actions/contents/getMyContents";
 import type { GetUserContentsResponse } from "@/actions/contents/getUserContents";
 import type { ContentBrief } from "@/actions/contents/getContentBrief";
 import type { CategoryId } from "@/constants/categories";
@@ -29,6 +30,7 @@ export interface ContentLibraryProps {
   hideControlWrapper?: boolean; // ControlPanel 아코디언 래퍼 숨기고 필터만 직접 노출
   hideReviewFilter?: boolean; // 리뷰 유무 필터 숨김. 셀럽 서가는 리뷰가 항상 있다
   initialContents?: GetUserContentsResponse; // viewer 모드 서버 렌더 초기 데이터
+  initialOwnContents?: GetMyContentsResponse; // owner 모드 서버 렌더 초기 데이터
   /** 펼침 첫 카드가 skeleton 없이 완성된 높이로 시작하도록 서버가 준비한 한 건. */
   initialContentBrief?: ContentBrief | null;
   /** 조작대에 덧붙는 조작. 인물 서가에서는 검색대 옆에 표시한다. */

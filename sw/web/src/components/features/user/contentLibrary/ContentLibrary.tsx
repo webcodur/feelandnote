@@ -33,6 +33,7 @@ export default function ContentLibrary({
   hideControlWrapper = false,
   hideReviewFilter = false,
   initialContents,
+  initialOwnContents,
   initialContentBrief,
   filterTrailing,
   recordsAction,
@@ -45,7 +46,7 @@ export default function ContentLibrary({
   const lib = useContentLibrary({
     maxItems, compact, mode, ownerKind, targetUserId,
     defaultViewMode, defaultPageSize,
-    initialContents, initialContentBrief, activeTab: category,
+    initialContents, initialOwnContents, initialContentBrief, activeTab: category,
   });
   const [isExpandIndexOpen, setIsExpandIndexOpen] = useState(false);
   const [titlePulseRequest, setTitlePulseRequest] = useState(0);

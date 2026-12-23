@@ -8,7 +8,7 @@
 |---|---|
 | [`todo-01-web.md`](todo-01-web.md) | 사용자 웹 구현·실화면 검수·Oracle 운영, 다국어 잔여, 서비스 탐색에서 찾은 개선점 |
 | [`todo-09-service-introduction.md`](todo-09-service-introduction.md) | 외부 채널 소개 — Show GN·디스콰이엇 소개 글, 등록형 디렉터리, 티스토리 영화 원고 운용, 홍보 영상(보류) |
-| [`todo-10-web-performance.md`](todo-10-web-performance.md) | 해외 접속 지연, 느린 RPC, 1,000행 상한에 걸리는 조회, SSH 배치 세션 재사용, 브라우저 요청 시간 제한 |
+| [`todo-10-web-performance.md`](todo-10-web-performance.md) | 해외 접속 지연, SSH 배치 세션 재사용, 브라우저 요청 시간 제한 |
 | [`todo-03-android-release.md`](todo-03-android-release.md) | 안드로이드 앱 출시 — 사용자 결정 항목, 키스토어·AAB·Data Safety·비공개 테스트·실기기 QA |
 | [`todo-06-sns-expansion.md`](todo-06-sns-expansion.md) | SNS 멀티채널 확장 — 현재 상태와 다음 착수점(방침은 `project/operations/ops-05-sns-channels.md`) |
 

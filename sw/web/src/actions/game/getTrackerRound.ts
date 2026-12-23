@@ -202,16 +202,19 @@ async function isKoreanLocale(): Promise<boolean> {
   }
 }
 
+// 한 묶음의 감상도 1,000행을 넘을 수 있어 묶음마다 끝까지 받는다
+const REVIEW_CELEBS_PER_QUERY = 75;
+
 // 등용 후보 전체 조회 캐시 — exclude 필터·랜덤 선택은 캐시 밖에서 수행 (라운드 고정 방지)
 const getCachedTrackerCandidates = unstable_cache(
   async () => {
     const db = createStaticClient();
     // 자격 있는 셀럽 목록 조회 (퍼블릭 도메인 + spectrum + 감상평 4건 + 한마디)
-    const { data, error } = await db.rpc("get_tracker_candidates", {
-      exclude_ids: [],
-    });
-    if (error) throw new Error(error.message);
-    return selectGameFigures((data ?? []) as FallbackCelebRow[], (row) => row);
+    const rows = await selectAllPages<FallbackCelebRow>((from, to) => db
+      .rpc("get_tracker_candidates", { exclude_ids: [] })
+      .order("id").range(from, to)
+      .overrideTypes<FallbackCelebRow[], { merge: false }>());
+    return selectGameFigures(rows, (row) => row);
   },
   ["tracker-candidates-historical-v2-consumption"],
   // get_tracker_candidates: celebs + celeb_persona + 감상문 + 한마디 조건
@@ -314,14 +317,17 @@ const getCachedFallbackEligible = unstable_cache(
       .map((row) => row.celeb_id));
 
     // 리뷰 있는 콘텐츠 4건 이상인 셀럽만 허용
-    const reviewRows = await selectInChunks<{ celeb_id: string }>(celebIds, (chunk) =>
-      db
+    const reviewRows: { celeb_id: string }[] = [];
+    for (let i = 0; i < celebIds.length; i += REVIEW_CELEBS_PER_QUERY) {
+      const chunk = celebIds.slice(i, i + REVIEW_CELEBS_PER_QUERY);
+      reviewRows.push(...await selectAllPages<{ celeb_id: string }>((from, to) => db
         .from("celeb_contents").eq('status', 'FINISHED')
         .select("celeb_id")
         .in("celeb_id", chunk)
         .not("review", "is", null)
         .neq("review", "")
-    );
+        .order("id").range(from, to)));
+    }
 
     const reviewCountMap = new Map<string, number>();
     for (const r of reviewRows) {

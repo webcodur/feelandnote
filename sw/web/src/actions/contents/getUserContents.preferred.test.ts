@@ -1,4 +1,5 @@
 import * as memberContentCache from '../../lib/memberContentCache'
+import * as titleSearch from '../../lib/utils/content-title-search'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
@@ -37,7 +38,7 @@ test('홈 대표 작품은 공개 감상만 앞에 놓고, 전체 건수와 다�
     '@/lib/db/server': {}, '@/lib/db/static': { createStaticClient: () => ({ from }) },
     '@/lib/cache': { cachedDetail: (_tag: string, _id: string, _keys: string[], read: () => unknown) => read() },
     'next-intl/server': {}, '@/lib/utils/content-locale': { CL_SELECT_LIST: '*', CL_SELECT_LIST_WITH_AFFILIATE: '*', flattenLocales },
-    '@/lib/utils/search-sanitize': {}, '@/actions/home/getAffiliateBooks': {},
+    '@/lib/utils/content-title-search': titleSearch, '@/actions/home/getAffiliateBooks': {},
   }
   type Result = { total: number; items: { content_id: string; public_record: { content_preview: string } }[] }
   const loaded = { exports: {} as { getPublicUserContents: (params: object, locale: string) => Promise<Result> } }

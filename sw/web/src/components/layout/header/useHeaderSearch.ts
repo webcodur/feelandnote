@@ -19,6 +19,9 @@ import { CELEB_REALITIES } from "@feelandnote/shared/constants/celeb-tiers";
 // 마지막으로 고른 검색 종류를 브라우저에 남겨 다음 방문에 되살린다.
 const SEARCH_PREF_KEY = "search_pref";
 
+/** 방금 공개한 인물은 첫 조회가 옛 이름 목록을 받는다. 빈손이면 목록이 갱신될 만큼 기다렸다 한 번 더 묻는다 */
+const EMPTY_CELEB_RETRY_MS = 1500;
+
 const readRecentSearches = (key: string): string[] => {
   const stored = localStorage.getItem(key);
   if (!stored) return [];
@@ -188,7 +191,12 @@ export function useHeaderSearch() {
             });
           });
         } else if (mode === "celeb") {
-          const data = await searchCelebs({ query, limit: 5 });
+          let data = await searchCelebs({ query, limit: 5 });
+          if (!data.items.length) {
+            await new Promise((resolve) => setTimeout(resolve, EMPTY_CELEB_RETRY_MS));
+            if (abortController.signal.aborted) return;
+            data = await searchCelebs({ query, limit: 5 });
+          }
           data.items.forEach((item) => {
             searchResults.push({
               id: item.id, slug: item.slug || undefined, type: "celeb", title: item.nickname,

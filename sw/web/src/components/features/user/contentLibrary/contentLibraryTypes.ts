@@ -2,7 +2,7 @@
   파일명: contentLibraryTypes.ts
   기능: 콘텐츠 라이브러리 타입 및 헬퍼 함수
 */
-import type { UserContentWithContent } from "@/actions/contents/getMyContents";
+import type { GetMyContentsResponse, UserContentWithContent } from "@/actions/contents/getMyContents";
 import type { GetUserContentsResponse } from "@/actions/contents/getUserContents";
 import type { ContentBrief } from "@/actions/contents/getContentBrief";
 import type { CategoryId } from "@/constants/categories";
@@ -36,6 +36,8 @@ export interface UseContentLibraryOptions {
   defaultPageSize?: number;
   // viewer 모드 서버 렌더 초기 데이터. 있으면 첫 화면을 클라이언트 페치 없이 그린다.
   initialContents?: GetUserContentsResponse;
+  /** 본인 화면의 서버 렌더 초기 데이터. 먼저 그린 뒤 최신 목록으로 다시 확인한다. */
+  initialOwnContents?: GetMyContentsResponse;
   /** 펼침 첫 카드용 서버 렌더 소개. null도 조회가 끝난 정상 결과다. */
   initialContentBrief?: ContentBrief | null;
 }

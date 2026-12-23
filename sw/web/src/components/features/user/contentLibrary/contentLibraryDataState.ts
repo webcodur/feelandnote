@@ -1,4 +1,4 @@
-import type { UserContentWithContent } from "@/actions/contents/getMyContents";
+import type { GetMyContentsResponse, UserContentWithContent } from "@/actions/contents/getMyContents";
 import type { GetUserContentsResponse } from "@/actions/contents/getUserContents";
 import { CATEGORY_ID_TO_TYPE, getCategoryByDbType, type CategoryId } from "@/constants/categories";
 import { CELEB_EXPAND_INDEX_LIMIT } from "@/constants/contentLibrary";
@@ -24,6 +24,7 @@ export interface ContentLibraryDataOptions {
   currentPage: number;
   defaultPageSize: number;
   initialContents?: GetUserContentsResponse;
+  initialOwnContents?: GetMyContentsResponse;
   initialSearchQuery: string;
   isViewer: boolean;
   maxItems?: number;
@@ -68,7 +69,14 @@ export interface ContentRequest {
 export function createLibrarySeed(
   options: ContentLibraryDataOptions,
 ): LibrarySeed | null {
-  const { initialContents, initialSearchQuery, isViewer, targetUserId } = options;
+  const { initialContents, initialOwnContents, initialSearchQuery, isViewer, targetUserId } = options;
+  if (!isViewer && initialOwnContents && initialSearchQuery.trim().length < 2) {
+    return {
+      contents: initialOwnContents.items,
+      totalPages: initialOwnContents.totalPages,
+      total: initialOwnContents.total,
+    };
+  }
   if (!isViewer || !targetUserId || !initialContents || initialSearchQuery.trim().length >= 2) {
     return null;
   }

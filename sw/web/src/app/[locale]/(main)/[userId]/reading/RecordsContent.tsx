@@ -6,14 +6,23 @@ import AddContentModal from "@/components/features/user/modals/AddContentModal";
 import { Plus } from "lucide-react";
 import Button from "@/components/ui/Button";
 import { Z_INDEX } from "@/constants/zIndex";
+import type { GetMyContentsResponse } from "@/actions/contents/getMyContents";
+import type { GetUserContentsResponse } from "@/actions/contents/getUserContents";
+
+export interface InitialRecords {
+  own?: GetMyContentsResponse;
+  viewer?: GetUserContentsResponse;
+}
 
 interface RecordsContentProps {
   userId: string;
   isOwner: boolean;
   nickname?: string;
+  /** 서버가 읽은 첫 쪽. 본인이면 own, 남이면 viewer 하나만 온다 */
+  initial: InitialRecords;
 }
 
-export default function RecordsContent({ userId, isOwner, nickname }: RecordsContentProps) {
+export default function RecordsContent({ userId, isOwner, nickname, initial }: RecordsContentProps) {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
 
@@ -28,6 +37,8 @@ export default function RecordsContent({ userId, isOwner, nickname }: RecordsCon
         emptyMessage={isOwner ? "아직 기록한 콘텐츠가 없습니다." : "공개된 기록이 없습니다."}
         showPagination={true}
         ownerNickname={nickname}
+        initialContents={refreshKey === 0 ? initial.viewer : undefined}
+        initialOwnContents={refreshKey === 0 ? initial.own : undefined}
       />
 
       {isOwner && (

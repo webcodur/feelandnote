@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 
 type ShelfPane = "reviews" | "references";
 
-/** 상세 페이지와 도감 인물 창에서 감상·참고도서를 한 책장으로 전환한다. */
+/** 상세 페이지와 도감 인물 창에서 감상·인물과 책를 한 책장으로 전환한다. */
 export default function CelebShelfSection({ hasReviews, librarySlot, booksSlot, pageAnchors = false }: {
   hasReviews: boolean;
   librarySlot: ReactNode;

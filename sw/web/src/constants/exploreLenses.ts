@@ -11,7 +11,7 @@
  */
 export const EXPLORE_HUB_GROUP = { figures: "explore-figures", works: "explore-works" } as const;
 
-/** art: 청동 소품 그림(FNN-흑동주조, 칸을 채워 자른다) · icon: 작은 선 아이콘(가운데 둔다) */
+/** art: 청동 소품 그림(FNN-흑동주조, 칸을 채워 자른다. 라이트 짝이 반드시 있다) · icon: 작은 선 아이콘(가운데 둔다) */
 export interface ExploreLensImage {
   src: string;
   kind: "art" | "icon";
@@ -19,6 +19,9 @@ export interface ExploreLensImage {
 }
 
 const QUICKNAV = "/images/explore/quicknav";
+
+/** 청동 소품 그림의 라이트 짝. 같은 이름 뒤에 -light를 붙여 둔다 */
+export const lightArtworkSrc = (src: string) => src.replace(/\.webp$/, "-light.webp");
 
 export const EXPLORE_LENS_IMAGES: Record<string, ExploreLensImage> = {
   // 인물 모드

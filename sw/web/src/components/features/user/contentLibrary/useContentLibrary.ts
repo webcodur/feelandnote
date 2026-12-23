@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocale } from "next-intl";
 import { addContent } from "@/actions/contents/addContent";
 import { CATEGORIES, type CategoryId } from "@/constants/categories";
+import { LIBRARY_PAGE_SIZE } from "@/constants/contentLibrary";
 
 import {
   filterAndSortContents,
@@ -34,6 +35,7 @@ export function useContentLibrary(options: UseContentLibraryOptions = {}) {
     defaultViewMode,
     defaultPageSize,
     initialContents,
+    initialOwnContents,
     initialContentBrief,
     activeTab: controlledTab,
   } = options;
@@ -47,7 +49,7 @@ export function useContentLibrary(options: UseContentLibraryOptions = {}) {
   );
   const activeTab = controlledTab ?? pickedTab;
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSizeState] = useState(defaultPageSize ?? 10);
+  const [pageSize, setPageSizeState] = useState(defaultPageSize ?? LIBRARY_PAGE_SIZE);
   const [sortOption, setSortOptionState] = useState<SortOption>("recent");
   const [reviewFilter, setReviewFilterState] = useState<ReviewFilter>("all");
   const [searchQuery, setSearchQuery] = useState(initialSearchQuery);
@@ -63,8 +65,9 @@ export function useContentLibrary(options: UseContentLibraryOptions = {}) {
     appliedSearchQuery,
     compact,
     currentPage,
-    defaultPageSize: defaultPageSize ?? 10,
+    defaultPageSize: defaultPageSize ?? LIBRARY_PAGE_SIZE,
     initialContents,
+    initialOwnContents,
     initialSearchQuery,
     isViewer,
     maxItems,
