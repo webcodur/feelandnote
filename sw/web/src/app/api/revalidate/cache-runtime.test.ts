@@ -46,7 +46,8 @@ function fixture(t: TestContext) {
     fs: { readFile: async () => { throw new Error('No fixture disk cache') } },
     requestHeaders: {},
     maxMemoryCacheSize: 1024 * 1024,
-    getPrerenderManifest: () => ({ version: 4, routes: {}, dynamicRoutes: {}, notFoundRoutes: [], preview: { previewModeId: 'fixture' } }),
+    previewProps: { previewModeId: 'fixture' },
+    prerenderManifest: { version: 4, routes: {}, dynamicRoutes: {}, notFoundRoutes: [], preview: { previewModeId: 'fixture' } },
   })
   function start<T>(callback: () => Promise<T>, route = '/explore', phase = 'render') {
     const store: Store = { route, incrementalCache, cacheLifeProfiles: defaultConfig.cacheLife }

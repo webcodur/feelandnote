@@ -32,7 +32,7 @@ test('music shelf restores preview and listening link without retaining another 
         window.updateCard=next=>setProps(previous=>({...previous,...next}));return <Card {...props}/>}
       createRoot(document.getElementById('root')).render(<App/>);
     ` },
-    bundle: true, write: false, platform: 'browser', format: 'iife', jsx: 'automatic', define: { 'process.env': '{}' },
+    bundle: true, write: false, outdir: 'fixture', platform: 'browser', format: 'iife', jsx: 'automatic', define: { 'process.env': '{}' },
     plugins: [{ name: 'music-shelf-fixture', setup(builder: Builder) {
       builder.onResolve({ filter: /^(next-intl|.*\/(ContentCover|ContentCoverLink|ContentTextModal|ContentPurchaseAction|ContentIntro|CreatorNames|FormattedText|ContentReadingText|ReviewScrollBox|Button))$/ }, args => ({ path: args.path, namespace: 'fixture' }))
       builder.onLoad({ filter: /.*/, namespace: 'fixture' }, args => {
@@ -73,7 +73,7 @@ test('music shelf restores preview and listening link without retaining another 
       HTMLMediaElement.prototype.play = async function () { this.dispatchEvent(new Event('play')) }
       HTMLMediaElement.prototype.pause = function () { this.dispatchEvent(new Event('pause')) }
     })
-    await page.addScriptTag({ content: output.outputFiles[0].text })
+    await page.addScriptTag({ content: output.outputFiles.find((file: { path: string }) => file.path.endsWith('.js')).text })
     await page.waitForSelector('article')
     assert.equal(await page.$eval('article', node => node.querySelectorAll('audio').length), 1,
       'The selected music shelf card must expose the saved audio preview')

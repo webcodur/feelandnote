@@ -31,9 +31,6 @@
     "./book-work-lookup": "./src/book-work-lookup.ts",
     "./book-edition-policy": "./src/book-edition-policy.ts"
   },
-  "dependencies": {
-    "fast-xml-parser": "^5.3.2"
-  },
   "devDependencies": {
     "typescript": "^5.9.3"
   }

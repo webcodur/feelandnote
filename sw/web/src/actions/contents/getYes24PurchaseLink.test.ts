@@ -11,9 +11,11 @@ Object.assign(globalThis, { AsyncLocalStorage })
 const require = createRequire(import.meta.url)
 const { workAsyncStorage } = require('next/dist/server/app-render/work-async-storage.external')
 const { workUnitAsyncStorage } = require('next/dist/server/app-render/work-unit-async-storage.external')
-const compiled = ts.transpileModule(readFileSync(new URL('./getYes24PurchaseLink.ts', import.meta.url), 'utf8'), {
+const compile = (path: string) => ts.transpileModule(readFileSync(new URL(path, import.meta.url), 'utf8'), {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true },
 }).outputText
+const compiled = compile('./getYes24PurchaseLink.ts')
+const compiledCache = compile('../../lib/books/yes24DetailCache.ts')
 const id = 'c53aab37-7ed8-42b6-9f06-929b8825c006'
 const isbn = '9788966260959'
 
@@ -28,6 +30,8 @@ function fixture() {
   let fails = false
   let calls = 0
   const mocks: Record<string, unknown> = {
+    'server-only': {},
+    './yes24Purchase': purchase,
     '@/lib/books/yes24Purchase': purchase,
     '@/lib/db/static': { createStaticClient: () => ({ from: (table: string) => {
       const query = { table, filters: {} as Record<string, unknown> }
@@ -42,11 +46,16 @@ function fixture() {
       return Response.json({ success: true, data: { items: [{ itemId: 123, isbn13: isbn, goodsType: '도서', itemStatus: '판매중', link: 'https://www.yes24.com/product/goods/123' }] } })
     } },
   }
+  const testProcess = { env: { NODE_ENV: 'development', YES24_API_KEY: 'test-only' } }
+  const load = (key: string) => mocks[key] ?? require(key)
+  // 상품 조회 캐시도 실제 코드를 쓰되 외부 요청만 같은 대역으로 바꾼다.
+  const cacheModule = { exports: {} }
+  new Function('require', 'module', 'exports', 'process', compiledCache)(load, cacheModule, cacheModule.exports, testProcess)
+  mocks['@/lib/books/yes24DetailCache'] = cacheModule.exports
   const loaded = { exports: {} as { getYes24PurchaseLink: (id: string, locale: string, editionId?: number) => Promise<AffiliateLink | null> } }
-  new Function('require', 'module', 'exports', 'process', compiled)((key: string) => mocks[key] ?? require(key), loaded, loaded.exports,
-    { env: { NODE_ENV: 'development', YES24_API_KEY: 'test-only' } })
+  new Function('require', 'module', 'exports', 'process', compiled)(load, loaded, loaded.exports, testProcess)
   const incrementalCache = {
-    generateCacheKey: async (key: string) => key,
+    generateSimpleCacheKey: async (key: string) => key,
     get: async (key: string) => entries.get(key) ?? null,
     set: async (key: string, value: unknown) => { entries.set(key, { value, isStale: false }) },
   }

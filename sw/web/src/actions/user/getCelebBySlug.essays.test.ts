@@ -15,7 +15,7 @@ function loadProfile(profile: Record<string, unknown>) {
     readingWay: string | null; virtualMonologue: string | null; translationFallbacks: string[]
   } }> } }
   new Function('require', 'module', 'exports', compiled)((key: string) => {
-    if (key === 'react') return require(key)
+    if (key === 'react' || key === '@feelandnote/shared/constants/celeb-wikidata') return require(key)
     if (key === '@feelandnote/shared/constants/cache-tags') return { CACHE_TAGS: {} }
     if (key === '@/lib/cache') return { cachedDetail: async () => cached }
     if (key === '@/constants/titles') return { getTitleInfo: () => null }

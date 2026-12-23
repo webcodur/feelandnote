@@ -25,7 +25,7 @@ test('all records toggle and icon-only page link share one control and keep navi
     ` },
     bundle: true, write: false, platform: 'browser', format: 'iife', jsx: 'automatic', define: { 'process.env': '{}' },
     plugins: [{ name: 'records-controls-fixture', setup(builder: Builder) {
-      builder.onResolve({ filter: /^(next-intl|.*\/navigation|.*\/ContentLibrary|.*ViewAllRecordsConfirmModal)$/ }, args => ({ path: args.path, namespace: 'fixture' }))
+      builder.onResolve({ filter: /^(next-intl|.*\/navigation|.*\/ContentLibrary|.*ViewAllRecordsConfirmModal|.*\/CelebBookCovers)$/ }, args => ({ path: args.path, namespace: 'fixture' }))
       builder.onLoad({ filter: /.*/, namespace: 'fixture' }, args => {
         let contents: string
         if (args.path === 'next-intl') contents = `export const useTranslations=()=>key=>key;`
@@ -37,6 +37,7 @@ test('all records toggle and icon-only page link share one control and keep navi
             useEffect(()=>{onActiveContentChange('track-a',0)},[onActiveContentChange]);
             return <><div data-old-filter>{filterTrailing}</div><Utilities showAllItems={all} onAllItemsChange={setAll} recordsAction={recordsAction}/>{all&&<div data-all-records/>}</>
           }`
+        else if (args.path.endsWith('/CelebBookCovers')) contents = `export default function Covers(){return null}`
         else contents = `export default function Confirm({isOpen,onConfirm}){return isOpen&&<button data-confirm onClick={onConfirm}>Confirm</button>}`
         return { contents, loader: 'jsx', resolveDir }
       })

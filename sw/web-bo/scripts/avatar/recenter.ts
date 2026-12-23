@@ -10,7 +10,7 @@
  *   npx tsx scripts/avatar/recenter.ts <이미지폴더> --json <목록.json> --out <출력폴더>
  *     목록: [{ "name": "a.jpg", "src": "원본 절대경로(선택)" }] — src가 있으면 원본에서 자른다.
  */
-import sharp from 'sharp'
+import sharp, { type Sharp } from 'sharp'
 import { mkdirSync, readdirSync, readFileSync } from 'fs'
 import { resolve, join } from 'path'
 import * as tf from '@tensorflow/tfjs'
@@ -48,7 +48,7 @@ if (!dir) {
   process.exit(1)
 }
 
-async function detect(img: sharp.Sharp) {
+async function detect(img: Sharp) {
   const { data, info } = await img.flatten({ background: '#808080' }).removeAlpha().raw().toBuffer({ resolveWithObject: true })
   const tensor = tf.tensor3d(new Uint8Array(data), [info.height, info.width, 3], 'int32') as unknown as Parameters<
     typeof faceapi.detectAllFaces

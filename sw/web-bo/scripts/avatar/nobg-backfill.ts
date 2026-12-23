@@ -14,7 +14,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { createClient, type DatabaseClient } from '@feelandnote/db'
-import sharp from 'sharp'
+import sharp, { type OverlayOptions } from 'sharp'
 import { CACHE_TAGS } from '@feelandnote/shared/constants/cache-tags'
 import { celebAvatarSmallUrl } from '@feelandnote/shared/constants/celeb-avatar-small'
 import { buildMediumAvatar, mediumAvatarKey } from '../../src/lib/avatar-small'
@@ -340,7 +340,7 @@ async function createCandidateSheets(
 
   for (let offset = 0; offset < candidates.length; offset += pageSize) {
     const page = candidates.slice(offset, offset + pageSize)
-    const composites: sharp.OverlayOptions[] = []
+    const composites: OverlayOptions[] = []
     for (let index = 0; index < page.length; index++) {
       const candidate = page[index]
       const source = await readFile(path.join(runDir, candidate.sourceFile))
@@ -526,7 +526,7 @@ async function createComparisonSheets(state: ApplyState): Promise<void> {
 
   for (let offset = 0; offset < successes.length; offset += COMPARISON_ROWS) {
     const page = successes.slice(offset, offset + COMPARISON_ROWS)
-    const composites: sharp.OverlayOptions[] = []
+    const composites: OverlayOptions[] = []
     for (let index = 0; index < page.length; index++) {
       const result = page[index]
       const backup = JSON.parse(await readFile(path.join(state.runDir, '_backup', result.id, 'meta.json'), 'utf8')) as BackupMeta
