@@ -19,7 +19,7 @@ test('hub previews carry linkable slugs and exclude featured rows without one', 
   const dependencies: Record<string, unknown> = {
     'next/cache': { unstable_cache: (fn: unknown) => fn },
     '@feelandnote/shared/constants/cache-tags': { CACHE_TAGS: { FACTIONS: 'factions', CELEBS: 'celebs' } },
-    '@feelandnote/shared/lib/faction-team-image': { toTeamImages: () => [] },
+    '@feelandnote/shared/lib/faction-team-image': { toTeamImages: () => [], filterSceneVisibility: (images: unknown) => images },
     '@/lib/cache': { STATIC_REVALIDATE: 3600 },
     '@/lib/db/static': { createStaticClient: () => ({ from: () => query }) },
     '@/lib/faction-members': { selectVisibleFactionMembers: async () => rows.map((row) => ({ lv2_id: row.id })) },

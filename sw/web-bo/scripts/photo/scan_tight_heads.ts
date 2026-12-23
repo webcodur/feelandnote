@@ -1,4 +1,4 @@
-import sharp from 'sharp';
+import sharp, { type OverlayOptions } from 'sharp';
 import fs from 'fs';
 import path from 'path';
 import * as tf from '@tensorflow/tfjs';
@@ -133,7 +133,7 @@ async function main() {
     );
   }
 
-  const composites: sharp.OverlayOptions[] = [];
+  const composites: OverlayOptions[] = [];
   for (let i = 0; i < results.length; i++) {
     const item = results[i];
     const col = i % cols;

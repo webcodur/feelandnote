@@ -7,6 +7,7 @@ import { CACHE_TAGS } from '@feelandnote/shared/constants/cache-tags'
 
 import { INFLUENCE_RANKING_FIELDS, getInfluenceRankingHref } from '@/constants/influenceRanking'
 import { celebPriorityQuota } from './sitemapCelebPriority'
+import { CURATOR_PAGE_SIZE } from '@/components/features/library/hub/curatorExplore'
 
 // 직군 목록도 실제 Next 캐시를 거친다. 서버 저장소를 마련하고 각 호출은 빈 캐시에서 검증한다.
 Object.assign(globalThis, { AsyncLocalStorage })
@@ -114,10 +115,10 @@ test('works and curated URLs use canonical explore paths in both locales', async
         ...Array.from({ length: 13 }, (_, index) => ({ slug: `video-${index}`, content_type: 'VIDEO', is_featured: true })),
         { slug: 'hidden-music', content_type: 'MUSIC', is_featured: false },
       ] },
-      ...Array.from({ length: 24 }, (_, index) => ({ slug: `book-curator-${index}`, curated_lists: [
+      ...Array.from({ length: CURATOR_PAGE_SIZE * 2 }, (_, index) => ({ slug: `book-curator-${index}`, curated_lists: [
         { slug: `book-list-${index}`, content_type: 'BOOK', is_featured: true },
       ] })),
-      ...Array.from({ length: 12 }, (_, index) => ({ slug: `video-curator-${index}`, curated_lists: [
+      ...Array.from({ length: CURATOR_PAGE_SIZE }, (_, index) => ({ slug: `video-curator-${index}`, curated_lists: [
         { slug: `video-list-${index}`, content_type: 'VIDEO', is_featured: true },
       ] })),
     ])
@@ -131,7 +132,7 @@ test('works and curated URLs use canonical explore paths in both locales', async
   })
   const entries = await getSitemapEntries('core')
   assert.ok(entries)
-  // 25개의 도서 기관·13개의 영상 기관이다. 한 기관의 여러 목록이 페이지 수를 늘리지 않는다.
+  // 도서 기관은 두 쪽을 채우고 하나, 영상 기관은 한 쪽을 채우고 하나가 넘친다. 한 기관의 여러 목록이 페이지 수를 늘리지 않는다.
   for (const prefix of ['', '/en']) {
     for (const suffix of ['', '/popular?mode=classics', '/museum', '/academy', '/curated', '/curated/example', '/curated/example/list']) {
       const entry: MetadataRoute.Sitemap[number] | undefined = entries.find(({ url }) => url === `https://feelandnote.com${prefix}/explore/works${suffix}`)

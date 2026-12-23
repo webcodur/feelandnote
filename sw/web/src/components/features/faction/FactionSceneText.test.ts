@@ -29,8 +29,8 @@ test("straight quotes in English dialogue keep contractions and surrounding narr
 test("narration keeps shared emphasis without becoming dialogue", () => {
   const $ = renderText('《오디세이아》의 ‘아무도 아닌 자’라는 이름. “돌아가라”는 말이 남는다.\n오디세우스: “아직 닫지 않은 대사');
   assert.equal($("[data-scene-dialogue]").length, 0);
-  assert.equal($(".font-bold").text(), "《오디세이아》");
-  assert.ok($(".text-accent").text().includes("‘아무도 아닌 자’"));
+  assert.equal($(".font-semibold").text(), "《오디세이아》");
+  assert.ok($(".text-reading-term").text().includes("‘아무도 아닌 자’"));
   assert.ok($("body").text().includes("“돌아가라”"));
   assert.ok($("body").text().endsWith("오디세우스: “아직 닫지 않은 대사"));
 });
@@ -61,7 +61,7 @@ test("quoted passages retain emphasis without inserting line breaks", () => {
   const text = "오디세우스는 “돌아간다. 기다려라.”라고 말했다. 배가 떠났다.";
   const $ = renderText(text);
   assert.equal($("body").text(), text);
-  assert.equal($(".text-accent-hover").text(), "“돌아간다. 기다려라.”");
+  assert.equal($(".text-reading-quote").text(), "“돌아간다. 기다려라.”");
   assert.equal($("br").length, 0);
 });
 

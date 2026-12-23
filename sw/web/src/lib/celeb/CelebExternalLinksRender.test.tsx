@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import "@/lib/testing/ignoreCssModules";
 import { renderToStaticMarkup } from "react-dom/server";
+import { NextIntlClientProvider } from "next-intl";
 
 import CelebExternalLinks from "@/app/[locale]/(main)/celeb/[slug]/CelebExternalLinks";
+import messages from "../../../messages/en/core.json";
 import type { CelebExternalLink } from "@/types/celebExternalLinks";
 import type { CelebExternalLinkCopy } from "@/app/[locale]/(main)/celeb/[slug]/CelebExternalLinks";
 
@@ -64,8 +67,11 @@ const copy: CelebExternalLinkCopy = {
   },
 };
 
-test("renders without an intl provider", () => {
-  assert.doesNotThrow(() => {
-    renderToStaticMarkup(<CelebExternalLinks links={links} copy={copy} />);
-  });
+test("renders its server-provided copy inside the app intl provider", () => {
+  const html = renderToStaticMarkup(
+    <NextIntlClientProvider locale="en" messages={messages} timeZone="Asia/Seoul">
+      <CelebExternalLinks links={links} copy={copy} />
+    </NextIntlClientProvider>,
+  );
+  assert.ok(html.includes(copy.aria));
 });

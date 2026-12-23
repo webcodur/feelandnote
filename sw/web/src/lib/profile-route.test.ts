@@ -60,6 +60,7 @@ function setup(overrides: Partial<RouteLookups> = {}) {
     'next/navigation': { notFound: () => { throw new NotFoundSignal() } },
     '@/i18n/navigation': { redirect: (destination: { href: string; locale: string }) => { throw new RedirectSignal(destination) } },
     '@/lib/url': urls,
+    '@/lib/celeb/identity': { getCelebIdentity: async () => { throw new Error('Profile routes must not read the identity query') } },
     '@/actions/celebs/getCelebSlugById': {
       getCelebSlugById: async (id: string) => {
         calls.push({ name: 'getCelebSlugById', args: [id] })

@@ -1,4 +1,4 @@
-import sharp from 'sharp'
+import sharp, { type OverlayOptions } from 'sharp'
 import { join } from 'node:path'
 
 export interface Row {
@@ -31,7 +31,7 @@ export async function makeSheet(rows: Row[], sources: Map<string, string>, dstDi
     const nRows = Math.ceil(chunk.length / pairsPerRow)
     const width = pairsPerRow * (cell * 2 + gap * 3)
     const height = nRows * (cell + label + gap)
-    const composites: sharp.OverlayOptions[] = []
+    const composites: OverlayOptions[] = []
     const svgLabels: string[] = []
     for (let i = 0; i < chunk.length; i++) {
       const r = chunk[i]

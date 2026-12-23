@@ -38,7 +38,7 @@ test('입력 순서를 구획 안에서 지킨다', () => {
   assert.deepEqual(partitionFigureBooks([first, second]).authoredBooks, [first, second])
 })
 
-test('요청 언어의 판본이 없는 작품(미번역본)과 절판은 어떤 화면에도 세우지 않는다', () => {
+test('미번역·절판 작품은 확인된 판본 뒤에 세우고, 판본도 배지도 없는 작품만 뺀다', () => {
   const edition = {
     id: 1, title: '판본', creator: null, description: null, isbn: '9788900000000',
     publisher: null, thumbnailUrl: null, releaseDate: null, editionKind: null,
@@ -50,7 +50,7 @@ test('요청 언어의 판본이 없는 작품(미번역본)과 절판은 어떤
   const noEn = book({ id: 'no-en', editions: [], titleBadge: 'no-en' })
   const noEdition = book({ id: 'empty', editions: [] })
   assert.deepEqual(
-    pickDisplayFigureBooks([confirmed, outOfPrint, noKo, noEn, noEdition]).map(({ id }) => id),
-    ['confirmed'],
+    pickDisplayFigureBooks([outOfPrint, noKo, confirmed, noEn, noEdition]).map(({ id }) => id),
+    ['confirmed', 'out', 'no-ko', 'no-en'],
   )
 })

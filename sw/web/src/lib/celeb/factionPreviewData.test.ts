@@ -41,7 +41,7 @@ function fixture(grouped = false, failProfiles = false) {
     react: { cache: pass }, 'next/cache': { unstable_cache: memo },
     '@feelandnote/shared/constants/cache-tags': { CACHE_TAGS: {} },
     '@feelandnote/shared/lib/paginate': require('@feelandnote/shared/lib/paginate'),
-    '@feelandnote/shared/lib/faction-team-image': { toTeamImages: (images: unknown) => images },
+    '@feelandnote/shared/lib/faction-team-image': { toTeamImages: (images: unknown) => images, filterSceneVisibility: (images: unknown) => images },
     '@/lib/db/static': { createStaticClient: () => db },
     '@/lib/faction-members': { PUBLIC_FACTION_FILTER: 'public', selectVisibleFactionMembers: async (_db: unknown, _columns: string, ids: string[]) => {
       rosterReads++

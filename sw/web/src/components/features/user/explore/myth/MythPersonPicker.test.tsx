@@ -144,7 +144,8 @@ test("member views preserve photo fallback and pair each figure with the current
           assert.equal(await page.$$('[data-person-description]').then(cards => cards.length), 5);
           assert.equal(await page.$eval('[data-member-description-toggle]', e => e.getAttribute("aria-checked")), "true");
           assert.match(await page.$eval('[data-person-id="theme"] img', e => (e as HTMLImageElement).src), /#avatar$/);
-          assert.equal(await page.$eval('[data-person-id="empty"] [data-portrait-source]', e => e.getAttribute("data-portrait-source")), "initials");
+          assert.equal(await page.$('[data-person-id="empty"] img'), null);
+          assert.ok(await page.$('[data-person-id="empty"] button svg'), "a missing avatar must show the person icon");
           await page.click('[data-member-description-toggle]');
           assert.equal(await page.$$('[data-person-description]').then(cards => cards.length), 0);
           assert.deepEqual(await ids("compact"), ["avatar", "portrait", "empty", "theme", "same-avatar"]);

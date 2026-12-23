@@ -36,7 +36,8 @@ test('a selected myth keeps the shared menu but reads only its own members, guid
     '@/actions/figure-books/figureBookCatalog': { loadFigureBookCatalog: async (_db: unknown, wanted: string[]) => { ids.push(wanted); return { contents: [{ id: 'book', type: 'BOOK', content_locales: [] }], editions: new Map() } } },
     '@/lib/utils/content-locale': { flattenLocales: () => ({ title: 'Book' }) },
     '@/lib/books/bookShelf': { resolveBookShelfBook: () => ({ title: 'Book' }) }, '@/lib/faction-music': { toFactionMusic: () => null },
-    '@feelandnote/shared/lib/faction-team-image': { toTeamImages: () => [], toSceneImages: () => [] },
+    '@feelandnote/shared/lib/faction-team-image': { toTeamImages: () => [], toSceneImages: () => [], toCoverImage: () => undefined, filterSceneVisibility: (images: unknown) => images },
+    '@/lib/auth/scenePreview': { canPreviewScenes: async () => false },
     './mythTypes': { GRAVES_GREEK_MYTHS_ID: 'special', MYTH_OTHER_GROUP_ID: 'other' },
   }
   const loaded = { exports: {} as { getMythData: (locale: string, slug: string) => Promise<typeof index> } }
