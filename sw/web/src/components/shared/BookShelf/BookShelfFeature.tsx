@@ -1,16 +1,16 @@
 "use client";
 
-import { useEffect } from "react";
-import { useTranslations } from "next-intl";
-import { useSnapCarousel } from "@/components/ui/SnapCarousel";
+import { useState, type ReactNode } from "react";
 import type { BookShelfBook } from "./types";
 import BookShelfEditionDetail from "./BookShelfEditionDetail";
 import BookShelfEditionNav from "./BookShelfEditionNav";
-import styles from "./BookShelfEditionStage.module.css";
-import layout from "./BookShelfChoiceRow.module.css";
 
 interface Props {
   source: BookShelfBook; loading?: boolean; sharedEditionKeys?: ReadonlySet<string>; showIntroduction?: boolean;
+  /** 제목을 누르면 전체 목록을 연다. */
+  onOpenList?: () => void;
+  /** 서지 아래에 이어 새기는 관련 인물 */
+  footer?: ReactNode;
 }
 
 /** 작품 선택 아래에서는 판본 한 권의 표지·제목·본문을 함께 바꾼다. */
@@ -20,58 +20,14 @@ export default function BookShelfFeature(props: Props) {
   return <EditionStage key={key} {...props} />;
 }
 
-function EditionStage({ source, loading, sharedEditionKeys, showIntroduction }: Props) {
-  const t = useTranslations("celebPage");
+function EditionStage({ source, ...props }: Props) {
   const preferred = source.editions.find(edition => edition.id === source.preferredEditionId) ?? source.editions[0];
   const editions = [preferred, ...source.editions.filter(edition => edition.id !== preferred.id)];
-  const { ref, activeIndex, syncIndex } = useSnapCarousel(editions.length);
-  useEffect(() => {
-    const track = ref.current;
-    const active = track?.children[activeIndex] as HTMLElement | undefined;
-    if (!track || !active) return;
-    const measure = () => { track.style.height = active.getBoundingClientRect().height + "px"; };
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(active);
-    let width = track.clientWidth;
-    const resize = new ResizeObserver(() => {
-      if (track.clientWidth === width) return;
-      width = track.clientWidth;
-      track.scrollTo({ left: track.scrollLeft + active.getBoundingClientRect().left - track.getBoundingClientRect().left, behavior: "instant" });
-    });
-    resize.observe(track);
-    return () => { observer.disconnect(); resize.disconnect(); };
-  }, [activeIndex, ref]);
+  const [activeIndex, setActiveIndex] = useState(0);
   const select = (id: number) => {
     const index = editions.findIndex(edition => edition.id === id);
-    if (index < 0) return;
-    const track = ref.current;
-    const target = track?.children[index] as HTMLElement | undefined;
-    if (!track || !target) return;
-    track.scrollTo({ left: track.scrollLeft + target.getBoundingClientRect().left - track.getBoundingClientRect().left, behavior: "instant" });
-    syncIndex();
+    if (index >= 0) setActiveIndex(index);
   };
-  return (
-    <div>
-    <div className={layout.navigation} data-bookshelf-navigation>
-      <BookShelfEditionNav source={source} editions={editions} index={activeIndex} onSelect={select} />
-    </div>
-    <div ref={ref} data-bookshelf-edition-stage aria-label={t("sourceEditionIntro")} tabIndex={0}
-      onScroll={syncIndex} onKeyDown={event => {
-        if (event.target !== event.currentTarget) return;
-        const offset = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
-        if (!offset) return;
-        event.preventDefault();
-        select(editions[Math.max(0, Math.min(editions.length - 1, activeIndex + offset))].id);
-      }}
-      className={styles.stage + " flex snap-x snap-mandatory items-start overflow-x-auto overflow-y-hidden overscroll-x-contain scrollbar-hide outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"}>
-      {editions.map((edition, index) => (
-        <div key={edition.id} className="w-full min-w-0 shrink-0 snap-start" aria-hidden={index !== activeIndex || undefined} inert={index !== activeIndex}>
-          <BookShelfEditionDetail source={source} edition={edition}
-            active={index === activeIndex} lazyIntroduction loading={loading} sharedEditionKeys={sharedEditionKeys} showIntroduction={showIntroduction} />
-        </div>
-      ))}
-    </div>
-    </div>
-  );
+  return <BookShelfEditionDetail {...props} source={source} edition={editions[activeIndex]} lazyIntroduction
+    editionNav={<div data-bookshelf-navigation><BookShelfEditionNav source={source} editions={editions} index={activeIndex} onSelect={select} /></div>} />;
 }

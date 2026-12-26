@@ -61,6 +61,8 @@ interface ExpandCardProps {
   /** 작품 소개를 본문 대신 버튼으로 열 때 사용한다. */
   introductionMode?: "inline" | "modal";
   showIntroduction?: boolean;
+  /** 돌판 책장에서는 입체 연출 없이 표지 그림만 건다. */
+  flatCover?: boolean;
 }
 
 function ExpandCard({
@@ -79,6 +81,7 @@ function ExpandCard({
   showMedia = true,
   introductionMode = "inline",
   showIntroduction = true,
+  flatCover = false,
 }: ExpandCardProps) {
   const locale = useLocale();
   // 감상문 관련 문구(출처·스포일러·원문 안내)는 목록 카드와 같은 묶음을 쓴다
@@ -115,7 +118,7 @@ function ExpandCard({
     ) : null;
 
   const reviewSection = showReview && (
-        <section aria-label={reviewHeading} className={!showIntroduction ? "min-w-0 py-1" : combineBookReading
+        <section data-expand-review aria-label={reviewHeading} className={!showIntroduction ? "min-w-0 py-1" : combineBookReading
           ? "clear-both -mx-3 mt-5 border-t-2 border-accent/25 bg-accent/[0.04] px-3 py-5 sm:col-span-2 sm:-mx-4 sm:mt-0 sm:px-4 md:-mx-5 md:px-5 md:py-6 lg:col-span-1 lg:col-start-2 lg:row-start-2 lg:mx-0 lg:border-0 lg:bg-transparent lg:p-0"
           : reviewHeader ? "border-t border-accent/25 bg-accent/[0.04]" : `flow-root border-t-2 border-accent/25 bg-accent/[0.04] px-3 py-5 sm:px-4 md:grid ${expanded ? "md:grid-cols-1" : "md:grid-cols-[12rem_minmax(0,1fr)]"} md:gap-x-5 md:px-5 md:py-6`}>
           <div className={reviewHeader ? "p-4 md:p-5" : "contents"}>
@@ -190,18 +193,19 @@ function ExpandCard({
         {/* 넓은 도서 카드는 표지·구매를 왼쪽에, 소개·감상을 오른쪽에 묶는다. */}
         <div className={showMedia ? `flow-root p-3 [--intro-media-height:198px] sm:grid sm:grid-cols-[12rem_minmax(0,1fr)] sm:gap-4 sm:p-4 md:gap-x-5 md:p-5 ${combineBookReading ? "sm:items-start lg:grid-rows-[auto_1fr]" : "md:grid-rows-[min-content_1fr] md:gap-y-2"}` : "p-4 md:p-5"}>
           {/* 모바일은 본문이 이 묶음을 감싸 흐른다. 본문의 fade mask보다 위에 두어 상세 이동·구매 클릭을 지킨다. */}
-          {showMedia && <div data-testid="expand-media" className={`relative z-10 float-start me-3 w-24 sm:static sm:z-auto ${combineBookReading ? "sm:col-start-1 sm:row-start-1 sm:me-0 sm:flex sm:w-full sm:flex-col sm:gap-2 lg:row-span-2" : "sm:contents"}`}>
+          {showMedia && <div data-testid="expand-media" className={`relative z-10 float-start me-4 w-[8.5rem] sm:static sm:z-auto ${combineBookReading ? "sm:col-start-1 sm:row-start-1 sm:me-0 sm:flex sm:w-full sm:flex-col sm:gap-2 lg:row-span-2" : "sm:contents"}`}>
           <div data-testid="expand-cover" className="relative w-full shrink-0">
             <ContentCoverLink
+              flat={flatCover}
               href={`/content/${item.content_id}?category=${category}`}
               title={title}
               imageSrc={coverUrl}
               contentType={item.content.type}
-              className="h-[150px] w-full rounded-lg border border-white/10 bg-bg-secondary shadow-lg hover:border-accent/50 sm:h-72"
+              className="h-[204px] w-full rounded-lg border border-white/10 bg-bg-secondary shadow-lg hover:border-accent/50 sm:h-72"
             >
               {(!coverUrl || isActive) && <ContentCover
                 src={coverUrl} alt={title} ContentIcon={TYPE_ICONS[item.content.type]}
-                sizes="(max-width: 639px) 96px, 192px" className="object-contain" loading="eager"
+                sizes="(max-width: 639px) 136px, 192px" className="object-contain" loading="eager"
               />}
             </ContentCoverLink>
             <NoEditionBadge contentType={item.content.type} variant="cover" badge={item.content.title_badge} />

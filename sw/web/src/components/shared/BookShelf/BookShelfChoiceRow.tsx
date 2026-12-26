@@ -12,7 +12,7 @@ import layout from './BookShelfChoiceRow.module.css'
 /** 제목을 바로 나열하고, 긴 목록은 손이나 마우스로 옆으로 밀어 고른다. */
 export default function BookShelfChoiceRow({ label, choices, selectedKey, onSelect, onOpenList, kind }: {
   label: string; choices: { key: string; book: BookShelfBook }[]; selectedKey: string;
-  onSelect: (key: string) => void; onOpenList: () => void; kind: 'work' | 'edition';
+  onSelect: (key: string) => void; onOpenList?: () => void; kind: 'work' | 'edition';
 }) {
   const t = useTranslations('celebPage')
   const { ref, cursorClassName, dragProps } = useMouseDragScroll<HTMLDivElement>()
@@ -52,12 +52,12 @@ export default function BookShelfChoiceRow({ label, choices, selectedKey, onSele
           </BookShelfBookChip>
         })}
       </div>
-      <button type="button" onClick={onOpenList} aria-haspopup="dialog"
+      {onOpenList && <button type="button" onClick={onOpenList} aria-haspopup="dialog"
         aria-label={`${label}: ${t('bookShelfBookList')}`} title={t('bookShelfBookList')}
         data-bookshelf-open-list={kind === 'work' ? '' : undefined} data-bookshelf-edition-open={kind === 'edition' ? '' : undefined}
         className="flex h-11 w-8 shrink-0 items-center justify-center rounded text-text-tertiary outline-none hover:bg-accent/10 hover:text-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent">
         <Menu size={16} aria-hidden />
-      </button>
+      </button>}
     </div>
   )
 }

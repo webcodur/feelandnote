@@ -1,8 +1,0 @@
-.stage {
-  overflow-anchor: none;
-  transition: height var(--bookshelf-duration) var(--bookshelf-easing);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .stage { transition: none; }
-}

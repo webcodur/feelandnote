@@ -37,6 +37,9 @@ const sharedMocks = {
   'MobileIndexModal': `export default function Modal(){return null}`,
   'BookShelfReviewDetail': `export default function Review(){return null}`,
   'LibraryShelfUtilities': `export default function Utilities(){return null}`,
+  'BookShelfSlab': `export default function Slab({children,picker}){const next=()=>picker.onSelect(picker.books[(picker.books.findIndex(b=>b.id===picker.selectedId)+1)%picker.books.length].id);return <>{picker&&<button data-nav="next" onClick={next}>next</button>}{children}</>}`,
+  'BookShelfSlabHeading': `export function BookShelfSlabPlaque(){return null};export default function Heading({title}){return <h3>{title}</h3>}`,
+  'BookShelfSlab.module.css': `export default {}`,
   'topOverlayBottom': `export const TOP_OVERLAY_MIN_BOTTOM=0;export const topOverlayBottom=()=>0;`,
   'LibraryDetailNavigation': `export const LIBRARY_DETAIL_FRAME_CLASS='';export function LibraryArrowButton({direction,onClick}){return <button data-nav={direction} onClick={onClick}>{direction}</button>};export function LibraryTitleHeader({title}){return <h3>{title}</h3>};export function LibraryBottomNavigation(){return null}`,
 }

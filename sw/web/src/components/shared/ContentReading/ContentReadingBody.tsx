@@ -15,7 +15,7 @@ export default function ContentReadingBody({ kind, label, text, sourceUrl, textL
 }) {
   return <span data-content-reading-body={kind} className={`[font-weight:var(--reading-weight)] [word-break:normal] [overflow-wrap:anywhere] ${kind === 'intro' ? 'text-book-intro' : 'text-review'}`}>
     <span data-content-reading-label={kind} className="font-medium text-text-secondary">
-      <ContentSourceLabel href={sourceUrl}>{label}</ContentSourceLabel>{': '}
+      <ContentSourceLabel href={sourceUrl}>{label}</ContentSourceLabel><span data-content-reading-colon>{': '}</span>
     </span>
     <FormattedText text={kind === 'intro' ? normalizeContentIntroText(text) : text}
       layout={textLayout ?? (isDeveloperMode() ? 'prose' : 'inline')} />

@@ -14,7 +14,7 @@ export default function BookShelfEditionHeading({ source, edition, sharedEdition
   const hasEditionCreator = edition.creator && edition.creator !== source.creator;
   if (!hasEditionTitle && !hasEditionCreator && !omnibus) return null;
   return (
-    <div className="mb-3 text-sm leading-relaxed text-text-secondary">
+    <div className="mt-2 text-sm leading-relaxed text-text-secondary">
       {hasEditionTitle && <p className="font-semibold text-text-primary">{edition.title}</p>}
       {hasEditionCreator && <p>{edition.creator?.replace(/\^/g, ', ')}</p>}
       {omnibus && <p title={t("sourceEditionOmnibusHint")} className="mt-1 text-xs">{t("sourceEditionOmnibus")}</p>}
