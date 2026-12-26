@@ -16,6 +16,7 @@ import {
   getFactionEntry, getFactionMembers, getFactionGroups,
   type FactionEntry, type FactionMember, type FactionGroup,
 } from '@/actions/admin/factions/entries'
+import { getThemeBooks, type ThemeBook } from '@/actions/admin/factions/theme-books'
 
 export interface MythSummary {
   id: string
@@ -71,14 +72,16 @@ export interface MythEditorData {
   entry: FactionEntry
   members: FactionMember[]
   groups: FactionGroup[]
+  themeBooks: ThemeBook[]
 }
 
 /** 오른쪽 편집 화면 한 장 — 신화·인물·그룹 */
 export async function getMythEditorData(entryId: string): Promise<MythEditorData | null> {
   await requireAdmin()
-  const [entry, members, groups] = await Promise.all([
+  const [entry, members, groups, themeBooks] = await Promise.all([
     getFactionEntry(entryId), getFactionMembers(entryId), getFactionGroups(entryId),
+    getThemeBooks(entryId),
   ])
   if (!entry) return null
-  return { entry, members, groups }
+  return { entry, members, groups, themeBooks }
 }

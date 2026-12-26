@@ -9,8 +9,10 @@ import { selectAllPages } from '@feelandnote/shared/lib/paginate'
 import { createClient } from '@/lib/db/server'
 import { requireAdmin } from '@/lib/admin-auth'
 import {
-  getFactionEntry, getFactionMembers, getFactionEntries, type FactionEntry, type FactionMember,
+  getFactionEntry, getFactionMembers, getFactionGroups, getFactionEntries,
+  type FactionEntry, type FactionGroup, type FactionMember,
 } from '@/actions/admin/factions/entries'
+import { getThemeBooks, type ThemeBook } from './theme-books'
 
 export interface FactionEntrySummary extends FactionEntry {
   /** 그룹샷 장수 */
@@ -98,19 +100,23 @@ export async function getLv1Options(
 export interface FactionEditorData {
   entry: FactionEntry
   members: FactionMember[]
+  groups: FactionGroup[]
+  themeBooks: ThemeBook[]
   lv1Options: Lv1Option[]
   /** L1이 거느린 세력 수 — L1 편집 화면이 비울 수 없는 분류임을 알리는 데 쓴다 */
   ownChildCount: number
 }
 
 export async function getFactionEditorData(id: string): Promise<FactionEditorData | null> {
-  const [entry, members, parents] = await Promise.all([
-    getFactionEntry(id), getFactionMembers(id), getLv1Options(id),
+  const [entry, members, groups, themeBooks, parents] = await Promise.all([
+    getFactionEntry(id), getFactionMembers(id), getFactionGroups(id), getThemeBooks(id), getLv1Options(id),
   ])
   if (!entry) return null
   return {
     entry,
     members,
+    groups,
+    themeBooks,
     lv1Options: parents.options,
     ownChildCount: parents.ownChildCount,
   }

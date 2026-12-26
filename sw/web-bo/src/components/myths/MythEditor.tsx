@@ -14,7 +14,8 @@ import {
 } from '@/actions/admin/factions/entries'
 import type { MythMusicCatalog } from '@/actions/admin/myth-music'
 import type { MythEditorData, MythSummary } from '@/actions/admin/myths'
-import { MythGroupPanel } from './MythGroupPanel'
+import { FactionGroupPanel } from '@/components/factions/entry/FactionGroupPanel'
+import { ThemeBookPanel } from '@/components/factions/entry/ThemeBookPanel'
 import { MythLeadPanel } from './MythLeadPanel'
 import { MythMemberPanel } from './MythMemberPanel'
 import MythMusicPanel from './MythMusicPanel'
@@ -78,10 +79,12 @@ export default function MythEditor({ myths, selectedId, detail, musicCatalog }: 
             onSaved={setLeadIds}
           />
           <MythMusicPanel catalog={musicCatalog} onSynced={refreshList} />
-          <MythGroupPanel
+          <ThemeBookPanel lv2Id={detail.entry.id} initialBooks={detail.themeBooks} />
+          <FactionGroupPanel
             lv2Id={detail.entry.id}
             groups={groups}
             members={members}
+            hint="위에서부터 신화 화면의 그룹 탭 차례입니다. 그룹이 둘 미만이면 탭 줄이 숨습니다."
             onGroupsChange={setGroups}
             onMembersChange={setMembers}
           />

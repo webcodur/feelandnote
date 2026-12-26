@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * 그룹 — 신화 화면의 그룹 탭 하나가 한 줄이다. 이름(ko·en)·차례·설명(그룹 개요 본문)·삭제를 다룬다.
+ * 그룹(faction_lv3) 편집 칸 — 세력 편집과 신화 편집이 함께 쓴다. 이름(ko·en)·차례·설명(신화 그룹 개요 본문)·삭제를 다룬다.
  * 인물을 그룹에 넣고 빼는 일은 아래 인물 명단의 그룹 칸이 한다.
  */
 
@@ -11,7 +11,7 @@ import {
   createFactionGroup, deleteFactionGroup, reorderFactionGroups, updateFactionGroup,
   type FactionGroup, type FactionMember,
 } from '@/actions/admin/factions/entries'
-import { MYTH_BUTTON, MYTH_CARD, MYTH_INPUT } from './styles'
+import { MYTH_BUTTON, MYTH_CARD, MYTH_INPUT } from '@/components/myths/styles'
 
 type GroupText = Pick<FactionGroup, 'name' | 'name_en' | 'description' | 'description_en'>
 
@@ -24,10 +24,12 @@ const textOf = (group: FactionGroup): GroupText => ({
 
 const ARROW = 'rounded p-0.5 text-text-tertiary hover:bg-bg-secondary hover:text-text-primary disabled:opacity-30 disabled:hover:bg-transparent'
 
-export function MythGroupPanel({ lv2Id, groups, members, onGroupsChange, onMembersChange }: {
+export function FactionGroupPanel({ lv2Id, groups, members, hint, onGroupsChange, onMembersChange }: {
   lv2Id: string
   groups: FactionGroup[]
   members: FactionMember[]
+  /** 이 차례와 설명이 서비스 어디에 나오는지 */
+  hint: string
   onGroupsChange: (next: FactionGroup[]) => void
   onMembersChange: (next: FactionMember[]) => void
 }) {
@@ -96,7 +98,7 @@ export function MythGroupPanel({ lv2Id, groups, members, onGroupsChange, onMembe
         <h2 className="text-base font-semibold text-text-primary">
           그룹 <span className="text-sm font-normal text-text-tertiary">{groups.length}</span>
         </h2>
-        <p className="text-xs text-text-tertiary">위에서부터 신화 화면의 그룹 탭 차례입니다. 그룹이 둘 미만이면 탭 줄이 숨습니다.</p>
+        <p className="text-xs text-text-tertiary">{hint}</p>
       </header>
 
       <ul className="space-y-1.5">

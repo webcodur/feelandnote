@@ -17,8 +17,6 @@ import {
   setFactionMemberImage,
   setFactionMemberHidden,
   type FactionGroup,
-  getFactionGroups,
-  createFactionGroup,
   setFactionMemberGroup,
 } from '@/actions/admin/factions/entries'
 import { uploadFactionCelebImage, deleteFactionCelebImage } from '@/actions/admin/storage'
@@ -29,9 +27,12 @@ import { Avatar, CelebFactionImage } from './bits'
 export function MemberList({
   lv2Id,
   members,
+  groups,
   onMembersChange,
 }: {
   lv2Id: string
+  /** 도감 그룹(faction_lv3) — 행마다 고른다. 그룹 자체는 위 그룹 칸(FactionGroupPanel)이 고친다 */
+  groups: FactionGroup[]
   members: FactionMember[]
   onMembersChange: (next: FactionMember[]) => void
 }) {
@@ -44,13 +45,6 @@ export function MemberList({
   const [imgBusy, setImgBusy] = useState(false)
   const [cropCelebId, setCropCelebId] = useState<string | null>(null)
   const [cropSrc, setCropSrc] = useState<string | null>(null)
-  /** 도감 그룹(faction_lv3) — 행마다 고르고, 새 그룹은 위 칸에서 더한다 */
-  const [groups, setGroups] = useState<FactionGroup[]>([])
-  const [newGroupName, setNewGroupName] = useState('')
-
-  useEffect(() => {
-    getFactionGroups(lv2Id).then(setGroups)
-  }, [lv2Id])
 
   // #region 인물 검색·추가
   useEffect(() => {
@@ -187,16 +181,6 @@ export function MemberList({
       alert(result.error ?? '그룹 지정 실패')
     }
   }
-
-  const handleAddGroup = async () => {
-    const result = await createFactionGroup(lv2Id, newGroupName, null)
-    if (!result.group) {
-      alert(result.error ?? '그룹 추가 실패')
-      return
-    }
-    setGroups(prev => [...prev, result.group!])
-    setNewGroupName('')
-  }
   // #endregion
 
   const renderRow = (item: FactionMember, index: number) => (
@@ -275,26 +259,6 @@ export function MemberList({
         <h3 className="text-base font-medium text-text-primary">소속 인물</h3>
         <span className="text-sm text-text-tertiary">({members.length})</span>
       </div>
-
-      <div className="flex items-center gap-2">
-        <input
-          type="text"
-          value={newGroupName}
-          onChange={(e) => setNewGroupName(e.target.value)}
-          onKeyDown={(e) => { if (e.key === 'Enter' && newGroupName.trim()) handleAddGroup() }}
-          placeholder="새 그룹 이름"
-          className="flex-1 rounded-lg border border-border bg-bg-main px-3 py-2 text-sm text-text-primary placeholder:text-text-tertiary focus:outline-none focus:ring-1 focus:ring-accent/50"
-        />
-        <button
-          onClick={handleAddGroup}
-          disabled={!newGroupName.trim()}
-          className="shrink-0 rounded-lg border border-accent/40 bg-accent/10 px-3 py-2 text-sm font-medium text-accent hover:bg-accent/20 disabled:cursor-default disabled:opacity-40"
-        >
-          그룹 추가
-        </button>
-        <span className="shrink-0 text-xs text-text-tertiary">그룹 {groups.length}개</span>
-      </div>
-      {/* 그룹 설명·순서·이름은 신화 편집(/myths)이 쥔다 — 신화 화면에만 쓰이는 값이라 이 명단에 두 벌 두지 않는다 */}
 
       {!showSearch && (
         <button
