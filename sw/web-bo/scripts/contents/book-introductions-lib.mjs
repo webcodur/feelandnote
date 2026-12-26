@@ -3,9 +3,10 @@ import { dbClient, allRows } from '../figure-books/lib/figure-work.mjs'
 
 const unwrap = module => module.default ?? module
 const { loadFigureBookEditions } = unwrap(await import('../../../web/src/actions/figure-books/figureBookEditions.ts'))
-const { resolveBookShelfBook } = unwrap(await import('../../../web/src/lib/books/bookShelf.ts'))
+const { resolveBookShelfBook, isBookPurchaseAvailable } = unwrap(await import('../../../web/src/lib/books/bookShelf.ts'))
 const { selectBookIntroduction } = unwrap(await import('../../../web/src/lib/utils/book-description.ts'))
 const { forLocale } = unwrap(await import('../../../../packages/content-search/src/book-introduction.ts'))
+const { reviewedBookEditionSelectionReason } = unwrap(await import('../../../../packages/content-search/src/book-edition-policy.ts'))
 const { researchIntroductionText } = unwrap(await import('./book-research-introduction-contract.ts'))
 
 export const VISIBLE_BOOK_INTRODUCTION_MISSING = {
@@ -59,14 +60,14 @@ export async function visibleBookIntroductionCensus(catalog, db = null, locales 
   }
   const counts = {}, targets = [], seen = new Set()
   for (const locale of locales) {
-    const count = counts[locale] = { visibleWorks: 0, defaultMissing: 0, visibleEditionMissing: 0, localeFallbackMissing: 0 }
+    const count = counts[locale] = { visibleWorks: 0, defaultMissing: 0, visibleEditionMissing: 0, localeFallbackMissing: 0, editorialExcluded: 0 }
     const map = await loadFigureBookEditions(db, works.map(work => work.id), locale, false,
       { cards, works, editions, options, includeIntroductions: true })
     for (const work of works) {
       const workCards = cardsByWork.get(work.id) ?? [], card = workCards.find(row => row.locale === locale)
       const list = map.get(work.id) ?? []
       const book = resolveBookShelfBook({ ...work, content_locales: workCards }, list, locale, undefined, !map.has(work.id))
-      if (!book) continue
+      if (!book || !isBookPurchaseAvailable(book)) continue
       count.visibleWorks++
       const chosen = editionsById.get(String(book.editionId))
       if (!hasIntroduction(selectBookIntroduction(locale, chosen, card))) count.defaultMissing++
@@ -76,9 +77,12 @@ export async function visibleBookIntroductionCensus(catalog, db = null, locales 
         const editionId = row === card ? null : row.id, key = `${work.id}|${locale}|${editionId}`
         if (seen.has(key)) continue
         seen.add(key)
+        const editorialExclusion = reviewedBookEditionSelectionReason({ ...row, contentId: work.id }) === 'editorial_exclusion'
+        if (editorialExclusion) count.editorialExcluded++
         if (editionId === null) count.localeFallbackMissing++; else count.visibleEditionMissing++
         targets.push({ contentId: work.id, editionId, locale, title: row.title, creator: row.creator ?? null,
-          isbn: row.isbn ?? null, isDefault: String(book.editionId ?? null) === String(editionId), hasText: Boolean(row.description?.trim()) })
+          isbn: row.isbn ?? null, isDefault: String(book.editionId ?? null) === String(editionId), hasText: Boolean(row.description?.trim()),
+          editorialExclusion })
       }
     }
   }
@@ -93,16 +97,28 @@ export function buildReviewedIntroductionChanges(snapshot, reviews, visibleTarge
   for (const review of reviews) {
     const { target, description, sourceUrl, method, sourceLocale, evidence } = review
     if (review.llmReviewed !== true || !target || !current.has(targetKey(target))) throw Error('현재 서비스 노출 대상에 대한 LLM 검수가 필요합니다.')
-    let url
-    try { url = new URL(sourceUrl) } catch { throw Error('소개 출처 URL이 필요합니다.') }
-    if (url.protocol !== 'https:' || url.username || url.password || url.port
-      || !Array.isArray(evidence) || !evidence.some(item => item.url === sourceUrl)
-      || evidence.some(item => !item?.note?.trim() || !/^https:\/\//.test(item.url ?? ''))) {
-      throw Error('직접 읽은 출처 본문의 검수 근거가 필요합니다.')
-    }
     if (!['provider', 'research', 'translation'].includes(method) || !['ko', 'en', 'ja'].includes(sourceLocale)
       || (method === 'translation' ? sourceLocale === target.locale : sourceLocale !== target.locale)
       || (method === 'translation' && target.locale === 'ko' && review.translationBackend !== 'agy')) throw Error('소개 작성·번역 경로를 확인하세요.')
+    const legacyNullTranslationSource = method === 'translation' && sourceUrl === null
+    if (legacyNullTranslationSource) {
+      const siblingRows = [...(snapshot.figure_book_editions ?? []), ...(snapshot.content_locales ?? [])]
+        .filter(row => row.content_id === target.contentId && row.locale === sourceLocale && forLocale(row.description, sourceLocale))
+      if (!siblingRows.length || !siblingRows.some(row => row.sources?.description == null)) {
+        throw Error('출처 미기록 레거시 형제 원문이 확인되지 않아 null 출처를 허용할 수 없습니다.')
+      }
+      if (!Array.isArray(evidence) || !evidence.length || evidence.some(item => !item?.note?.trim() || (item.url != null && !/^https:\/\//.test(item.url)))) {
+        throw Error('직접 읽은 출처 본문의 검수 근거가 필요합니다.')
+      }
+    } else {
+      let url
+      try { url = new URL(sourceUrl) } catch { throw Error('소개 출처 URL이 필요합니다.') }
+      if (url.protocol !== 'https:' || url.username || url.password || url.port
+        || !Array.isArray(evidence) || !evidence.some(item => item.url === sourceUrl)
+        || evidence.some(item => !item?.note?.trim() || !/^https:\/\//.test(item.url ?? ''))) {
+        throw Error('직접 읽은 출처 본문의 검수 근거가 필요합니다.')
+      }
+    }
     if (typeof description !== 'string' || !forLocale(description, target.locale) || /<\/?[a-z][^>]*>/i.test(description)) throw Error('노출 가능한 소개 본문이 필요합니다.')
     if (method === 'research') researchIntroductionText({ ...target, description, sourceUrl, evidence })
     const selectedTable = target.editionId == null ? 'content_locales' : 'figure_book_editions'
@@ -117,7 +133,8 @@ export function buildReviewedIntroductionChanges(snapshot, reviews, visibleTarge
         // ISBN 없는 표시 행의 문구를 독립된 다른 판본으로 복제하지 않는다.
         if (!target.isbn && before !== selected) continue
         const key = `${table}|${before.content_id}|${before.locale}|${before.id ?? ''}`
-        const sources = { ...before.sources, description: sourceUrl, description_method: method, description_source_locale: sourceLocale }
+        const sources = { ...before.sources, description_method: method, description_source_locale: sourceLocale }
+        if (sourceUrl) sources.description = sourceUrl
         delete sources.introMissing
         const patch = { description: description.trim(), sources }
         if (seen.has(key)) {

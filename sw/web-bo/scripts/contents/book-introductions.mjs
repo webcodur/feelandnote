@@ -76,7 +76,7 @@ if (values.reviewed) {
     for (const change of changes) {
       const row = after[change.table].find(row => change.table === 'content_locales'
         ? row.content_id === change.before.content_id && row.locale === change.before.locale : String(row.id) === String(change.before.id))
-      if (row?.description !== change.patch.description || row.sources?.description !== change.patch.sources.description) throw Error('소개 재조회 불일치')
+      if (row?.description !== change.patch.description || (row.sources?.description ?? null) !== (change.patch.sources.description ?? null)) throw Error('소개 재조회 불일치')
     }
     const selected = await lib.visibleBookIntroductionCensus(after, db, locales)
     if (reviews.some(review => selected.targets.some(target => lib.targetKey(target) === lib.targetKey(review.target)))) throw Error('반영한 소개가 서비스에서 선택되지 않습니다.')
