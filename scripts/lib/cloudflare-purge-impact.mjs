@@ -167,6 +167,10 @@ const CELEB_FILES = new Set([
     .map(file => `sw/web/src/components/shared/ContentReading/${file}`),
   // identity/profile-route는 인물 상세의 프로필과 읽어보기 본문을 공통 조회한다.
   'sw/web/src/lib/celeb/identity.ts',
+  // 신의 그리스·로마 이름은 getCelebBySlug를 통해 인물 상세 머리에만 나온다.
+  'sw/web/src/lib/celeb/counterpartDeity.ts',
+  // 요청 상한은 홈·탐색 목록과 감상 읽기 훅이 쓴다. 보관 HTML 소비자는 인물 상세다.
+  'sw/web/src/lib/withTimeout.ts',
 
   // 조회 반영은 도감에서도 쓰지만 보관 HTML의 소비자는 인물 상세의 조회수 UI다.
   'sw/web/src/actions/celebs/incrementCelebView.ts',
