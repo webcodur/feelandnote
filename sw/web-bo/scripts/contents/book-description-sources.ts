@@ -3,9 +3,7 @@
  * node --env-file=.env --import tsx scripts/contents/book-description-sources.ts --limit 20
  */
 import { createHash } from 'node:crypto'
-import { spawnSync } from 'node:child_process'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { homedir } from 'node:os'
 import { resolve } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { parseArgs } from 'node:util'
@@ -19,14 +17,13 @@ import {
   planMarkerVerification,
   type IntroductionChange, type IntroductionRow, type IntroductionSelection,
 } from './book-description-sources-contract'
+import { openPsqlSession } from '../lib/oracle-psql-session'
 
 const PAGE_SIZE = 100
 const REQUEST_INTERVAL_MS = 1000
 const MAX_CONSECUTIVE_FAILURES = 3
 const READBACK_ATTEMPTS = 10
 const READBACK_DELAY_MS = 500
-const SSH_CONNECT_RETRIES = 5
-const SSH_CONNECT_RETRY_MS = 60_000
 const ROW_SELECT = 'content_id,locale,title,creator,publisher,isbn,description,sources'
 interface Book {
   id: string
@@ -119,6 +116,8 @@ async function main() {
       return undefined
     }
   }
+  const session = openPsqlSession({ onConnectRetry: () => count('ssh-connect-retry') })
+  try {
   while (books < limit && !disabledLocales.size) {
     let query = db.from('contents').select('id,external_source,external_id,metadata')
       .eq('type', 'BOOK').order('id').limit(Math.min(PAGE_SIZE, limit - books))
@@ -274,18 +273,7 @@ async function main() {
         writeFileSync(resolve(backupDir, `${name}.json`), backup, { encoding: 'utf8', flag: 'wx' })
         writeFileSync(resolve(backupDir, `${name}.sha256`), createHash('sha256').update(backup).digest('hex') + '\n', { flag: 'wx' })
         const sql = buildIntroductionApplySql(book.id, changes, metadataChange)
-        const runApply = () => spawnSync('ssh', ['-i', resolve(homedir(), '.ssh/feelandnote_oracle'),
-          '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=10', 'ubuntu@152.67.198.197',
-          'sudo docker exec -i feelandnote-db psql -U postgres -d postgres -X -q -A -t -v ON_ERROR_STOP=1'],
-        { input: sql, encoding: 'utf8', timeout: 45000, maxBuffer: 1024 * 1024 })
-        let appliedResult = runApply()
-        // 연결이 맺어지기 전의 실패만 재시도한다. 트랜잭션이 시작되지 않았으므로 중복 반영이 없다.
-        for (let attempt = 0; attempt < SSH_CONNECT_RETRIES && /^ssh: connect to host/m.test(appliedResult.stderr ?? ''); attempt += 1) {
-          count('ssh-connect-retry')
-          await delay(SSH_CONNECT_RETRY_MS)
-          appliedResult = runApply()
-        }
-        if (appliedResult.error || appliedResult.status !== 0) throw new Error(appliedResult.error?.message ?? appliedResult.stderr)
+        await session.run(sql)
         // Confirm persisted descriptions and source URLs before advancing the cursor.
         // The API may briefly serve a stale replica immediately after the SSH transaction;
         // retrying preserves the concurrency guard without treating that lag as a failed write.
@@ -324,6 +312,7 @@ async function main() {
       if (books % 20 === 0) console.log(JSON.stringify({ books, proposed, applied, after: cursor, counts }))
     }
   }
+  } finally { session.close() }
   console.log(JSON.stringify({ mode: values.apply ? 'applied' : 'dry-run', books, proposed, applied, after: cursor, counts,
     ...(disabledLocales.size ? { disabledLocales: [...disabledLocales] } : {}), ...(backupDir ? { backupDir } : {}) }))
 }

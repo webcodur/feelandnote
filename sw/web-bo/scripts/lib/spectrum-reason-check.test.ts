@@ -102,3 +102,17 @@ test('「확인 안 됨」 문구는 여럿이 같아도 복제로 잡지 않는
   assert.equal(issues.filter(i => i.level === 'ERROR').length, 0)
   assert.ok(issues.some(i => i.code === 'generic'))
 })
+
+test('배우자·가정·선교도 사적 신상이고, 「전하지 않는다」도 근거 없음으로 본다', () => {
+  const issues = findContentIssues([
+    row('a', 'loyalty', 60, '2013 남편과 함께 선교 활동을 떠남'),
+    row('b', 'temperance', 60, '2010 데뷔 이후 안정적인 가정 유지'),
+    row('c', 'humility', 60, '재위 뒤 잘못을 인정한 일은 전하지 않는다'),
+    row('d', 'fairness', 60, '공정한 판정으로 볼 근거가 없다고 적힘'),
+  ], { strictFloor: true })
+  const codes = (slug: string) => issues.filter(i => i.slugs[0] === slug).map(i => i.code)
+  assert.ok(codes('a').includes('private-info'))
+  assert.ok(codes('b').includes('private-info'))
+  assert.ok(codes('c').includes('floor'))
+  assert.ok(codes('d').includes('floor'))
+})

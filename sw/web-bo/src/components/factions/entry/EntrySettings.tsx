@@ -10,11 +10,13 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Trash2, Wand2 } from 'lucide-react'
-import { updateFactionEntry, deleteFactionEntry, type FactionMember } from '@/actions/admin/factions/entries'
+import { updateFactionEntry, deleteFactionEntry, type FactionGroup, type FactionMember } from '@/actions/admin/factions/entries'
 import type { FactionEditorData } from '@/actions/admin/factions/board'
 import { FormRow, PRESET_COLORS, slugify } from './bits'
 import { TeamImagesField } from './TeamImagesField'
 import { MemberList } from './MemberList'
+import { FactionGroupPanel } from './FactionGroupPanel'
+import { ThemeBookPanel } from './ThemeBookPanel'
 
 export function EntrySettings({ data }: { data: FactionEditorData }) {
   const router = useRouter()
@@ -40,6 +42,7 @@ export function EntrySettings({ data }: { data: FactionEditorData }) {
   const [isSaving, setIsSaving] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
   const [members, setMembers] = useState<FactionMember[]>(data.members)
+  const [groups, setGroups] = useState<FactionGroup[]>(data.groups)
 
   const hasChanges =
     form.headline !== (entry.headline ?? '') ||
@@ -316,11 +319,25 @@ export function EntrySettings({ data }: { data: FactionEditorData }) {
         </div>
       </div>
 
+      {!isSection && <ThemeBookPanel lv2Id={entry.id} initialBooks={data.themeBooks} />}
+
+      {!isSection && (
+        <FactionGroupPanel
+          lv2Id={entry.id}
+          groups={groups}
+          members={members}
+          hint="위에서부터 도감에 묶이는 차례입니다. 설명은 신화 화면의 그룹 개요에만 나옵니다."
+          onGroupsChange={setGroups}
+          onMembersChange={setMembers}
+        />
+      )}
+
       {!isSection && (
         <div className="rounded-xl border border-border bg-bg-card p-4">
           <MemberList
             lv2Id={entry.id}
             members={members}
+            groups={groups}
             onMembersChange={setMembers}
           />
         </div>
