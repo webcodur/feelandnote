@@ -5,6 +5,8 @@
     "playAudio": "Play audio",
     "showSimilarityFormula": "Show similarity formula",
     "originalKoreanNotice": "Some text is shown in the original Korean because an English version is not yet available.",
+    "greekName": "Greek name",
+    "romanName": "Roman name",
     "recordCountsLabel": "Records",
     "ageCurrent": "Age {age}",
     "ageCurrentApprox": "Approx. age {age}",

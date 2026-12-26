@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { getPublicCelebContentRecord } from "@/actions/contents/getCelebContentExpand";
 import type { UserContentWithContent } from "@/actions/contents/getMyContents";
 import { mapPublicToUserContent } from "@/components/shared/ContentReading/mapPublicContents";
+import { RequestTimeoutError, withTimeout } from "@/lib/withTimeout";
 
 type RecordEntry =
   | { status: "ready"; item: UserContentWithContent | null }
@@ -45,13 +46,14 @@ export function useCelebContentRecord(
         request = (async (): Promise<RecordEntry> => {
           for (let attempt = 1; attempt <= MAX_REQUEST_ATTEMPTS; attempt += 1) {
             try {
-              const record = await getPublicCelebContentRecord(celebId, targetId);
+              const record = await withTimeout(getPublicCelebContentRecord(celebId, targetId));
               return {
                 status: "ready",
                 item: record ? mapPublicToUserContent([record], celebId)[0] : null,
               };
             } catch (error) {
-              if (attempt < MAX_REQUEST_ATTEMPTS) {
+              // 이미 상한까지 기다렸으면 또 기다리게 하지 않고 재시도 단추를 세운다.
+              if (attempt < MAX_REQUEST_ATTEMPTS && !(error instanceof RequestTimeoutError)) {
                 await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS * attempt));
                 continue;
               }

@@ -12,6 +12,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 
 import ProfessionInfoButton from "@/components/features/celeb/ProfessionInfoButton";
+import { Link } from "@/i18n/navigation";
 import NationalityText from "@/components/ui/NationalityText";
 import { getCelebAge } from "@/lib/celeb/lifespan";
 import { formatCelebRecordCounts } from "@/lib/celeb/meta";
@@ -24,7 +25,7 @@ import styles from "../../CelebPageContent.module.css";
 import { formatCelebPeriod } from "@/lib/utils/celeb-period";
 
 interface HeroIdentityProps {
-  profile: CelebIdentity & Partial<Pick<CelebBySlugProfile, 'contentTypeCounts'>>;
+  profile: CelebIdentity & Partial<Pick<CelebBySlugProfile, 'contentTypeCounts' | 'counterpartDeity'>>;
   locale: Locale;
   preview?: boolean;
 }
@@ -61,6 +62,7 @@ export default function HeroIdentity({ profile, locale, preview = false }: HeroI
   const recordCounts = (profile.celeb_tier ?? "full") === "full" && profile.contentTypeCounts
     ? formatCelebRecordCounts(profile.contentTypeCounts, locale)
     : [];
+  const deity = preview ? null : profile.counterpartDeity;
   const mobileAgeLabel =
     ageInfo && !ageInfo.deceased && locale === "ko"
       ? `${ageInfo.approximate ? "약 " : ""}${ageInfo.age}세`
@@ -94,6 +96,15 @@ export default function HeroIdentity({ profile, locale, preview = false }: HeroI
               <p className={styles.title}>{profile.title}</p>
             ) : null}
             <NameTag className={styles.name} role={preview ? 'heading' : undefined} aria-level={preview ? 1 : undefined}>{nickname}</NameTag>
+            {deity ? (
+              <p className="text-sm text-text-secondary">
+                {t(deity.culture === "greek" ? "greekName" : "romanName")}{" "}
+                <Link href={`/celeb/${deity.slug}`} prefetch={false}
+                  className="text-text-primary underline underline-offset-4 decoration-line hover:text-accent hover:decoration-accent outline-none focus-visible:ring-2 focus-visible:ring-accent">
+                  {locale === "en" ? deity.nickname_en ?? deity.nickname : deity.nickname}
+                </Link>
+              </p>
+            ) : null}
           </div>
         </div>
 

@@ -9,6 +9,7 @@ import { useLocale } from "next-intl";
 
 import { getContentBriefResult, type ContentBrief, type ContentBriefResult } from "@/actions/contents/getContentBrief";
 import { beginOperation } from "@/lib/analytics/operation";
+import { RequestTimeoutError, withTimeout } from "@/lib/withTimeout";
 
 const MAX_REQUEST_ATTEMPTS = 3;
 const RETRY_DELAY_MS = 250;
@@ -94,13 +95,14 @@ export function useContentBrief(
         const finish = beginOperation("content_brief", retryFailed ? "selected" : "prefetch");
         for (let attempt = 1; attempt <= MAX_REQUEST_ATTEMPTS; attempt += 1) {
           try {
-            const entry = await getContentBriefResult(contentId, locale);
+            const entry = await withTimeout(getContentBriefResult(contentId, locale));
             entriesRef.current.set(cacheKey, entry);
             if (entry.status === "failed") finish("failure", "request");
             else finish(entry.brief ? "success" : "empty");
             return entry;
           } catch (error) {
-            if (attempt < MAX_REQUEST_ATTEMPTS) {
+            // 이미 상한까지 기다렸으면 또 기다리게 하지 않고 재시도 단추를 세운다.
+            if (attempt < MAX_REQUEST_ATTEMPTS && !(error instanceof RequestTimeoutError)) {
               await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS * attempt));
               continue;
             }
