@@ -129,7 +129,7 @@ pnpm dev:bo
 
 | 라우트 | 화면 | 하는 일 | 주요 테이블 |
 | --- | --- | --- | --- |
-| `/myths` | 신화 편집 | 서비스 「신화의 세계」에 나가는 신화 하나가 화면 한 장이다(`?myth=<신화 id>`). 왼쪽은 지역(`faction_lv1`의 `is_myth`) 머리 아래 신화 카드 목록(공개 여부·노출 인원), 오른쪽은 신화 이름·소개·공개 스위치, 대표 인물 3인, 테마 음악, 그룹(이름 ko/en·차례·설명·삭제), 인물(그룹별 구획·끌어 정렬·그룹 지정·한 줄 소개 ko/en·신화 전용 사진·숨김·넣기·빼기)이다 | `faction_lv1`, `faction_lv2`, `faction_lv3`, `faction_members`(뷰 `faction_member_rows`로 읽음) |
+| `/myths` | 신화 편집 | 서비스 「신화의 세계」에 나가는 신화 하나가 화면 한 장이다(`?myth=<신화 id>`). 왼쪽은 지역(`faction_lv1`의 `is_myth`) 머리 아래 신화 카드 목록(공개 여부·노출 인원), 오른쪽은 신화 이름·소개·공개 스위치, 대표 인물 3인, 주제책, 테마 음악, 그룹(이름 ko/en·차례·설명·삭제), 인물(그룹별 구획·끌어 정렬·그룹 지정·한 줄 소개 ko/en·신화 전용 사진·숨김·넣기·빼기)이다 | `faction_lv1`, `faction_lv2`, `faction_lv3`, `faction_members`(뷰 `faction_member_rows`로 읽음) |
 
 세력도감 편집 화면과 따로 두되 같은 표를 쓴다 — 신화는 `is_myth=true`인 행이다. 신화 화면이 쓰지 않는 칸(상세 소개·단체 사진·색·기간)은 이 화면에 두지 않는다. 조회는 `src/actions/admin/myths.ts`, 쓰기는 `src/actions/admin/factions/entries.ts`의 세력·그룹 액션을 그대로 부른다. 그룹의 이름·차례·설명은 여기서만 고친다 — 세력도감 명단에는 두 벌 두지 않는다. 대표 인물(`faction_lv2.lead_person_ids`)은 타이틀 아트에 세우는 3인을 명단 안에서 따로 고른다.
 
@@ -145,7 +145,7 @@ pnpm dev:bo
 - **소속 분류는 `faction_lv2.lv1_id`가 쥔다(NOT NULL).** 세력은 반드시 분류 하나에 속하고, 분류는 목록에서 한 줄이 아니라 묶음 머리로 선다. 서비스 도감도 같은 값으로 섹션을 세운다. 분류 삭제는 아래 세력이 비어 있을 때만 된다.
 - **인물 검색은 기존 셀럽을 고르는 기능만 가진다.** 신규 인물은 `/celebs/new`에서 정식 등록한 뒤 추가한다. 신화 인물을 비공개로 한꺼번에 선등록할 때는 `pnpm --dir sw/web-bo faction:seed:inactive`를 쓴다([셀럽 파이프라인](../celeb/celeb-00-01-pipeline.md)).
 - 인물별 상세 소개(`long_desc`·`long_desc_en`)를 작성·교정할 때는 [세력별 인물 소개](../celeb/celeb-10-01-faction-long-desc.md)를 따른다.
-- **그룹의 설명·영문 이름·차례는 신화 편집(`/myths`)만 고친다.** 세력 편집 화면은 그룹 지정과 새 그룹 추가만 한다.
+- 그룹(이름·영문 이름·설명·차례)과 주제책은 신화 편집(`/myths`)과 세력 편집 화면이 같은 칸(`FactionGroupPanel`·`ThemeBookPanel`)으로 고친다.
 - 목록·편집 데이터 조회는 `src/actions/admin/factions/board.ts`, 화면 부품은 `src/components/factions/entry/`다.
 - 이미지 R2 키: 개인화보 `faction/{lv2Id}/celeb-{celebId}.webp`(인물당 한 장, 고정 키 덮어쓰기, 주소는 `faction_members.image_url`), 단체 사진 `faction/{lv2Id}/team/<uuid>.<원본 확장자>`(주소 배열은 `faction_lv2.team_images`), 테마 음악 `faction-music/`(신화 편집의 음악 반영이 올린다). 업로드는 `src/actions/admin/storage.ts`다. 공통 이미지 발주는 [이미지 생성·발주 규칙](../production/prod-01-01-image-prompting.md), 테마 표지는 `faction-image` 스킬, 슬롯과 fallback은 [인물 이미지 지도](../celeb/celeb-08-00-image-map.md)가 쥔다.
 - 쓰기 액션은 백오피스 화면(`/factions`·`/factions/[entry]`·`/myths`)을 `revalidatePath`로, 서비스 캐시를 `revalidateWebLists`로 갱신한다.

@@ -74,7 +74,7 @@
 - `faction_lv1`·`faction_lv2`·`faction_lv3`·`faction_members`·`faction_member_rows`(세력도감): [`../apps/apps-01-web-bo.md`](../apps/apps-01-web-bo.md) 「세력도감」. 층 이름이 곧 테이블명이며, 신화와 세력은 `is_myth`로 가른다. 아래는 이관(옛 `celeb_tags` 계열 → `faction_*`)에서 남은 불변사항이다.
   - 행 id는 옛 `celeb_tags`·`celeb_tag_groups`·`celeb_tag_assignments`의 id를 이어받았다. URL·RPC 인자가 이 id를 쓴다.
   - 외부 계약이라 옛 이름을 남긴 것: URL 파라미터 `?tag=`(`/explore/faction` 리다이렉트)·`?tagId=`(`/explore/figures` 공유 링크), 랭킹 JSON `themeSlug`, 정적 자산 경로 `/images/myth-atlas/`, revalidate 요청 본문의 `tag` 필드. 게시판 태그 도메인 `searchTags`는 세력과 무관하다.
-  - `count_celebs_filtered`·`get_celebs_sorted`는 `p_faction_id`와 롤백용 `p_tag_id`를 함께 받는다(coalesce). `p_tag_id` 제거는 [세력도감 웹 남은 일](../../todo/todo-11-faction-web.md)이 쥔다.
+  - `count_celebs_filtered`·`get_celebs_sorted`는 세력을 `p_faction_id`로만 받는다.
   - 공개 RLS·트리거는 뷰 `faction_member_rows`와 `faction_members`를 본다. `web_revalidate_trigger`의 인자는 `lv2_id`·`celeb_id`다.
 - BookRecommend 영상 데이터: [`../remotion/book-recommend/README.md`](../remotion/book-recommend/README.md)
 - 이미지 파일 규격과 fallback: [`../celeb/celeb-08-00-image-map.md`](../celeb/celeb-08-00-image-map.md)

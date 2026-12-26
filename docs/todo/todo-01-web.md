@@ -10,17 +10,10 @@
   2026-10-16 TMDB 기존 메일에 후속 문의를 발송했다. 사이트의 도서 제휴·AdSense 연동을 밝히고, TMDB를 쓰는 영화·TV 및 인물 참여작 페이지를 광고·유료 접근·영상 제휴 없이 운영하면 무료 개발자 API를 쓸 수 있는지, 별도 허가나 소규모 프로젝트용 무상 옵션이 있는지 물었다. 해당 페이지의 광고 제외는 제안한 조건이며 아직 구현하지 않았다.
   기존 검색·상세의 메타데이터·이미지 사용과 추가로 검토 중인 TMDB 영화·TV 트렌딩, IGDB 게임 인기 지표의 이용 조건을 물었다. 영상은 Apple 영화 스토어의 한국·미국 공개 차트로 연결했다. 게임은 PC·콘솔 우선이며 App Store 무료 게임 연결은 제거했다. 플랫폼별 플레이·다운로드·관심도는 서로 다른 지표이므로 근거 없이 종합 순위로 합치지 않는다. 공식 신청 경로는 [외부 콘텐츠 검색 API](../project/platform/platform-05-external-services.md#2-외부-콘텐츠-검색-api)를 따른다.
 
-- 인물 필터 줄과 결과 목록의 조회·대기·실패 상태를 분리한다. 검색어·정렬·쪽·필터 URL 동기화와
-  모바일 필터 상태는 유지한다. 재개 경로는
-  `sw/web/src/app/[locale]/(main)/explore/figures/sections.tsx`,
-  `sw/web/src/components/features/home/CelebCarousel.tsx`,
-  `sw/web/src/components/features/home/useCelebFilters.ts`다.
-
 ## 2. 다국어
 
 규격은 [`platform-03-i18n.md`](../project/platform/platform-03-i18n.md)가 쥔다.
 
-- [ ] 언어 전환 UI(설정 또는 헤더)와 브라우저 언어 자동 감지.
 - [ ] 번들 크기 확인 — 모든 네임스페이스가 전 화면 응답에 실린다(`i18n/request.ts`).
 - [ ] 게임 UI 번역(천도 `features/game/`, 톤별 범용 대사 `defaultLines`). 게임 공개가 정해진 뒤에 한다.
 
@@ -28,13 +21,6 @@
 
 2026-09-05 운영 사이트의 데스크톱·비로그인 탐색에서 확인했다. 아래 개선 방향은 비평에서 나온 제안이다.
 
-- [ ] 《21세기 자본》 인물 감상의 문장 교정. 「괴짜 지수」 같은 직역투와 긴 1인칭 번역문을 자연스러운 한국어로 고치고, 편집자 요약과 본인 발언 번역을 구별한다. 무스타파 술레이만(참고문헌 등재뿐)·래리 핑크(원문 없는 2차 글)는 비교 본문에 쓰지 않는다.
-- [ ] 빌 게이츠 [2026 여름 목록](https://www.gatesnotes.com/books/reading-lists/reader/summer-best-2026)의 미연결 도서 3권(《Culpability》·Sorkin 《1929》·《Gray Matters》) 수집. 절차는 [콘텐츠 조사](../project/celeb/celeb-02-01-content-research.md)를 따른다.
-- [ ] 경쟁 목록에서 얻은 인물 단서 Derek Sivers([독서 노트](https://sive.rs/book/OnLooking))·Sean Carroll([읽기 목록](https://preposterousuniverse.com/blog/2015/12/16/reading-list/)) 등록 검토.
-
-- [ ] 세력도감은 ‘누가 누구와 함께했는가’를 내세우지만, 확인한 OpenAI 테마는 화보·명단·직함·개인 소개가 중심이다.
-  인물들이 함께 한 일과 역할 차이를 설명해 관계를 이해할 수 있게 한다.
-  문장을 넣는 작업은 작지만, 협업·역할의 근거를 조사하고 테마 안에서 설명할 자리를 정해야 한다.
 
 ## 4. 실화면·운영
 
@@ -42,7 +28,7 @@
 
 - 스펙트럼 | 영향력 화면을 작은 너비에서 확인하고 넘침·잘림이 있으면 보정한다.
 
-- 공개 GitHub 저장소의 홈페이지 값을 `https://feelandnote.com`으로 바꾼다.
+- 공개 GitHub 저장소의 홈페이지 값이 아직 `https://feelnnote.vercel.app`이다. `https://feelandnote.com`으로 바꾼다.
 
 - Oracle public vantage point에서 홈 REST를 10분마다 확인하고
   `MemoryUtilization[5m].mean() > 90` 알람을 기존 이메일 topic에 연결한다.

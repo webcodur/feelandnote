@@ -109,6 +109,7 @@ locale은 실제 언어판 카드와 등록 규칙에 따른 표시용 제목 �
 | 대표 ISBN 불일치 | `contents.external_id`가 어느 카드 ISBN과도 다름(카드에 ISBN이 하나도 없는 작품은 제외) | 같은 원전의 실재 구판이면 정상으로 보존한다. 다른 작품의 ISBN이 붙은 경우에만 정체성을 교정한다. 동일 원전의 중복은 출처로 확정한 뒤 `merge-works.mjs`로 통합하며, 대표값 충돌만으로 동일 원전이라고 단정하지 않는다. 회원 기록(`member_contents`)은 보존하고, `contents.record_count`는 셀럽 감상 수까지 합친 값이라 회원 기록 유무의 판정 기준으로 쓰지 않는다 |
 
 - 정상 예외(결함으로 잡지 않는다): ISBN 없이 공급자 코드로 확인되는 옛 국내서 카탈로그(코드는 ISBN 칸에 넣지 않는다), 악보의 ISMN, 한국 ISBN을 단 영문 원문 POD(`en`만 둔다), 영어권 출판사(Springer·Tuttle·인도·싱가포르·홍콩 등)의 `en` 카드, 기관 선정 적재분에서 옮겨 온 수입 원서 `en` 카드(`sources.primary='kakao_book'`, `note`에 imported foreign edition — [`../service/service-03-01-curated-structure.md`](../service/service-03-01-curated-structure.md) 5-4).
+- `celeb_contents.updated_at`은 수정해도 바뀌지 않아 변경 시점 근거로 쓰지 않는다. 책장 연결 여부는 번역 제목이 다를 수 있으므로 저자·원제로 대조한다.
 - `content_locales.updated_at`은 갱신에도 바뀌지 않아 시각으로 변경을 추적할 수 없다. 갱신한 `ko` 행이 옛 값으로 돌아간 원인 미상 사례가 있다. 재발하면 원인을 찾는다.
 - 동일 원전의 같은 번역은 대표 판본 하나로 정리하고, 축약본은 서비스 판본에서 제거한다. 기록이 확인한 실독 범위와 독립 저작은 보존한다. 정체성이 미확인인 행은 추가 조사한 뒤 처리한다.
 - 집계: `locale-census.mjs`(전체·배치별, `--out`으로 목록 저장) · `locale-verify.mjs`(인물 연결분·비연결분 분리).
