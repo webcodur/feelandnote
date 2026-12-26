@@ -902,3 +902,16 @@ test('shared game selection stays uncached while public identity refreshes celeb
     'sw/web/src/lib/celeb/identity.ts',
   ]).scopes, ['celeb'])
 })
+
+test('search records, user reading page, atlas meta, and test helper stay uncached while title search refreshes celeb HTML', () => {
+  assert.deepEqual(classifyCloudflarePurgeImpact([
+    'sw/web/src/actions/search/searchRecords.ts',
+    'sw/web/src/app/[locale]/(main)/[userId]/reading/page.tsx',
+    'sw/web/src/app/[locale]/(main)/[userId]/reading/RecordsContent.tsx',
+    'sw/web/src/lib/atlasMeta.ts',
+    'sw/web/src/lib/testing/ignoreCssModules.ts',
+  ]).scopes, ['none'])
+  assert.deepEqual(classifyCloudflarePurgeImpact([
+    'sw/web/src/lib/utils/content-title-search.ts',
+  ]).scopes, ['celeb'])
+})

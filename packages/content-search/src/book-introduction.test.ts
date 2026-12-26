@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict'
 import test, { before } from 'node:test'
-import { BOOK_INTRODUCTION_SOURCES, isBookIntroductionSource } from './book-introduction-contract'
+import {
+  BOOK_INTRODUCTION_SOURCES,
+  isBookIntroductionSource,
+  isNonBookIntroduction,
+  nonBookIntroductionReason,
+} from './book-introduction-contract'
 
 let introductions: typeof import('./book-introduction')
 before(async () => {
@@ -229,4 +234,44 @@ test('고정 출처의 404는 소개 누락이며 HTTP 장애와 구별한다', 
   assert.equal((await introductions.fetchBookIntroduction({ locale: 'en', source: 'OPEN', sourceUrl: 'https://openlibrary.org/works/OL1W' })).description, null)
   fetchMock.mock.mockImplementation(async () => new Response('', { status: 429 }))
   await assert.rejects(introductions.fetchBookIntroduction({ locale: 'en', source: 'OPEN', sourceUrl: 'https://openlibrary.org/works/OL1W' }), /429/)
+})
+
+test('비소개 SSoT 규칙은 복각본·발췌·서지규격·형식문구·제목반복을 걸러내고 정상 소개는 통과시킨다', () => {
+  assert.equal(nonBookIntroductionReason('This work has been selected by scholars as being culturally important and is part of the knowledge base.'), 'reprint_boilerplate')
+  assert.equal(nonBookIntroductionReason('Unlike some other reproductions of classic texts (1) We have not used OCR(Optical Character Recognition).'), 'reprint_boilerplate')
+  assert.equal(nonBookIntroductionReason('본 출판물은 오탈자를 유발하는 광학 문자 인식(OCR) 기술을 사용하지 않았습니다.'), 'reprint_boilerplate')
+  assert.equal(nonBookIntroductionReason('This collection of literature attempts to compile many of the classic works that have stood the test of time.'), 'reprint_boilerplate')
+  assert.equal(nonBookIntroductionReason('누구나 부담 없이 즐길 수 있도록 매력적인 판형과 저렴하고 합리적인 가격으로 선보이고자 기획된 문학 선집이다.'), 'reprint_boilerplate')
+  assert.equal(nonBookIntroductionReason('This is a new release of the original 1929 edition.'), 'reprint_boilerplate')
+  assert.equal(nonBookIntroductionReason('1929년 오리지널 판본을 새롭게 복간한 판본입니다.'), 'reprint_boilerplate')
+  assert.equal(nonBookIntroductionReason('▶《 지식을만드는지식 천줄읽기》 는 오리지널 고전에 대한 통찰의 책읽기입니다.'), 'reprint_boilerplate')
+  assert.equal(nonBookIntroductionReason('[지식을만드는지식 천줄읽기]는 오리지널 고전에 대한 통찰의 책읽기이다.'), 'reprint_boilerplate')
+  assert.equal(nonBookIntroductionReason('The Jisineul Mandeuneun Jisisik Cheonjul Ilkgi series is insightful reading of original classics.'), 'reprint_boilerplate')
+  assert.equal(nonBookIntroductionReason('The Jisigeul Mandeuneun Jisik Cheonjul Ilkgi (Reading a Thousand Lines) series is insightful book-reading of original classics.'), 'reprint_boilerplate')
+  assert.equal(nonBookIntroductionReason('이 미니미니북은 pvc 커버 키링 형태로 제작되어 가방에 달아 활용 가능하다.'), 'reprint_boilerplate')
+  assert.equal(nonBookIntroductionReason('Book digitized by Google from the library of the New York Public Library and uploaded to the Internet Archive by user tpb.'), 'reprint_boilerplate')
+  assert.equal(nonBookIntroductionReason('Contains:\n\n[Dubliners](https://openlibrary.org/works/OL86329W)'), 'catalog_stub')
+  assert.equal(nonBookIntroductionReason('수록 내용:\n\n- 위니-더-푸\n- 푸 코너의 집'), 'catalog_stub')
+  assert.equal(nonBookIntroductionReason('이 책은 소설이다. 한국어판으로 번역·소개되어 국내 독자도 원작의 내용을 접할 수 있다. 도서관과 문학 총서를 통해 오랫동안 읽혀 온 작품이다.'), 'generic_template')
+  assert.equal(nonBookIntroductionReason('Issued in Korean translation, the work is available to domestic readers in their own language. It has remained in circulation through library collections and anthologies.'), 'generic_template')
+  assert.equal(nonBookIntroductionReason('이 책은 일반 독자층을 대상으로 한 책으로, 전문적인 내용을 비전공인 일반 독자들도 쉽게 이해할 수 있도록 풀어쓴 교양 도서이다.'), 'generic_template')
+  assert.equal(nonBookIntroductionReason('▶ 한국사에 관한 내용을 담은 전문서적입니다.'), 'generic_template')
+  assert.equal(nonBookIntroductionReason('▶ 이 책은 핀테크 시대를 다룬 이론서입니다.'), 'generic_template')
+  assert.equal(nonBookIntroductionReason('이 책은 심리학을 다룬 이론서이다. 기초적이고 전반적인 내용을 학습할 수 있도록 구성하였다.'), 'generic_template')
+  assert.equal(nonBookIntroductionReason('This book is a theoretical work on topology. Readers can learn the basic and general contents of topology.'), 'generic_template')
+  assert.equal(nonBookIntroductionReason('▶ This is a specialized book containing content on Korean history.'), 'generic_template')
+  assert.equal(nonBookIntroductionReason('희곡작품집. 지문과 대사, 독백 등 희곡의 모든 요소를 고스란히 담았다.'), 'generic_template')
+  assert.equal(nonBookIntroductionReason('스레숄드 에디션스(Threshold Editions) 도서. 모든 독자를 위한 책이다.'), 'generic_template')
+  assert.equal(nonBookIntroductionReason('other title: The Ugly Little Boy'), 'catalog_stub')
+  assert.equal(nonBookIntroductionReason('Revision of the author\'s thesis (Ph. D.)--University of London, 1973.'), 'catalog_stub')
+  assert.equal(nonBookIntroductionReason('Also contains The War in Heaven, Angel\'s Monologue by Joseph Chaikin.'), 'catalog_stub')
+  assert.equal(nonBookIntroductionReason('174 p. ; 19 cm'), 'physical_dimensions')
+  assert.equal(nonBookIntroductionReason('vii, 138 p. : 26 cm. +'), 'physical_dimensions')
+  assert.equal(nonBookIntroductionReason('Excerpt: "There was a ball in the old Pentland house..."'), 'raw_excerpt')
+  assert.equal(nonBookIntroductionReason('요하네스 브람스', '요하네스 브람스'), 'title_echo')
+  assert.equal(isNonBookIntroduction('플라톤이 소크라테스의 마지막 날을 그린 철학 대화편이다.', '파이돈'), false)
+  assert.equal(isNonBookIntroduction('In Barcelona in 1945, Daniel discovers a novel in the Cemetery of Forgotten Books.', 'The Shadow of the Wind'), false)
+  assert.equal(introductions.forLocale('이 책은 일반 독자들을 대상으로 집필한 소설이다.', 'ko'), null)
+  assert.equal(introductions.forLocale('This work has been selected by scholars as being culturally important.', 'en'), null)
+  assert.equal(introductions.forLocale('짧은 한국어 소개입니다.', 'ko'), '짧은 한국어 소개입니다.')
 })
