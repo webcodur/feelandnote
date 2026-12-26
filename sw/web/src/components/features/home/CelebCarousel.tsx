@@ -31,6 +31,8 @@ interface CelebCarouselProps {
   initialCelebs: CelebProfile[];
   initialTotal: number;
   initialTotalPages: number;
+  /** 서버의 첫 조회가 실패했을 때 true. 목록 자리에만 재시도를 세운다 */
+  initialError?: boolean;
   initialTrendCountry?: TrendCountry;
   initialTrend?: Awaited<ReturnType<typeof getCelebs>>["trend"];
   professionCounts?: ProfessionCounts;
@@ -52,6 +54,7 @@ export default function CelebCarousel({
   initialCelebs,
   initialTotal,
   initialTotalPages,
+  initialError,
   initialTrendCountry,
   initialTrend,
   professionCounts = {},
@@ -70,6 +73,7 @@ export default function CelebCarousel({
     initialCelebs,
     initialTotal,
     initialTotalPages,
+    initialError,
     initialTrendCountry,
     initialTrend,
     professionCounts,

@@ -58,6 +58,7 @@ interface UseCelebFiltersParams {
   initialCelebs: CelebProfile[];
   initialTotal: number;
   initialTotalPages: number;
+  initialError?: boolean;
   initialTrendCountry?: TrendCountry;
   initialTrend?: Awaited<ReturnType<typeof getCelebs>>["trend"];
   professionCounts?: ProfessionCounts;
@@ -74,6 +75,7 @@ export function useCelebFilters({
   initialCelebs,
   initialTotal,
   initialTotalPages,
+  initialError = false,
   initialTrendCountry = "KR",
   initialTrend,
   professionCounts = {},
@@ -98,7 +100,7 @@ export function useCelebFilters({
   };
 
   const [celebs, setCelebs] = useState<CelebProfile[]>(initialCelebs);
-  const { isLoading, listingError, loadListing, invalidateListingCache } = useCelebListingRequest();
+  const { isLoading, listingError, loadListing, invalidateListingCache } = useCelebListingRequest(initialError);
   const [profession, setProfession] = useState<string>(() => serializeFilterSelection(filterSelection(getInitialValue("profession", syncToUrl ? DEFAULT_EXPLORE_PROFESSION : "all"))));
   const [nationality, setNationality] = useState<string>(() => serializeFilterSelection(filterSelection(getInitialValue("nationality", "all"))));
   const [contentType, setContentType] = useState<string>(() => syncToUrl ? parseExploreContentType(searchParams.get("contentType")) : "all");

@@ -23,6 +23,7 @@ import {
 } from '@/lib/utils/celeb-dialogues'
 import { toFactionMusic, type FactionMusic } from '@/lib/faction-music'
 import { mergeRelationRowsForViewer } from '@/lib/celeb/relationRows'
+import { findCounterpartDeity, type CounterpartDeity } from '@/lib/celeb/counterpartDeity'
 import { getCelebIdentityRow, normalizeCelebSlug } from '@/lib/celeb/identity'
 import { PUBLIC_FACTION_FILTER } from '@/lib/faction-members'
 
@@ -186,6 +187,8 @@ export interface PublicCelebBySlugData {
   } | null
   factions: FactionItem[]
   relations: CelebRelationItem[]
+  /** 같은 신의 그리스·로마 쪽 이름. 신이 아니면 null */
+  counterpartDeity: CounterpartDeity | null
   /** 상단 대표 화보(PC 세로형). 전용 화보가 없으면 세력도감 화보를 끌어다 쓴다 */
   photoUrl: string | null
 }
@@ -421,6 +424,7 @@ async function fetchCelebBySlugPublic(slug: string): Promise<PublicCelebBySlugDa
     explanation: explanationResult.data ?? null,
     factions,
     relations,
+    counterpartDeity: findCounterpartDeity(rawRelations, celebId),
     // 전용 화보 → 세력도감 화보(정렬 첫 장) 순. 둘 다 없으면 화면이 얼굴 사진으로 돌아간다
     photoUrl: profile.portrait_url ?? factions.find((t) => t.factionImageUrl)?.factionImageUrl ?? null,
   }
@@ -434,7 +438,7 @@ const getCelebBySlugCached = (slug: string) =>
     CACHE_TAGS.CELEBS,
     slug,
     // 가족과 네 사회 축을 함께 표시하되 가족 쌍의 사회 중복은 제외한다.
-    ['celeb-by-slug-v19-consumption', slug],
+    ['celeb-by-slug-v20-counterpart', slug],
     () => fetchCelebBySlugPublic(slug),
     { extraTags: [CACHE_TAGS.CONTENTS, CACHE_TAGS.DIALOGUES, CACHE_TAGS.FACTIONS] },
   )
@@ -455,6 +459,8 @@ export type CelebBySlugProfile = PublicUserProfile & {
   contentTypeCounts: ContentTypeCounts
   factions: FactionItem[]
   relations: CelebRelationItem[]
+  /** 같은 신의 그리스·로마 쪽 이름. 신이 아니면 null */
+  counterpartDeity: CounterpartDeity | null
   /** 상단 대표 화보(PC 세로형). 없으면 null이라 화면이 얼굴 사진으로 돌아간다 */
   photo_url: string | null
   reading: {
@@ -554,6 +560,7 @@ async function getCelebBySlugInner(
       // 배포 전에 만들어진 캐시 항목에는 이 필드가 없다 — 빈 배열로 대체해 화면 오류를 막는다
       factions: pub.factions ?? [],
       relations: pub.relations ?? [],
+      counterpartDeity: pub.counterpartDeity ?? null,
       photo_url: pub.photoUrl ?? null,
       reading: pub.explanation
         ? {

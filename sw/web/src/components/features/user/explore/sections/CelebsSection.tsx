@@ -16,6 +16,7 @@ interface Props {
   initialCelebs: CelebProfile[];
   initialTotal: number;
   initialTotalPages: number;
+  initialError?: boolean;
   initialTrendCountry?: TrendCountry;
   initialTrend?: Awaited<ReturnType<typeof getCelebs>>["trend"];
   professionCounts?: ProfessionCounts;
@@ -30,6 +31,7 @@ export default function CelebsSection({
   initialCelebs,
   initialTotal,
   initialTotalPages,
+  initialError,
   initialTrendCountry,
   initialTrend,
   professionCounts,
@@ -45,6 +47,7 @@ export default function CelebsSection({
         initialCelebs={initialCelebs}
         initialTotal={initialTotal}
         initialTotalPages={initialTotalPages}
+        initialError={initialError}
         initialTrendCountry={initialTrendCountry}
         initialTrend={initialTrend}
         professionCounts={professionCounts}

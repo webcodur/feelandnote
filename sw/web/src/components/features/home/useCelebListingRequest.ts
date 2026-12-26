@@ -3,11 +3,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getCelebs, type GetCelebsParams } from "@/actions/home/getCelebs";
 import { createListingRequest } from "@/lib/listingRequest";
+import { withTimeout } from "@/lib/withTimeout";
 
-export function useCelebListingRequest() {
-  const [request] = useState(() => createListingRequest(getCelebs));
+/** initialError: 서버의 첫 조회가 실패했는지. 필터 줄은 그대로 두고 목록 자리에만 재시도를 세운다. */
+export function useCelebListingRequest(initialError = false) {
+  const [request] = useState(() => createListingRequest(params => withTimeout(getCelebs(params))));
   const [isLoading, setIsLoading] = useState(false);
-  const [listingError, setListingError] = useState(false);
+  const [listingError, setListingError] = useState(initialError);
   const latest = useRef({ id: 0 });
   const invalidateListingCache = useCallback(() => request.invalidate(), [request]);
 

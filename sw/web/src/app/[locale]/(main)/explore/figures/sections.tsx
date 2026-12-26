@@ -96,27 +96,27 @@ export interface FiguresFilterParams {
 
 // 선택지별 숫자는 집계하지 않는다. 국적 선택지는 국가 코드 목록을 쓴다.
 export async function FiguresFilterResult({ params }: { params: FiguresFilterParams }) {
-  let celebsResult: Awaited<ReturnType<typeof getCelebs>>;
-  try {
-    celebsResult = await getCelebs({
-      ...params,
-      limit: params.pageSize,
-      minContentCount: 0,
-    });
-  } catch (e) {
-    console.error("[FiguresPage] 필터 결과 조회 실패:", e);
-    return <RetryBlock />;
-  }
-  if (celebsResult.error) return <RetryBlock />;
-  const countries = await fetchCountries({ includeHistorical: true });
+  // 목록이 실패해도 필터 줄은 세운다 — 재시도는 목록 자리에서 고른 조건 그대로 한다.
+  const [celebsResult, countries] = await Promise.all([
+    getCelebs({ ...params, limit: params.pageSize, minContentCount: 0 }).catch((e: unknown) => {
+      console.error("[FiguresPage] 필터 결과 조회 실패:", e);
+      return null;
+    }),
+    fetchCountries({ includeHistorical: true }).catch((e: unknown) => {
+      console.error("[FiguresPage] 국적 선택지 조회 실패:", e);
+      return [];
+    }),
+  ]);
+  const failed = !celebsResult || !!celebsResult.error;
   return (
     <div className="space-y-6 md:space-y-8">
       <CelebsSection
-        initialCelebs={celebsResult.celebs}
-        initialTotal={celebsResult.total}
-        initialTotalPages={celebsResult.totalPages}
+        initialCelebs={celebsResult?.celebs ?? []}
+        initialTotal={celebsResult?.total ?? 0}
+        initialTotalPages={celebsResult?.totalPages ?? 0}
+        initialError={failed}
         initialTrendCountry={params.trendCountry}
-        initialTrend={celebsResult.trend}
+        initialTrend={celebsResult?.trend}
         nationalityOptions={countries.map(country => country.code)}
       />
     </div>
