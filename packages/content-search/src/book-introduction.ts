@@ -11,6 +11,7 @@ import { koBookSource } from '@feelandnote/content-search/book-search-language'
 import {
   isBookIntroductionSource,
   isNonBookIntroduction,
+  sanitizeBookIntroduction,
   type BookIntroductionSource,
 } from '@feelandnote/content-search/book-introduction-contract'
 
@@ -23,7 +24,7 @@ export interface BookIntroduction {
 const EMPTY: BookIntroduction = { source: null, sourceUrl: null, description: null }
 
 export function forLocale(description: string | null | undefined, locale: 'ko' | 'en'): string | null {
-  const text = description?.trim()
+  const text = sanitizeBookIntroduction(description, locale)
   if (!text) return null
   if (isNonBookIntroduction(text)) return null
   const hangul = text.match(/\p{Script=Hangul}/gu)?.length ?? 0

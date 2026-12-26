@@ -5,6 +5,7 @@ import {
   isBookIntroductionSource,
   isNonBookIntroduction,
   nonBookIntroductionReason,
+  sanitizeBookIntroduction,
 } from './book-introduction-contract'
 
 let introductions: typeof import('./book-introduction')
@@ -257,6 +258,7 @@ test('비소개 SSoT 규칙은 복각본·발췌·서지규격·형식문구·�
   assert.equal(nonBookIntroductionReason('Trieste Publishing has a massive catalogue of classic book titles. Our aim is to provide readers with reproductions.'), 'reprint_boilerplate')
   assert.equal(nonBookIntroductionReason('First Published in 2000. Routledge is an imprint of Taylor & Francis, an informa company.'), 'reprint_boilerplate')
   assert.equal(nonBookIntroductionReason('* 위즈덤커넥트의 AI가 풀어쓴 하버드 클래식 총서에 속한 도서입니다.'), 'reprint_boilerplate')
+  assert.equal(nonBookIntroductionReason('이 제3판에는 제임스 맥길브레이가 21세기를 위해 이 저작을 맥락화한, 새로 특별히 집필한 서문이 수록되어 있다.'), 'reprint_boilerplate')
   assert.equal(nonBookIntroductionReason('이 책의 내용과 구성, 집필 배경을 알려 주는 자료는 현재 공개된 문헌과 서지 정보에서 찾을 수 없다. 현재 확인되는 것은 제목과 지은이뿐이다.'), 'generic_template')
   assert.equal(nonBookIntroductionReason('『우주만화』. 고전들을 젊고 새로운 얼굴로 재구성한 전집「열린책들 세계문학」시리즈.'), 'generic_template')
   assert.equal(nonBookIntroductionReason('Contains:\n\n[Dubliners](https://openlibrary.org/works/OL86329W)'), 'catalog_stub')
@@ -283,4 +285,69 @@ test('비소개 SSoT 규칙은 복각본·발췌·서지규격·형식문구·�
   assert.equal(introductions.forLocale('이 책은 일반 독자들을 대상으로 집필한 소설이다.', 'ko'), null)
   assert.equal(introductions.forLocale('This work has been selected by scholars as being culturally important.', 'en'), null)
   assert.equal(introductions.forLocale('짧은 한국어 소개입니다.', 'ko'), '짧은 한국어 소개입니다.')
+})
+
+test('sanitizeBookIntroduction은 국문·영문 출판 홍보 띠지를 걷어내고 정상 본문은 보존한다', () => {
+  assert.equal(
+    sanitizeBookIntroduction(
+      '★ 2015년 퓰리처상 논픽션 부문 수상작\n★ 새로운 번역, 이화여대 최재천 석좌교수 감수\n\n인류세와 지구 생태계 위기를 다룬 과학 논픽션이다.',
+      'ko',
+    ),
+    '인류세와 지구 생태계 위기를 다룬 과학 논픽션이다.',
+  )
+  assert.equal(
+    sanitizeBookIntroduction(
+      '◆ 출간 90년, 가치투자의 바이블!\n◆ 워런 버핏 추천 서문!\n\n가치투자의 고전적 분석 틀을 제시한 책이다.',
+      'ko',
+    ),
+    '가치투자의 고전적 분석 틀을 제시한 책이다.',
+  )
+  assert.equal(
+    sanitizeBookIntroduction(
+      '1988년 등단한 시인의 첫 시집으로 도시의 풍경을 담았다.\n\n▶ 민음의 시 26권 재출간!\n20여 년 동안 한국 현대시의 흐름을 이끌어 온 시리즈다.',
+      'ko',
+    ),
+    '1988년 등단한 시인의 첫 시집으로 도시의 풍경을 담았다.',
+  )
+  assert.equal(
+    sanitizeBookIntroduction(
+      '★ 전 세계 창작자들의 대표 필독서 ★ 아마존 초장기 베스트셀러 “당신은 원래 창조적인 존재였다. 다만 잠시 잊었을 뿐이다.”',
+      'ko',
+    ),
+    '“당신은 원래 창조적인 존재였다. 다만 잠시 잊었을 뿐이다.”',
+  )
+  assert.equal(
+    sanitizeBookIntroduction(
+      '매일 빈둥거리며 살아가는 주인공 카이지가 빚에 휘말리며 도박에 뛰어든다.\n※ 고화질 이미지(1080*1560) 제공 도서입니다.',
+      'ko',
+    ),
+    '매일 빈둥거리며 살아가는 주인공 카이지가 빚에 휘말리며 도박에 뛰어든다.',
+  )
+  assert.equal(
+    sanitizeBookIntroduction(
+      'NEW YORK TIMES BESTSELLER • A NEW YORK TIMES NOTABLE BOOK • A gripping account of modern history.',
+      'en',
+    ),
+    'A gripping account of modern history.',
+  )
+  assert.equal(
+    sanitizeBookIntroduction(
+      '#1 NEW YORK TIMES BESTSELLER GOODREADS CHOICE AWARD WINNER FOR MYSTERY/THRILLER An addictive novel of suspense and memory.',
+      'en',
+    ),
+    'An addictive novel of suspense and memory.',
+  )
+  assert.equal(
+    sanitizeBookIntroduction(
+      '* OPRAH’S BOOK CLUB PICK * INSTANT NEW YORK TIMES BESTSELLER * NAMED A BEST BOOK OF 2024 BY TIME MAGAZINE, THE NEW YORKER * A quiet story of return.',
+      'en',
+    ),
+    'A quiet story of return.',
+  )
+  const cleanKo = '『모비 딕』은 에이해브 선장이 흰 고래를 쫓는 항해를 그린 소설이다.'
+  assert.equal(sanitizeBookIntroduction(cleanKo, 'ko'), cleanKo)
+  assert.equal(
+    introductions.forLocale('★ 노벨연구소 선정 100대 문학\n\n인간 본성과 신앙의 갈등을 그린 도스토옙스키의 장편소설이다.', 'ko'),
+    '인간 본성과 신앙의 갈등을 그린 도스토옙스키의 장편소설이다.',
+  )
 })

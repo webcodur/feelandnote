@@ -109,6 +109,23 @@ test('stored text survives missing ISBN and only the exact display language is u
   assert.equal(bookIntroductionDisplay('ko', { locale: 'ko', description: 'OPEN' }).bookIntroduction, null)
 })
 
+test('bookIntroductionDisplay sanitizes promotional banners and hides non-book boilerplate', () => {
+  const koBanner = '★ 2015년 퓰리처상 논픽션 부문 수상작\n★ 새로운 번역, 이화여대 최재천 석좌교수 감수\n\n인류세와 여섯 번째 대멸종을 현장 취재로 추적한 과학 논픽션이다.'
+  assert.equal(
+    bookIntroductionDisplay('ko', { locale: 'ko', description: koBanner }).description,
+    '인류세와 여섯 번째 대멸종을 현장 취재로 추적한 과학 논픽션이다.',
+  )
+  const enBanner = 'NEW YORK TIMES BESTSELLER • A NEW YORK TIMES NOTABLE BOOK • A sweeping portrait of modern science and curiosity.'
+  assert.equal(
+    bookIntroductionDisplay('en', { locale: 'en', description: enBanner }).description,
+    'A sweeping portrait of modern science and curiosity.',
+  )
+  assert.equal(
+    bookIntroductionDisplay('ko', { locale: 'ko', description: '이 제3판에는 제임스 맥길브레이가 21세기를 위해 이 저작을 맥락화한, 새로 특별히 집필한 서문이 수록되어 있다.' }).description,
+    null,
+  )
+})
+
 test('edition text wins, and a different ISBN never borrows locale text or source', () => {
   const locale = { locale: 'ko', isbn: '9788937460449', description: '대표 판본 번역문' }
   assert.equal(selectBookIntroduction('ko', { ...locale, description: '선택 판본 번역문' }, locale).description, '선택 판본 번역문')
