@@ -223,6 +223,8 @@ const CELEB_FILES = new Set([
   'sw/web/src/actions/contents/getContentBrief.ts',
   'sw/web/src/actions/contents/getCelebContentExpand.ts',
   'sw/web/src/actions/contents/celebContentExpandRows.ts',
+  // 제목 검색 필터는 인물 상세(getUserContents·getCelebContentExpand)와 비보관 검색(getMyContents·searchRecords)이 쓴다.
+  'sw/web/src/lib/utils/content-title-search.ts',
   // 세계관 배너와 스냅 캐러셀은 보관 대상 화면 중 인물 상세(히어로·스펙트럼)에만 실린다.
   'sw/web/src/components/features/celeb/CelebWorldBannerView.tsx',
   'sw/web/src/components/features/celeb/CelebWorldMaterialScope.tsx',
@@ -484,6 +486,8 @@ const NON_HTML_RUNTIME_FILES = new Set([
   // 소셜·개인 설정·쉼터는 비공개 또는 앞단 캐시를 우회하는 화면이다.
   'sw/web/src/app/[locale]/(main)/agora/social/page.tsx',
   'sw/web/src/app/[locale]/(main)/[userId]/chamber/page.tsx',
+  'sw/web/src/app/[locale]/(main)/[userId]/reading/page.tsx',
+  'sw/web/src/app/[locale]/(main)/[userId]/reading/RecordsContent.tsx',
   'sw/web/src/components/features/moderation/BlockedUsersCard.tsx',
   'sw/web/src/components/features/rest/RestGameGrid.tsx',
   'sw/web/src/components/features/user/explore/sections/FollowersSection.tsx',
@@ -502,8 +506,13 @@ const NON_HTML_RUNTIME_FILES = new Set([
   // 삭제된 소개문 액션의 배포 diff와 미사용 연대기 서고는 보관 HTML에 영향이 없다.
   'sw/web/src/actions/home/getFactionLongDescs.ts',
   'sw/web/src/actions/home/getFactionChronologicalLibrary.ts',
-  // 팩션 검색은 HeaderSearch가 입력 뒤 호출하는 서버 액션이다.
+  // 팩션·기록 검색은 HeaderSearch와 /search가 입력 뒤 호출하는 서버 액션이다.
   'sw/web/src/actions/search/searchFactions.ts',
+  'sw/web/src/actions/search/searchRecords.ts',
+  // 도감 메타 빌더는 앞단 HTML 캐시가 없는 explore/myth·faction 상세만 소비한다.
+  'sw/web/src/lib/atlasMeta.ts',
+  // 테스트 전용 CSS 모듈 무시 헬퍼는 런타임 HTML을 렌더링하지 않는다.
+  'sw/web/src/lib/testing/ignoreCssModules.ts',
   // 이 모달과 감상 구획은 세력 화면에서만 연다.
   'sw/web/src/components/features/faction/entry/FactionMemberModal.tsx',
   'sw/web/src/components/features/faction/entry/FactionPersonReviews.tsx',

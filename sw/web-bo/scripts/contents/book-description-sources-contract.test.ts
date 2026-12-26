@@ -17,6 +17,7 @@ test('a successful external lookup fills a NULL with its source, not its body', 
 test('a selected source and manually prepared text are preserved', () => {
   assert.equal(planIntroductionChange('content_locales', { ...row, description: 'DAUM' }, fetched).reason, 'already-selected')
   assert.equal(planIntroductionChange('content_locales', { ...row, description: fetched.description, sources: { translation: 'manual' } }, fetched).reason, 'prepared-text')
+  assert.equal(planIntroductionChange('content_locales', { ...row, description: fetched.description, sources: { description_method: 'research', description_source_locale: 'ko' } }, fetched).reason, 'prepared-text')
 })
 test('unknown summaries are retained even when a longer external introduction exists', () => {
   const result = planIntroductionChange('content_locales', { ...row, description: '김홍도가 인용한 시를 수록한다.' }, fetched)

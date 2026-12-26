@@ -8,7 +8,11 @@ import {
 import { getOpenLibraryBookIntroduction, getOpenLibraryBookUrl } from '@feelandnote/content-search/openlibrary'
 import { getYes24BookByIsbn } from '@feelandnote/content-search/yes24-books'
 import { koBookSource } from '@feelandnote/content-search/book-search-language'
-import { isBookIntroductionSource, type BookIntroductionSource } from '@feelandnote/content-search/book-introduction-contract'
+import {
+  isBookIntroductionSource,
+  isNonBookIntroduction,
+  type BookIntroductionSource,
+} from '@feelandnote/content-search/book-introduction-contract'
 
 export interface BookIntroduction {
   source: BookIntroductionSource | null
@@ -21,6 +25,7 @@ const EMPTY: BookIntroduction = { source: null, sourceUrl: null, description: nu
 export function forLocale(description: string | null | undefined, locale: 'ko' | 'en'): string | null {
   const text = description?.trim()
   if (!text) return null
+  if (isNonBookIntroduction(text)) return null
   const hangul = text.match(/\p{Script=Hangul}/gu)?.length ?? 0
   const latin = text.match(/\p{Script=Latin}/gu)?.length ?? 0
   // 서명·인용 한두 단어가 아니라 본문의 주 언어를 확인한다.

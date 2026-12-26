@@ -83,10 +83,10 @@ export function hasPreparedIntroduction(row: IntroductionRow): boolean {
   const sources = row.sources ?? {}
   if (sources.manual === true) return true
   const descriptionSource = sources.description
-  const provenance = [sources.translation, sources.descriptionTranslation, sources.description_translation,
+  const provenance = [sources.description_method, sources.translation, sources.descriptionTranslation, sources.description_translation,
     sources.manual, sources.correction,
     typeof descriptionSource === 'object' ? JSON.stringify(descriptionSource) : descriptionSource]
-  if (provenance.some((value) => typeof value === 'string' && /manual|translated|translation|rewrite|generated|research|homonym|직접|번역|수기/i.test(value))) return true
+  if (provenance.some((value) => typeof value === 'string' && /manual|translated|translation|rewrite|generated|research|editorial|summary|feelandnote|homonym|직접|번역|수기/i.test(value))) return true
   return [sources.sourceLocale, sources.source_locale].some((value) =>
     (value === 'ko' || value === 'en') && value !== row.locale)
 }

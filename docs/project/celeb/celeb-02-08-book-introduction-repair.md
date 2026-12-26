@@ -15,7 +15,7 @@
 2. 반대 언어에만 본문이 있으면 번역한다.
 3. 원문 소개가 없으면 조사 작성(`apply-book-research-introductions.ts --plan FILE --apply`)으로 채운다. 작품 정체를 확인할 수 있는 책부터 쓴다.
 
-- 버리는 응답: 복각본 안내문(「selected by scholars」「scarce antiquarian」「pre-1923 reproduction」), 본문 발췌, 추천사만 있는 응답, 판본 고유 문구.
+- 버리는 응답: 복각본 안내문(「selected by scholars」「scarce antiquarian」「pre-1923 reproduction」), 본문 발췌, 서지 규격, 형식적 안내 문구, 제목 반복, 추천사만 있는 응답, 판본 고유 문구. 비소개 판정 규칙은 `packages/content-search/src/book-introduction-contract.ts`(`isNonBookIntroduction`)를 단일 원천으로 두고 화면(`forLocale`)·블로그 반영·교체·조사 작성 스크립트가 공유한다.
 - 복각본 ISBN의 수록 범위(권차·축약 여부)가 불명확하면 판본 서술 없이 저작 단위로만 쓴다.
 - Google Books 무료 키의 일일 한도가 차면 ISBN 일치 응답을 받을 수 없다. 이때는 OpenLibrary 판본·원전 설명과 출판사·도서관·서평 페이지를 읽어 쓰고 그 페이지를 `sourceUrl`·`evidence`로 남긴다.
 - 조사 작성의 근거 주소는 ISBN의 WorldCat 검색(`https://search.worldcat.org/search?q=bn:<ISBN>`)이나 카카오·위키백과 문서를 쓴다. OpenLibrary 주소는 교정 경로의 독립 출처 검사에서 거부된다.
@@ -85,6 +85,10 @@ pnpm contents:book-introductions --reviewed "<검수 JSON 경로>" --apply
 # 잘린 소개: 미리보기로 사유별 건수를 본 뒤 --apply --backup-dir <작업 폴더>/_backup
 pnpm contents:book-sources --content-ids-file <ID 파일> --include-stored --locale ko --limit 100000   # 저장 본문이 전문의 일부면 전문 출처로
 pnpm contents:book-sources --content-ids-file <ID 파일> --kakao-to-daum --locale ko --limit 100000    # KAKAO 표식을 같은 ISBN의 더 긴 다음 전문으로
+
+# 블로그 책 소개 서비스 반영 · 출판방식/복각본 안내문 계획 교체
+pnpm contents:sync-blog-intros --from-blog-assets [--apply]                                           # 블로그 자산 또는 --summaries=<book-summaries.json> 반영
+pnpm contents:replace-intros --plan=<검수 계획 JSON> [--limit=1] [--apply]                            # 출판방식·발췌·형식 안내문 일괄 교체(CAS·판본 동시 갱신)
 ```
 
 - 어느 경우든 현재 DB에서 대상을 다시 읽는다. 수집한 소개는 같은 작품·ISBN·언어·본문 범위인지 읽고 검수한다.

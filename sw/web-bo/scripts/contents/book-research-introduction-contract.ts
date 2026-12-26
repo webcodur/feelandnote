@@ -1,4 +1,4 @@
-import { isBookIntroductionSource } from '@feelandnote/content-search/book-introduction-contract'
+import { isBookIntroductionSource, isNonBookIntroduction } from '@feelandnote/content-search/book-introduction-contract'
 import { mediaIntroductionText } from './media-introduction-contract'
 import type { IntroductionChange, IntroductionRow } from './book-description-sources-contract'
 
@@ -35,7 +35,7 @@ export function researchIntroductionText(input: ResearchedBookIntroduction): str
   const text = input.description.replace(/\r\n/g, '\n').trim()
   const length = text.replace(/\s/g, '').length
   const range = RESEARCH_INTRODUCTION_LENGTH[input.locale]
-  if (!range || !mediaIntroductionText(text, input.locale) || /<\/?[a-z][^>]*>/i.test(text)
+  if (!range || !mediaIntroductionText(text, input.locale) || isNonBookIntroduction(text, input.title) || /<\/?[a-z][^>]*>/i.test(text)
     || length < range.min || length > range.max) {
     throw new Error(`Invalid research introduction: ${input.contentId}`)
   }
