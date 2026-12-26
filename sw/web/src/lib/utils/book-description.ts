@@ -2,6 +2,8 @@ import { toIsbn13 } from '@feelandnote/content-search/book-isbn'
 import { koBookSource } from '@feelandnote/content-search/book-search-language'
 import {
   isBookIntroductionSource,
+  isNonBookIntroduction,
+  sanitizeBookIntroduction,
   type BookIntroductionSource,
 } from '@feelandnote/content-search/book-introduction-contract'
 import { pickIntroForLocale } from './content-locale-text'
@@ -151,7 +153,9 @@ export function bookIntroductionDisplay(
       introductionAttribution: introductionAttribution(row),
     }
   }
-  const description = pickIntroForLocale(locale, [row.description])
+  const rawDescription = pickIntroForLocale(locale, [row.description])
+  const sanitized = rawDescription ? sanitizeBookIntroduction(rawDescription, locale) : null
+  const description = sanitized && !isNonBookIntroduction(sanitized) ? sanitized : null
   const attribution = description ? introductionAttribution(row) : undefined
   const isbn = normalizeBookIsbn(row.isbn)
   const storedReference = isDeveloperMode() && locale === 'ko' && description && isbn && attribution && !attribution.translated
