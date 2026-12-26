@@ -19,12 +19,13 @@
 /* 숫자는 아이콘·이름보다 밝고 굵게 써서 분량이 먼저 읽히게 한다. */
 .count { flex: none; color: var(--color-text-primary); font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
 .option[aria-selected='true'] .count { color: inherit; }
-/* 폰 폭에서는 이름을 아이콘으로 바꾸고 숫자를 그 아래에 쌓는다. 옆으로 두면 세 자리 숫자가 아이콘과 붙는다. 이 폭 기준은 분류 이름 표시(HomeGraphReading·CelebShelfCategories)와 맞춘다. */
+/* 폰 폭에서는 숫자를 이름 아래에 쌓는다. 한국어는 이름이 두 글자라 그대로 쓰고, 이름이 긴 언어만 아이콘으로 바꾼다. 옆으로 두면 세 자리 숫자가 아이콘과 붙는다. 이 폭 기준은 분류 이름 표시(HomeGraphReading·CelebShelfCategories)와 맞춘다. */
 @container (max-width: 439px) {
   .option { min-height: 52px; flex-direction: column; gap: 3px; padding: 6px 4px; }
   .count { font-size: 13px; line-height: 1.2; }
-  .rowIcon { display: grid; }
-  .row:has(> .rowIcon) > .rowLabel { display: none; }
-  .icon { display: block; }
-  .option:has(> .icon) > .label { display: none; }
+  .label { font-size: 14px; }
+  .rowIcon:not(:lang(ko)) { display: grid; }
+  .row:not(:lang(ko)):has(> .rowIcon) > .rowLabel { display: none; }
+  .icon:not(:lang(ko)) { display: block; }
+  .option:not(:lang(ko)):has(> .icon) > .label { display: none; }
 }

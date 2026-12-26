@@ -69,7 +69,7 @@ export default function CelebShelfCategories({ directCounts, librarySlot, booksS
   const directLabel = (type: string) => tCategory(CATEGORIES.find(item => item.dbType === type)!.id)
   const CategoryIcon = direct ? SHELF_CATEGORY_ICONS[category as typeof SHELF_DIRECT_TYPES[number]] : exploreIcons[category as keyof typeof exploreIcons]
   // 폰 폭의 칩은 아이콘뿐이라 고른 분류의 이름을 보기 전환 줄 왼쪽 빈자리에 글자로 보여준다.
-  const categoryName = <p className="flex items-center gap-1.5 text-[13px] font-semibold text-accent @[440px]:hidden" data-shelf-category-name
+  const categoryName = <p className="flex items-center gap-1.5 text-[13px] font-semibold text-accent @[440px]:hidden [&:lang(ko)]:hidden" data-shelf-category-name
     title={t(direct ? 'shelfCategories.directRow' : 'shelfCategories.exploreRow')}>
     <CategoryIcon size={15} strokeWidth={1.75} aria-hidden />{direct ? directLabel(category) : exploreLabels[category as keyof typeof exploreLabels]}
   </p>

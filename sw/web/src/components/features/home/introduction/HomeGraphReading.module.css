@@ -83,7 +83,7 @@
 }
 /* 칩이 아이콘으로 바뀌는 폭에서만 분류 이름을 글자로 보여준다. */
 @container home-graph (max-width: 471px) {
-  .category { display: inline-flex; }
+  .category:not(:lang(ko)) { display: inline-flex; }
 }
 @container home-graph (max-width: 519px) {
   .readingTitle { --title-size: 22px; }
