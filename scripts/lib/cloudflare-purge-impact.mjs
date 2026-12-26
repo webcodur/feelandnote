@@ -158,6 +158,8 @@ const CELEB_PREFIXES = [
   'sw/web/src/components/features/user/contentLibrary/',
   // 현재 WorldGlobe의 유일한 런타임 소비자는 인물 상세의 여정 구획이다.
   'sw/web/src/components/shared/WorldGlobe/',
+  // 공통 책장의 보관 HTML 소비자는 인물 상세뿐이다. 홈·도감은 앞단 캐시가 없고 작품 상세는 이 책장을 그리지 않는다.
+  'sw/web/src/components/shared/BookShelf/',
 ]
 
 const CELEB_FILES = new Set([
@@ -213,12 +215,10 @@ const CELEB_FILES = new Set([
   // 감상·참고도서 탭은 인물 상세와 도감 모달에서 공유하며 보관 HTML 소비자는 인물 상세다.
   'sw/web/src/components/features/celeb/CelebShelfSection.tsx',
   'sw/web/src/components/features/celeb/BookShelfAffiliationAddon.tsx',
-  // 책장 감상의 보관 HTML 소비자는 인물 상세뿐이다. 홈은 앞단 캐시가 없다.
-  'sw/web/src/components/shared/BookShelf/BookShelfReviewDetail.tsx',
-  // 공통 책장의 보관 HTML 소비자는 인물 상세이며 작품 상세는 이 책장 UI를 그리지 않는다.
-  'sw/web/src/components/shared/BookShelf/BookShelf.tsx',
-  'sw/web/src/components/shared/BookShelf/BookShelfBookList.tsx',
-  'sw/web/src/components/shared/BookShelf/types.ts',
+  // 책장 분류 선택기는 인물 상세에만 있다.
+  'sw/web/src/components/features/celeb/CelebShelfCategories.tsx',
+  // 표지 링크는 홈(앞단 캐시 없음)과 인물 상세의 책장이 쓴다.
+  'sw/web/src/components/shared/ContentCoverLink.tsx',
   // Public shelf reads and approval badges affect the cached figure detail.
   'sw/web/src/actions/contents/getUserContents.ts',
   // 홈과 인물 상세의 첫 감상 조회. 보관 HTML 소비자는 인물 상세다.
