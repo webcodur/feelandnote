@@ -178,3 +178,35 @@ test('새 책만 또는 영어만 재실행해도 다른 책·한국어의 미�
   assert.equal(refreshed.some(row => row.target.locale === 'ko'), true)
   assert.equal(refreshed.some(row => row.target.contentId === 'another'), false)
 })
+
+test('editorial_exclusion 판정이 붙은 노출 판본을 census 대상과 집계에 구분 표시한다', async () => {
+  const sources = { primary: 'openlibrary', edition_selection_evidence: [{ method: 'independent_selection_review',
+    llmReviewed: true, content_id: id, isbn: target.isbn, locale: 'en', edition_title: 'A Book', reason: 'editorial_exclusion',
+    source_url: 'https://search.worldcat.org/search?q=bn:9781612192048', explanation: 'Forthcoming catalog listing with no verified published edition or text.' }] }
+  const result = await visibleBookIntroductionCensus(catalog([card('en', { sources })], [edition({ sources })]))
+  assert.equal(result.counts.en.visibleEditionMissing, 1)
+  assert.equal(result.counts.en.editorialExcluded, 1)
+  assert.equal(result.targets[0].editorialExclusion, true)
+})
+
+test('레거시 출처 미기록 형제 원문의 번역만 sourceUrl=null을 허용하고 원문 출처가 있으면 거부한다', () => {
+  const enCard = card('en', { isbn: null })
+  const koCardLegacy = card('ko', { isbn: null, description: '한 가족이 변화와 갈등을 겪으며 서로를 이해해 가는 이야기를 그린 장편소설이다.', sources: { primary: 'kakao_book' } })
+  const enTarget = { contentId: id, editionId: null, locale: 'en', title: 'A Book', creator: 'An Author', isbn: null, isDefault: true, hasText: false }
+  const legacyReview = { target: enTarget, llmReviewed: true, description: review.description, sourceUrl: null,
+    method: 'translation', sourceLocale: 'ko', evidence: [{ url: null, note: 'Translated directly from legacy stored Korean description on sibling card.' }] }
+  const changes = buildReviewedIntroductionChanges(catalog([enCard, koCardLegacy]), [legacyReview], [enTarget])
+  assert.equal(changes.length, 1)
+  assert.equal('description' in changes[0].patch.sources, false)
+  assert.equal(changes[0].patch.sources.description_method, 'translation')
+
+  const koCardWithUrl = card('ko', { isbn: null, description: koCardLegacy.description, sources: { primary: 'kakao_book', description: 'https://www.yes24.com/product/goods/1' } })
+  assert.throws(() => buildReviewedIntroductionChanges(catalog([enCard, koCardWithUrl]), [legacyReview], [enTarget]), /null 출처/)
+  assert.throws(() => buildReviewedIntroductionChanges(catalog([enCard, koCardLegacy]), [{ ...legacyReview, method: 'provider', sourceLocale: 'en' }], [enTarget]), /소개 출처 URL/)
+})
+
+test('한국어 책소개 수집 제공자는 전문 출처(yes24·naru)를 카카오보다 먼저 둔다', async () => {
+  const { BOOK_INTRODUCTION_PROVIDERS } = await import('./book-introductions-sources.mjs')
+  assert.ok(BOOK_INTRODUCTION_PROVIDERS.indexOf('yes24') < BOOK_INTRODUCTION_PROVIDERS.indexOf('kakao'))
+  assert.ok(BOOK_INTRODUCTION_PROVIDERS.indexOf('naru') < BOOK_INTRODUCTION_PROVIDERS.indexOf('kakao'))
+})

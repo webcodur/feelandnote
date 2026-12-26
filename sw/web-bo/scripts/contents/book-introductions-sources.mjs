@@ -11,7 +11,7 @@ const { getKakaoBookByIsbn, fetchDaumBookDescription, getDaumMobileDetailUrl } =
 const { fetchYes24Introduction } = unwrap(await import('./yes24-book-introduction.ts'))
 const { createKeyPool, keyPoolStateFile } = unwrap(await import('./gbooks-keypool.ts'))
 
-export const BOOK_INTRODUCTION_PROVIDERS = ['kakao', 'openlibrary', 'google', 'google-page', 'naru', 'yes24']
+export const BOOK_INTRODUCTION_PROVIDERS = ['yes24', 'naru', 'kakao', 'openlibrary', 'google', 'google-page']
 const TIMEOUT_MS = 20_000, INTERVAL_MS = 350
 const descriptionText = value => typeof value === 'string' ? value : value?.value ?? null
 const plainText = value => String(value ?? '').replace(/<br\s*\/?\s*>/gi, '\n')
