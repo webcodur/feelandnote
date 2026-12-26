@@ -61,8 +61,6 @@ interface ExpandCardProps {
   /** 작품 소개를 본문 대신 버튼으로 열 때 사용한다. */
   introductionMode?: "inline" | "modal";
   showIntroduction?: boolean;
-  /** 돌판 책장에서는 입체 연출 없이 표지 그림만 건다. */
-  flatCover?: boolean;
 }
 
 function ExpandCard({
@@ -81,7 +79,6 @@ function ExpandCard({
   showMedia = true,
   introductionMode = "inline",
   showIntroduction = true,
-  flatCover = false,
 }: ExpandCardProps) {
   const locale = useLocale();
   // 감상문 관련 문구(출처·스포일러·원문 안내)는 목록 카드와 같은 묶음을 쓴다
@@ -196,7 +193,6 @@ function ExpandCard({
           {showMedia && <div data-testid="expand-media" className={`relative z-10 float-start me-4 w-[8.5rem] sm:static sm:z-auto ${combineBookReading ? "sm:col-start-1 sm:row-start-1 sm:me-0 sm:flex sm:w-full sm:flex-col sm:gap-2 lg:row-span-2" : "sm:contents"}`}>
           <div data-testid="expand-cover" className="relative w-full shrink-0">
             <ContentCoverLink
-              flat={flatCover}
               href={`/content/${item.content_id}?category=${category}`}
               title={title}
               imageSrc={coverUrl}

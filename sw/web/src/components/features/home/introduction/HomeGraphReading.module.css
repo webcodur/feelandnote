@@ -7,23 +7,24 @@
 .mediaContent { padding: 20px; }
 /* 넓은 화면: 표지 | 제목·저자 / 조작부 두 칸. 조작부는 표지 바닥선에 선다.
    좁은 화면: 표지 | 제목·저자 아래에 조작부가 한 줄을 통째로 쓴다. 제목 길이가 달라도 조작부 자리는 그대로다. */
-.workHeading { display: grid; flex: none; grid-template-columns: auto minmax(0,1fr); grid-template-rows: minmax(0,1fr) auto; align-items: start; column-gap: 24px; margin-bottom: 24px; }
-.cover { position: relative; grid-column: 1; grid-row: 1 / span 2; flex: none; width: 128px; height: 181px; overflow: hidden; outline: none; }
+.workHeading { display: grid; flex: none; grid-template-columns: auto minmax(0,1fr); grid-template-rows: minmax(0,1fr) auto; align-items: start; column-gap: 24px; margin-bottom: 22px; }
+.cover { position: relative; grid-column: 1; grid-row: 1 / span 2; flex: none; width: 128px; height: 181px; overflow: hidden; outline: none; box-shadow: 0 0 0 5px var(--slab-well), 0 0 0 6px var(--slab-hairline), 9px 11px 0 5px color-mix(in srgb, var(--color-accent) 14%, transparent); }
 .cover > svg { width: 100%; height: 100%; }
 .cover:hover { filter: brightness(1.12); }
 .workIdentity { grid-column: 2; grid-row: 1; min-width: 0; }
 .titleRow { display: flex; align-items: flex-start; gap: 8px; }
 .titleRow .readingTitle { flex: 1; min-width: 0; }
 .workControls { display: flex; grid-column: 2; grid-row: 2; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; padding-top: 12px; }
-.workPager { display: inline-flex; flex: none; align-items: center; border: 1px solid var(--color-line-strong); border-radius: var(--radius-control); background: var(--color-bg-card); }
-.workPosition { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 30px; color: var(--color-text-primary); font-size: 12px; font-variant-numeric: tabular-nums; }
+.workNavigation { display: flex; flex: none; align-items: center; gap: inherit; min-width: 0; }
+.workPager { display: inline-flex; flex: none; align-items: center; border: 1px solid var(--slab-edge); background: var(--slab-stone); }
+.workPosition { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 40px; padding-inline: 4px; color: var(--color-text-primary); font-size: 12px; font-variant-numeric: tabular-nums; }
 .workPosition > span { color: var(--color-text-tertiary); }
 .nextWork { display: inline-grid; flex: none; place-items: center; width: 44px; height: 44px; border-radius: var(--radius-control); color: var(--color-text-secondary); outline: none; }
 .nextWork:hover { color: var(--color-accent); border-color: var(--color-line-strong); background: var(--color-bg-card); }
 .nextWork:active { background: var(--color-bg-raised); }
 .nextWork:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 /* 제목은 길수록 작아지고 세 줄에서 끊는다. 표지 옆 칸의 높이가 책마다 달라지지 않게 한다. */
-.readingTitle { --title-size: 42px; display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; text-align: start; font-size: var(--title-size); font-weight: 600; line-height: 1.16; letter-spacing: -.04em; word-break: keep-all; overflow-wrap: anywhere; }
+.readingTitle { --title-size: 42px; display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; text-align: start; font-size: var(--title-size); font-weight: 800; line-height: 1.16; letter-spacing: -.04em; word-break: keep-all; overflow-wrap: anywhere; }
 .readingTitle[data-title-length="medium"] { font-size: calc(var(--title-size) * .78); letter-spacing: -.035em; }
 .readingTitle[data-title-length="long"] { font-size: calc(var(--title-size) * .64); letter-spacing: -.03em; }
 .readingTitle a { outline: none; }
@@ -40,8 +41,9 @@
 .category strong { color: var(--color-accent); font-weight: 600; }
 .readingText { position: relative; max-height: 18rem; overflow: clip; font-size: 16px; font-weight: var(--reading-weight); line-height: 1.9; white-space: pre-line; word-break: keep-all; overflow-wrap: anywhere; }
 .readingText:empty { display: none; }
-.reviewText { color: var(--color-review); }
-.introText { color: var(--color-book-intro); }
+/* 인물 상세 책장과 같은 칸. 감상은 금색 세로선, 소개는 새긴 돌 칸이다. */
+.reviewText { padding: 14px 16px; border-inline-start: 2px solid var(--color-accent); background: color-mix(in srgb, var(--color-accent) 7%, transparent); }
+.introText { padding: 14px 16px; border: 1px solid var(--slab-edge); background: var(--slab-stone); box-shadow: var(--slab-engraved); }
 .readingText[data-home-reading-expandable] { cursor: pointer; }
 .readingText[data-home-reading-expandable]:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 .readingText[data-home-reading-expandable]:hover { filter: brightness(1.15); }
@@ -65,7 +67,11 @@
 :is(.readingTitle,.readingText,.bookRelation):lang(ko) { word-break: break-all; }
 @container (min-width: 860px) {
   .reading, .readingContent, .readingBody { display: flex; flex: 1; min-height: 0; flex-direction: column; }
-  .reading .readingText { flex: 1; min-height: 0; max-height: none; }
+  .reading .readingText { flex: 1; min-height: 0; max-height: none; padding-block: 10px; }
+  .reading .readingText [data-content-reading-label] { margin-bottom: 2px; }
+  .workHeading { column-gap: 20px; }
+  .workControls { gap: 6px; }
+  .purchase { flex-basis: 112px; }
 }
 @container home-graph (max-width: 859px) {
   .cover { grid-row: 1; width: 80px; height: 113px; }
@@ -83,13 +89,15 @@
   .readingTitle { --title-size: 22px; }
   .readingTitle[data-title-length="medium"] { font-size: calc(var(--title-size) * .9); }
   .readingTitle[data-title-length="long"] { font-size: calc(var(--title-size) * .8); }
-  .creator { font-size: 15px; }
-  /* 표지 폭과 간격은 위쪽 인물 얼굴·분류 줄 머리(HomeGraph)와 같다. */
-  .cover { width: 64px; height: 90px; }
-  .workHeading { column-gap: 12px; margin-bottom: 16px; }
-  .workControls { padding-top: 12px; }
-  /* 구매 버튼이 다음 줄로 내려가는 폭에서는 넘김 버튼이 늘어나 첫 줄을 채운다. 줄 끝이 들쭉날쭉하지 않다. */
-  .workPager { flex: 1 1 auto; justify-content: space-between; }
-  .purchase { max-width: none; }
+  .creator { max-width: 100%; font-size: 15px; }
+  /* 표지 옆 칸이 좁아 분류 이름을 저자 아래 줄로 내린다. 저자 이름이 잘리지 않는다. */
+  .metaRow { flex-direction: column; align-items: flex-start; gap: 6px; }
+  .category { margin-inline-start: 0; }
+  /* 넘김·전환은 표지 옆 바닥선에 붙이고 구매 버튼은 언제나 다음 줄을 꽉 채운다. 책이 바뀌어도 누르는 자리가 그대로다. */
+  .cover { grid-row: 1 / span 2; width: clamp(80px, 34cqi, 108px); height: auto; aspect-ratio: 2 / 3; box-shadow: 0 0 0 3px var(--slab-well), 0 0 0 4px var(--slab-hairline), 5px 6px 0 3px color-mix(in srgb, var(--color-accent) 14%, transparent); }
+  .workHeading { grid-template-rows: minmax(0,1fr) auto auto; column-gap: 16px; margin-bottom: 16px; }
+  .workControls { display: contents; }
+  .workNavigation { grid-column: 2; grid-row: 2; flex-wrap: wrap; gap: 6px; padding-top: 8px; }
+  .purchase { grid-column: 1 / -1; grid-row: 3; width: 100%; max-width: none; margin-top: 16px; }
   .readingText { font-size: 14px; line-height: 1.8; }
 }

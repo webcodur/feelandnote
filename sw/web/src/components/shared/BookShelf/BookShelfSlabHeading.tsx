@@ -1,6 +1,6 @@
 'use client'
 
-import { ArrowLeft, ArrowRight, Menu } from 'lucide-react'
+import { ArrowLeft, ArrowRight } from 'lucide-react'
 import CreatorNames from '@/components/shared/content/creatorLink/CreatorNames'
 import { TitleNoticeBadges } from '@/components/ui/ProvisionalTitleBadge'
 import { getEditionAvailabilityBadge, isTranslatedTitleBadge, type TitleBadge } from '@/lib/utils/content-locale'
@@ -9,15 +9,15 @@ import styles from './BookShelfSlab.module.css'
 interface HeadingProps { title: string; creator?: string | null; badge?: TitleBadge | null }
 interface ListControl { label: string; isOpen?: boolean; indexId?: string; onToggle: () => void }
 
-/** 금색으로 새긴 제목. 누르면 전체 목록이 열린다. */
+/** 금색 제목. 전체 목록을 여는 책장에서는 누르면 목록이 열린다. */
 function SlabTitle({ title, list, testId }: { title: string; list?: ListControl; testId: string }) {
-  const text = <span className={styles.title}>{title}</span>
+  const text = <span className={`${styles.title} inline-block`}>{title}</span>
   return <h3 data-testid={testId} title={title} className="break-keep text-xl font-black leading-tight sm:text-2xl md:text-3xl">
     {!list && text}
     {list && <button type="button" onClick={list.onToggle} aria-label={`${title} · ${list.label}`} title={list.label} aria-haspopup="dialog" aria-expanded={list.isOpen}
       aria-controls={list.isOpen ? list.indexId : undefined} data-testid="slab-title-list"
       className={`${styles.titleButton} cursor-pointer text-inherit outline-none focus-visible:ring-2 focus-visible:ring-accent`}>
-      {text}<Menu size={16} aria-hidden className="ms-2 inline align-middle text-accent opacity-60" />
+      {text}
     </button>}
   </h3>
 }

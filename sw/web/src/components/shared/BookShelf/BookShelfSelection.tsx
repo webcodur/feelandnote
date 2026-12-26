@@ -173,7 +173,7 @@ export default function BookShelfSelection({ selectionKey, intro, inscription, l
             {selected.selectionReason && <p>{selected.selectionReason}</p>}
           </div>}
           {showReview ? <><div className="px-4 pt-5 sm:px-6 sm:pt-7"><BookShelfSlabHeading title={selected.title} creator={selected.creator} badge={selected.titleBadge} list={list} /></div>
-          <BookShelfReviewDetail inSlab record={selected.readingRecord!} celebId={context!.personId!}
+          <BookShelfReviewDetail record={selected.readingRecord!} celebId={context!.personId!}
             ownerNickname={context?.personName} contentIds={contentIds} selectedIndex={selectedIndex} expanded={context?.expandedReading} showIntroduction={showIntroduction} isActive={isActive} /></> : <>
             <BookShelfFeature source={source} sharedEditionKeys={sharedEditionKeys} loading={needsDetails && !current} showIntroduction={showIntroduction} onOpenList={list?.onToggle}
               footer={<BookShelfRelations key={detailKey} contentId={selected.id} bookTitle={source.title} context={context} readerIds={selected.readerIds} />} />

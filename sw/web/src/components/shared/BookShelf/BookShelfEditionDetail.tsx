@@ -70,7 +70,7 @@ export default function BookShelfEditionDetail({ source, edition: selectedEditio
       data-bookshelf-feature={active ? true : undefined} data-book-id={source.id} data-edition-id={edition.id} aria-busy={busy}>
       <div data-testid="related-book-media" className="min-w-0 self-start sm:row-span-2">
         <div className={slab.cover}><div className={styles.coverImage}>
-          <ContentCoverLink flat href={getContentDetailHref(source.id, edition.id)} title={edition.title}
+          <ContentCoverLink href={getContentDetailHref(source.id, edition.id)} title={edition.title}
             imageSrc={edition.thumbnailUrl} className="absolute inset-0 h-full w-full">
             <ContentCover src={edition.thumbnailUrl} alt={edition.title}
               sizes="(max-width: 639px) 120px, 184px" className="object-cover"

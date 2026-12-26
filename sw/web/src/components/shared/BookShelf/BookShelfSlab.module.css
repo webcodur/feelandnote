@@ -12,6 +12,12 @@
   --slab-glint: light-dark(rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.05));
   --slab-vein: light-dark(rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.03));
   --slab-engraved: inset 2px 2px 4px var(--slab-cut), inset -1px -1px 0 var(--slab-glint);
+  /* 양각: 왼쪽 위가 빛을 받고 오른쪽 아래와 바닥에 그늘이 진다. */
+  --slab-relief: linear-gradient(to bottom, light-dark(#f6eedd, #323235), light-dark(#ddd0b3, #1e1e20));
+  --slab-relief-gold: linear-gradient(to bottom, light-dark(#f7dfa6, #57481d), light-dark(#e0bd72, #302711));
+  --slab-raised: inset 1px 1px 0 light-dark(rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.16)), inset -1px -1px 0 light-dark(rgb(84 58 14 / 0.3), rgb(0 0 0 / 0.55)), 0 2px 4px light-dark(rgb(84 58 14 / 0.34), rgb(0 0 0 / 0.65));
+  --slab-gold-well: linear-gradient(to bottom, light-dark(#cfa857, #1d1809), light-dark(#e3c47f, #3b3013));
+  --slab-pressed: inset 0 3px 6px light-dark(rgb(84 52 0 / 0.5), rgb(0 0 0 / 0.85)), inset 0 1px 2px light-dark(rgb(84 52 0 / 0.45), rgb(0 0 0 / 0.7)), 0 1px 0 light-dark(rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.1));
   --slab-marble: var(--pattern-noise), linear-gradient(135deg, var(--slab-vein) 0%, transparent 20%, var(--slab-vein) 40%, transparent 100%);
 }
 
@@ -67,10 +73,15 @@
   background: linear-gradient(to bottom, light-dark(#a87410, #d4af37), light-dark(#5e3a00, #8a732a)) text;
   filter: drop-shadow(0 2px 2px light-dark(rgb(110 76 14 / 0.3), rgb(0 0 0 / 0.8)));
 }
-.titleButton { font: inherit; text-align: start; }
-.plaque .titleButton { text-align: center; }
-.titleButton:hover .title { background-image: linear-gradient(to bottom, light-dark(#c98a14, #f9d76e), light-dark(#8a5600, #d4af37)); }
-.titleButton:hover svg { opacity: 1; }
+/* 큰 제목은 상자 없이 글자 자체를 돌에서 솟게 새긴다. 윗변이 빛을 받고 아랫변에 두께와 그늘이 진다. */
+h3.title, h3 .title {
+  filter: drop-shadow(0 -1px 0 light-dark(rgb(255 255 255 / 0.95), rgb(255 240 190 / 0.32))) drop-shadow(0 1px 0 light-dark(#6b4708, #4a3a10)) drop-shadow(0 3px 3px light-dark(rgb(84 58 14 / 0.4), rgb(0 0 0 / 0.85)));
+}
+/* 목록을 여는 제목은 가리키면 밝아지고 누르면 글자가 돌 속으로 내려앉는다. */
+.titleButton { display: block; max-width: 100%; font: inherit; text-align: start; word-break: keep-all; overflow-wrap: anywhere; }
+.plaque .titleButton { margin-inline: auto; text-align: center; }
+.titleButton:hover .title { background-image: linear-gradient(to bottom, light-dark(#c98a14, #ffe9a3), light-dark(#8a5600, #d4af37)); }
+.titleButton:active .title { filter: drop-shadow(0 -1px 0 light-dark(rgb(84 58 14 / 0.6), rgb(0 0 0 / 0.9))) drop-shadow(0 1px 0 light-dark(rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.14))); translate: 0 1px; }
 
 /* 표지 액자와 그 뒤로 비치는 금색 받침 */
 .cover { position: relative; isolation: isolate; padding: 7px; border: 1px solid var(--slab-hairline); background: var(--slab-well); box-shadow: var(--slab-engraved); }
@@ -130,12 +141,18 @@
 .detail [data-bookshelf-relation] > span { color: var(--color-accent); font-weight: 900; letter-spacing: 0.06em; }
 .detail [data-relation-person] > *, .detail [data-bookshelf-open-people] { padding-inline: 6px; border: 0; border-radius: 0; background: transparent !important; }
 
-/* 책장 위 분류·보기 단추도 금색 돌 단추로 맞춘다. */
-.controls button, .surround [data-shelf-records-actions] { border-color: var(--slab-edge); border-radius: 0; background: var(--slab-stone); box-shadow: var(--slab-engraved); }
+/* 책장 위 분류·보기 단추는 도드라진 돌이다. 누르면 들어가고, 고른 단추는 금빛으로 눌린 채 남는다. 작품이 없는 분류는 평평하다. */
+.controls button, .surround [data-shelf-records-actions] { border-color: var(--slab-edge); border-radius: 0; background: var(--slab-relief); box-shadow: var(--slab-raised); }
 .surround [data-shelf-records-actions] a { border-color: var(--slab-hairline); border-radius: 0; color: var(--color-accent); background: var(--slab-well); }
 .surround [data-shelf-records-actions] a:hover { border-color: var(--color-accent); color: light-dark(#fffefb, #0b0a09); background: var(--color-accent); }
-.controls button:enabled:hover { border-color: var(--color-accent); }
-.controls button[aria-pressed="true"], .controls button[aria-checked="true"], .controls button[aria-selected="true"] { border-color: var(--color-accent); color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 10%, var(--slab-well)); }
+.controls button:enabled:hover { border-color: var(--color-accent); background: var(--slab-relief); }
+.controls button:enabled:active { background: var(--slab-well); box-shadow: var(--slab-pressed); }
+.controls button:disabled { background: var(--slab-stone); box-shadow: none; }
+.controls button[aria-pressed="true"]:enabled, .controls button[aria-checked="true"]:enabled, .controls button[aria-selected="true"]:enabled,
+.surround [data-shelf-records-actions] button[aria-pressed="true"] { border-color: var(--color-accent); color: light-dark(#4a2c00, #f9d76e); background: var(--slab-gold-well); box-shadow: var(--slab-pressed); }
+.controls button[aria-pressed="true"]:enabled:hover, .controls button[aria-checked="true"]:enabled:hover, .controls button[aria-selected="true"]:enabled:hover { background: var(--slab-gold-well); }
+/* 눌린 단추는 글자도 1px 내려앉는다. */
+.controls [role="tab"]:enabled:active > *, .controls [role="tab"][aria-selected="true"] > * { translate: 0 1px; }
 
 /* 폰의 감상 카드는 소개가 표지를 감싸 흐르므로 칸을 파지 않는다. */
 @media (min-width: 640px) {

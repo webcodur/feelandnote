@@ -14,6 +14,7 @@ import HomeWorkCover from './HomeWorkCover'
 import HomeMediaPreview from './HomeMediaPreview'
 import { HOME_GRAPH_MEDIA } from './config'
 import type { HomeGraphBranch, HomeGraphItem } from './types'
+import slab from '@/components/shared/BookShelf/BookShelfSlab.module.css'
 import styles from './HomeGraphReading.module.css'
 
 /** 제목 글자 크기 단계. 한글 등 전각은 1, 영문·숫자는 0.55로 세어 표지 옆 칸에서 세 줄 안에 들게 한다. */
@@ -55,14 +56,15 @@ export default function HomeGraphReading({ category, branch, items, item, review
           </ContentCoverLink>
           <div className={styles.workIdentity}>
             <div className={styles.titleRow}>
-              <h3 className={styles.readingTitle} data-title-length={titleLength(item.title)} title={item.title}><Link href={`/content/${item.id}`}>{item.title}</Link></h3>
+              <h3 className={`${slab.title} ${styles.readingTitle}`} data-title-length={titleLength(item.title)} title={item.title}><Link href={`/content/${item.id}`}>{item.title}</Link></h3>
             </div>
             <div className={styles.metaRow}>
               {item.creator && <p className={styles.creator}>{item.creator}</p>}
               <p className={styles.category} data-home-category><category.icon size={14} strokeWidth={1.75} aria-hidden /><span>{category.row}</span><strong>{category.name}</strong></p>
             </div>
           </div>
-          <div className={styles.workControls} data-home-work-controls>
+          <div className={`${slab.controls} ${styles.workControls}`} data-home-work-controls>
+            <div className={styles.workNavigation}>
             {onNext && <div className={styles.workPager} role="group" aria-label={t('workNavigation')} data-home-work-pager>
               {onPrevious && <button type="button" className={styles.nextWork} data-previous-work onClick={onPrevious}
                 aria-label={t(book ? 'previousBook' : 'previousWork')} title={t(book ? 'previousBook' : 'previousWork')}>
@@ -82,6 +84,7 @@ export default function HomeGraphReading({ category, branch, items, item, review
               <ArrowLeftRight size={18} aria-hidden />
             </button>
             {item.type !== 'BOOK' && <HomeMediaPreview item={item} />}
+            </div>
             {book && <ContentPurchaseAction key={item.id} contentId={item.id} type="BOOK" placement="home-graph"
               title={item.title} creator={item.creator} thumbnail={item.thumbnailUrl} className={styles.purchase} />}
           </div>

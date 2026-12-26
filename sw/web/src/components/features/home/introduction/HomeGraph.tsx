@@ -10,6 +10,8 @@ import HomeGraphReading from './HomeGraphReading'
 import { useHomeReadingContent } from './useHomeReadingContent'
 import { HOME_GRAPH_MEDIA, HOME_GRAPH_RELATIONS } from './config'
 import type { HomeGraphData, HomeGraphItem, HomeGraphBranch, HomeGraphBranchKey, HomePersonNavigation } from './types'
+import BookShelfSlab from '@/components/shared/BookShelf/BookShelfSlab'
+import slab from '@/components/shared/BookShelf/BookShelfSlab.module.css'
 import styles from './HomeGraph.module.css'
 
 const BRANCH_ICONS = { ...SHELF_CATEGORY_ICONS, appearance: SHELF_CATEGORY_ICONS.appeared, affiliation: SHELF_CATEGORY_ICONS.theme }
@@ -96,10 +98,10 @@ export default function HomeGraph({ data, onNavigate }: { data: HomeGraphData; o
   } : undefined
 
   return <div className={styles.container} data-home-scene>
-    <div className={styles.graph} data-home-graph aria-label={t('graphLabel', { name: data.person.name })}>
+    <BookShelfSlab><div className={`${slab.detail} ${styles.graph}`} data-home-graph aria-label={t('graphLabel', { name: data.person.name })}>
       <HomeGraphRoot person={data.person} onNavigate={onNavigate} />
       {selection && selectedBranch && <div className={styles.selectedView}>
-        <div className={styles.categories}>
+        <div className={`${slab.controls} ${styles.categories}`}>
           <ShelfCategoryTabs panelId={panelId} value={selection.key} onChange={openBranch} choices={branchChoiceRow} rows={[
             { key: 'direct', label: t('directRow'), options: HOME_GRAPH_MEDIA.map(option) },
             { key: 'explore', label: t('exploreRow'), options: HOME_GRAPH_RELATIONS.map(option) },
@@ -113,6 +115,6 @@ export default function HomeGraph({ data, onNavigate }: { data: HomeGraphData; o
           </div>
         </div>
       </div>}
-    </div>
+    </div></BookShelfSlab>
   </div>
 }

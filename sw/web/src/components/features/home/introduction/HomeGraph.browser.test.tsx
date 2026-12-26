@@ -163,7 +163,7 @@ test('the explore row shares the person and reading layout while keeping book re
         assert.equal(await page.$('[data-home-media-description]'), null, 'Book relationships must not show an appreciation benefit for an unread book')
         assert.equal(await page.$eval('[data-content-reading-label="review"] a', e => e.getAttribute('href')), 'https://source.test/evidence')
         if (width >= 860) {
-          const person = await page.$eval('[data-graph-root]', e => ({ height: e.getBoundingClientRect().height, width: e.getBoundingClientRect().width,
+          const person = await page.$eval('[data-graph-root]', e => ({ height: e.clientHeight - parseFloat(getComputedStyle(e).paddingTop), width: e.getBoundingClientRect().width,
             childrenHeight: [...e.children].reduce((sum, child) => sum + child.getBoundingClientRect().height, 0) }))
           assert.ok(Math.abs(person.height - person.childrenHeight) < 2, 'Do not reserve an empty biography area below the person name')
           assert.ok(person.width >= 400, 'Keep the representative photo as wide as the appreciation section')

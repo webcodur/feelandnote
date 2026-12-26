@@ -293,7 +293,6 @@ export default function ExpandDetailView({
             ownerNickname={ownerNickname}
             ownerAvatarUrl={ownerAvatarUrl}
             showIntroduction
-            flatCover={framedInSlab}
           />
         </div>
         {/* 소개와 감상 배경을 통째로 싣는 한 덩어리라 카드가 길다 — 다 읽은 자리에서 바로

@@ -8,6 +8,7 @@ import { Link } from '@/i18n/navigation'
 import CelebAvatarImage from '@/components/ui/CelebAvatarImage'
 import BlurDissolve from '@/components/ui/BlurDissolve'
 import type { HomeGraphPerson, HomePersonNavigation } from './types'
+import slab from '@/components/shared/BookShelf/BookShelfSlab.module.css'
 import styles from './HomeGraph.module.css'
 
 const personSizes = '(min-width: 860px) 480px, 160px'
@@ -35,8 +36,9 @@ export function HomeGraphRoot({ person, onNavigate }: { person: HomeGraphPerson;
     </Link>
     <div className={styles.personCaption}>
       <div className={styles.personIdentity}>
-        <Link href={`/celeb/${person.slug}`} className={styles.personName}>{person.name}</Link>
+        <Link href={`/celeb/${person.slug}`} className={styles.personName}><span className={slab.title}>{person.name}</span></Link>
         {person.title && <p>{person.title}</p>}
+        <span className={`${slab.ornament} ${styles.personOrnament}`} aria-hidden><span /></span>
       </div>
       {onNavigate && <div className={styles.personNavigation} role="group" aria-label={t('personNavigation')}>
         <button type="button" data-person-direction="-1" onClick={() => onNavigate(-1)} aria-label={t('previousPerson')}><ChevronLeft size={20} aria-hidden /></button>
