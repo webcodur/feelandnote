@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { BookOpenText } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import type { BookShelfBook } from "./types";
@@ -11,14 +12,15 @@ import { isBookPurchaseAvailable } from "@/lib/books/bookShelf";
 import BookShelfEditionHeading from "./BookShelfEditionHeading";
 import BookShelfArrival from "./BookShelfArrival";
 import ContentIntro from "@/components/shared/ContentReading/ContentIntro";
-import { normalizeContentIntroText } from "@/components/shared/ContentReading/contentIntroText";
-import { fitsInlineReadingText } from "@/constants/readingText";
 import ContentPurchaseAction from "@/components/features/commerce/ContentPurchaseAction";
 import type { AffiliateLink } from "@/constants/affiliatePlatforms";
 import { useBookIntroduction } from "@/hooks/useBookIntroduction";
 import RetryBlock from "@/components/ui/pending/RetryBlock";
 import { getContentDetailHref } from "@/lib/books/contentEdition";
 import styles from "./BookShelf.module.css";
+import BookShelfSlabHeading from "./BookShelfSlabHeading";
+import { Link } from "@/i18n/navigation";
+import slab from "./BookShelfSlab.module.css";
 
 interface Props {
   source: BookShelfBook;
@@ -27,6 +29,8 @@ interface Props {
   loading?: boolean;
   sharedEditionKeys?: ReadonlySet<string>;
   showIntroduction?: boolean;
+  onOpenList?: () => void;
+  editionNav?: ReactNode; footer?: ReactNode;
 }
 
 function formatDate(value: string | null, locale: string): string | null {
@@ -39,7 +43,7 @@ function formatDate(value: string | null, locale: string): string | null {
 }
 
 /** 작품을 고른 뒤에는 모든 책장이 같은 표지·판본·소개·서지를 보여준다. */
-export default function BookShelfEditionDetail({ source, edition: selectedEdition, active = true, lazyIntroduction = false, sharedEditionKeys, loading = false, showIntroduction = true }: Props) {
+export default function BookShelfEditionDetail({ source, edition: selectedEdition, active = true, lazyIntroduction = false, sharedEditionKeys, loading = false, showIntroduction = true, onOpenList, editionNav, footer }: Props) {
   const locale = useLocale();
   const t = useTranslations("celebPage");
   const edition = selectedEdition ?? source.editions[0]
@@ -51,11 +55,6 @@ export default function BookShelfEditionDetail({ source, edition: selectedEditio
       affiliateLinks: source.affiliateLinks, locale: undefined };
   const introduction = useBookIntroduction(showIntroduction ? edition.bookIntroduction : null, edition.locale ?? locale, edition.description, lazyIntroduction);
   const busy = loading || introduction.pending;
-  /* 상한 안의 소개는 통째로 늘어난다 — 상한을 넘는 장문만 칸 높이에 가둔다 */
-  const introFitsInline = !showIntroduction || fitsInlineReadingText(
-    introduction.description ? normalizeContentIntroText(introduction.description) : null,
-    locale,
-  );
   const purchaseLinks: AffiliateLink[] = [
     ...(edition.purchaseUrl && edition.platform ? [{ platform: edition.platform, url: edition.purchaseUrl }] : []),
     ...(edition.affiliateLinks ?? []),
@@ -67,14 +66,14 @@ export default function BookShelfEditionDetail({ source, edition: selectedEditio
   ].filter((item): item is { label: string; value: string } => Boolean(item.value));
 
   return (
-    <article ref={lazyIntroduction ? introduction.ref : undefined} className="flow-root px-3 py-5 sm:grid sm:grid-cols-[192px_minmax(0,1fr)] sm:gap-x-6 sm:gap-y-4 sm:px-4 md:px-5 md:py-6"
+    <article ref={lazyIntroduction ? introduction.ref : undefined} className="grid grid-cols-[120px_minmax(0,1fr)] gap-x-4 px-4 py-5 sm:grid-cols-[148px_minmax(0,1fr)] lg:grid-cols-[184px_minmax(0,1fr)] sm:grid-rows-[auto_1fr] sm:gap-x-7 sm:px-6 sm:py-7"
       data-bookshelf-feature={active ? true : undefined} data-book-id={source.id} data-edition-id={edition.id} aria-busy={busy}>
-      <div data-testid="related-book-media" className="float-start mb-2 me-4 w-24 sm:col-start-1 sm:row-start-1 sm:float-none sm:m-0 sm:flex sm:w-full sm:flex-col sm:gap-3">
-        <div className={styles.cover}><div className={styles.coverImage}>
-          <ContentCoverLink href={getContentDetailHref(source.id, edition.id)} title={edition.title}
+      <div data-testid="related-book-media" className="min-w-0 self-start sm:row-span-2">
+        <div className={slab.cover}><div className={styles.coverImage}>
+          <ContentCoverLink flat href={getContentDetailHref(source.id, edition.id)} title={edition.title}
             imageSrc={edition.thumbnailUrl} className="absolute inset-0 h-full w-full">
             <ContentCover src={edition.thumbnailUrl} alt={edition.title}
-              sizes="(max-width: 639px) 96px, 192px" className="object-contain"
+              sizes="(max-width: 639px) 120px, 184px" className="object-cover"
               fallback={<BookOpenText size={28} className="absolute inset-0 m-auto text-text-tertiary" aria-hidden />} />
           </ContentCoverLink>
           <NoEditionBadge contentType="BOOK" variant="cover" badge={source.titleBadge} />
@@ -84,27 +83,35 @@ export default function BookShelfEditionDetail({ source, edition: selectedEditio
           thumbnail={edition.thumbnailUrl} links={purchaseLinks}
           metadata={source.metadata} sources={edition.sources} bookPurchaseBlocked={edition.id === undefined ? source.bookPurchaseBlocked : undefined}
           editionKind={edition.editionKind} textScope={edition.textScope} publisher={edition.publisher} releaseDate={edition.releaseDate}
-          className="mt-1 w-full self-start sm:mt-0" />
+          className="mt-4 w-full" />
+        <Link href={getContentDetailHref(source.id, edition.id)} prefetch={false}
+          className={`${slab.book} mt-2 hidden min-h-11 w-full items-center justify-center gap-2 px-3 text-sm font-black text-text-primary outline-none hover:text-accent focus-visible:ring-2 focus-visible:ring-accent sm:flex`}>
+          <BookOpenText size={16} aria-hidden />{t("sourceWorkOpen")}
+        </Link>
       </div>
-      <div className={`min-w-0 sm:col-start-2 sm:row-start-1 sm:flex sm:flex-col ${introFitsInline ? "" : "sm:contain-size"}`} aria-busy={busy}>
+      <div className="min-w-0 self-center sm:self-start">
+        <BookShelfSlabHeading title={source.title} creator={source.creator} badge={source.titleBadge} list={onOpenList && { label: t("bookShelfBookList"), onToggle: onOpenList }} />
         <BookShelfEditionHeading source={source} edition={edition} sharedEditionKeys={sharedEditionKeys} />
+      </div>
+      <div className="col-span-2 mt-5 min-w-0 sm:col-span-1 sm:col-start-2" aria-busy={busy}>
         {showIntroduction && introduction.failed && <RetryBlock onRetry={introduction.retry} />}
-        {showIntroduction && !introduction.failed && <div className="sm:flex sm:min-h-0 sm:flex-1 sm:flex-col">
+        {showIntroduction && !introduction.failed && <div className={slab.introduction}>
           <ContentIntro key={edition.id ?? source.id} category="book" isLoading={busy}
             brief={{ contentId: source.id, category: "book", description: introduction.description,
               bookIntroduction: edition.bookIntroduction, introductionAttribution: edition.introductionAttribution,
               releaseDate: edition.releaseDate ?? null, metadata: null }} />
         </div>}
-      </div>
-      {meta.length > 0 && <BookShelfArrival name="metadata" ready={!loading}
-        className="clear-both min-w-0 sm:col-span-2 sm:row-start-2">
+      {meta.length > 0 && <BookShelfArrival name="metadata" ready={!loading} className="min-w-0">
       {/* 모바일 여백도 높이 측정 대상에 넣어 마지막 서지 행이 잘리지 않게 한다. */}
-      <div className="pt-3 sm:pt-0">
-      <dl className="flex flex-wrap gap-x-6 gap-y-2 border-t border-white/[0.07] pt-3">
-        {meta.map(({ label, value }) => <div key={label} className="flex min-w-0 items-baseline gap-2 text-xs leading-5">
-          <dt className="shrink-0 text-text-tertiary">{label}</dt><dd className="break-all text-text-secondary">{value}</dd>
+      <div className="pt-5">
+      <dl className={slab.meta}>
+        {meta.map(({ label, value }) => <div key={label} className="grid min-h-11 grid-cols-[84px_minmax(0,1fr)] text-sm sm:grid-cols-[116px_minmax(0,1fr)]">
+          <dt className="flex items-center justify-center px-2 py-2 text-center font-bold text-text-secondary">{label}</dt><dd className="flex min-w-0 items-center break-all px-4 py-2 font-semibold text-text-primary">{value}</dd>
         </div>)}
       </dl></div></BookShelfArrival>}
+        {editionNav}
+        {footer}
+      </div>
     </article>
   );
 }

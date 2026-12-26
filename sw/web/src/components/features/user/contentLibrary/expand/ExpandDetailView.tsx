@@ -13,6 +13,9 @@ import type { ContentBrief } from "@/actions/contents/getContentBrief";
 import type { CategoryId } from "@/constants/categories";
 import type { ContentTypeCounts } from "@/types/content";
 import { LIBRARY_DETAIL_FRAME_CLASS } from "@/components/shared/LibraryDetailNavigation";
+import BookShelfSlab from "@/components/shared/BookShelf/BookShelfSlab";
+import { BookShelfSlabPlaque } from "@/components/shared/BookShelf/BookShelfSlabHeading";
+import slab from "@/components/shared/BookShelf/BookShelfSlab.module.css";
 import { buildExpandPresentation } from "./buildExpandPresentation";
 import ExpandCard from "@/components/shared/ContentReading/ExpandCard";
 import MobileIndexModal from "./MobileIndexModal";
@@ -42,6 +45,8 @@ interface ExpandDetailViewProps {
   initialContentBrief?: ContentBrief | null;
   initialContentRecord?: UserContentWithContent;
   celebId?: string;
+  /** 인물 상세의 감상 책장이면 참고도서 책장과 같은 돌판에 끼운다. 회원 서가는 기본 틀을 쓴다. */
+  framedInSlab?: boolean;
   /** Shared list-index preference from the archive control bar. */
   expandIndexPreference?: boolean | null;
   titlePulseRequest?: number;
@@ -66,6 +71,7 @@ export default function ExpandDetailView({
   initialContentBrief,
   initialContentRecord,
   celebId,
+  framedInSlab = false,
   expandIndexPreference,
   titlePulseRequest,
   onExpandIndexPreferenceChange,
@@ -218,7 +224,7 @@ export default function ExpandDetailView({
     {utilities}
     <div data-shelf-all-items className="space-y-6 [overflow-anchor:none]">
       {items.map((item, index) => <LibraryShelfLazyItem key={item.id} title={presentation.titles[index]}>
-        <ExpandDetailView items={[item]} ownerNickname={ownerNickname} ownerAvatarUrl={ownerAvatarUrl} celebId={celebId} isActive={isActive}
+        <ExpandDetailView items={[item]} ownerNickname={ownerNickname} ownerAvatarUrl={ownerAvatarUrl} celebId={celebId} framedInSlab={framedInSlab} isActive={isActive}
           initialContentBrief={item.content_id === selectedContentId ? brief : undefined}
           initialContentRecord={record?.content_id === item.content_id ? record
             : initialContentRecord?.content_id === item.content_id ? initialContentRecord : undefined}
@@ -227,24 +233,28 @@ export default function ExpandDetailView({
     </div>
   </>;
 
-  return (
-    <>
-    {utilities}
+  /* 돌판에서는 명판이 앞뒤 이동을 맡아 양옆·아래 화살표를 두지 않는다. */
+  const showRails = showNavigation && !framedInSlab;
+  const detail = (
     <section
       ref={rootRef}
       data-expand-item-count={total}
       data-expand-content-id={selectedContentId}
       tabIndex={-1}
-      className={`${showNavigation ? LIBRARY_DETAIL_FRAME_CLASS : "overflow-hidden rounded-xl border border-white/20 bg-bg-card"} scroll-mt-[var(--layer-celeb-heading-bottom,80px)] outline-none`}
+      className={`${showRails ? LIBRARY_DETAIL_FRAME_CLASS : "overflow-hidden rounded-xl border border-white/20 bg-bg-card"} ${framedInSlab ? slab.detail : ""} scroll-mt-[var(--layer-celeb-heading-bottom,80px)] outline-none`}
     >
-      {showNavigation && <ExpandArrowButton
+      {showRails && <ExpandArrowButton
         direction="previous"
         label={t("expandPrev")}
         disabled={isNavigationDisabled}
         placement="desktop"
         onClick={goPrevious}
       />}
-      <ExpandTitleHeader
+      {framedInSlab && <BookShelfSlabPlaque title={presentation.titles[selectedIndex]} creator={presentation.creators[selectedIndex]}
+        badge={presentation.titleBadges[selectedIndex]} previousLabel={t("expandPrev")} nextLabel={t("expandNext")}
+        disabled={isNavigationDisabled} onPrevious={goPrevious} onNext={goNext}
+        list={showNavigation ? { label: indexLabels.list, isOpen: isIndexOpen, indexId, onToggle: toggleIndex } : undefined} />}
+      {!framedInSlab && <ExpandTitleHeader
         title={presentation.titles[selectedIndex]}
         titleBadge={presentation.titleBadges[selectedIndex]}
         creator={presentation.creators[selectedIndex]}
@@ -261,7 +271,7 @@ export default function ExpandDetailView({
           onToggle: toggleIndex,
           pulseRequest: titlePulseRequest,
         } : undefined}
-      />
+      />}
 
       <div
         data-testid="expand-detail-body"
@@ -283,11 +293,12 @@ export default function ExpandDetailView({
             ownerNickname={ownerNickname}
             ownerAvatarUrl={ownerAvatarUrl}
             showIntroduction
+            flatCover={framedInSlab}
           />
         </div>
         {/* 소개와 감상 배경을 통째로 싣는 한 덩어리라 카드가 길다 — 다 읽은 자리에서 바로
             이전·다음으로 넘어가게 카드 아래에 이동 바를 둔다. 넓은 화면의 양옆 화살표와 함께 둔다 */}
-        {showNavigation && <ExpandBottomNavigation
+        {showRails && <ExpandBottomNavigation
           label={t("expandBottomNavigation")}
           previousLabel={t("expandPrev")}
           nextLabel={t("expandNext")}
@@ -298,7 +309,7 @@ export default function ExpandDetailView({
         />}
       </div>
 
-      {showNavigation && <ExpandArrowButton
+      {showRails && <ExpandArrowButton
         direction="next"
         label={t("expandNext")}
         disabled={isNavigationDisabled}
@@ -323,6 +334,11 @@ export default function ExpandDetailView({
         />
       )}
     </section>
-    </>
   );
+
+  return <>
+    {utilities}
+    {framedInSlab && <BookShelfSlab>{detail}</BookShelfSlab>}
+    {!framedInSlab && detail}
+  </>;
 }

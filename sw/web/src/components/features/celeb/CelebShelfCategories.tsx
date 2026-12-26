@@ -6,6 +6,7 @@ import type { ContentTypeCounts } from '@/actions/user/getCelebBySlug'
 import ShelfCategoryTabs from '@/components/shared/ShelfCategoryTabs/ShelfCategoryTabs'
 import { SHELF_DIRECT_TYPES } from '@/components/shared/ShelfCategoryTabs/shelfCategories'
 import { SHELF_CATEGORY_ICONS } from '@/components/shared/ShelfCategoryTabs/shelfCategoryIcons'
+import slab from '@/components/shared/BookShelf/BookShelfSlab.module.css'
 import { CATEGORIES } from '@/constants/categories'
 import { LIBRARY_CONTROL_LAYOUT as layout } from '@/components/shared/libraryControlLayout'
 import { LibraryShelfLeadingContext } from '@/components/shared/LibraryShelfLeadingContext'
@@ -73,10 +74,10 @@ export default function CelebShelfCategories({ directCounts, librarySlot, booksS
     <CategoryIcon size={15} strokeWidth={1.75} aria-hidden />{direct ? directLabel(category) : exploreLabels[category as keyof typeof exploreLabels]}
   </p>
   return <CelebShelfContext.Provider value={control}><LibraryShelfLeadingContext.Provider value={categoryName}>
-    <div ref={rootRef} data-celeb-shelf className="@container relative min-w-0 [overflow-anchor:none]">
+    <div ref={rootRef} data-celeb-shelf className={`${slab.surround} @container relative min-w-0 [overflow-anchor:none]`}>
       <span id="affiliate-books" aria-hidden className="absolute top-0 scroll-mt-20" />
       <span id="archive" aria-hidden className="absolute top-0 scroll-mt-20" />
-      <div className={`mx-auto w-full max-w-xl ${layout.contentGap}`}>
+      <div className={`${slab.controls} mx-auto w-full max-w-xl ${layout.contentGap}`}>
         <ShelfCategoryTabs value={category} onChange={select} rows={[
           { key: 'direct', label: t('shelfCategories.directRow'), icon: SHELF_CATEGORY_ICONS.direct, options: SHELF_DIRECT_TYPES.map(type => {
             const count = directCounts?.[type] ?? 0

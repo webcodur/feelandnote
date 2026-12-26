@@ -18,6 +18,7 @@ export default function ContentCoverLink({
   contentType = "BOOK",
   children,
   className = "",
+  flat = false,
 }: {
   href: string;
   title: string;
@@ -25,6 +26,8 @@ export default function ContentCoverLink({
   contentType?: ContentType;
   children: ReactNode;
   className?: string;
+  /** 돌판 책장처럼 입체 표지와 확대 단추 없이 표지 그림만 건다. */
+  flat?: boolean;
 }) {
   const t = useTranslations("celebPage");
   const label = t("sourceWorkOpen");
@@ -40,9 +43,9 @@ export default function ContentCoverLink({
         aria-label={`${title} — ${label}`}
         className="absolute inset-0 block h-full w-full cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
       >
-      {imageSrc && children ? <InteractiveMediaCover kind={MEDIA_KINDS[contentType]} image={imageSrc} title={title} /> : children}
+      {imageSrc && children && !flat ? <InteractiveMediaCover kind={MEDIA_KINDS[contentType]} image={imageSrc} title={title} /> : children}
       </Link>
-      {imageSrc && (
+      {imageSrc && !flat && (
         <button
           type="button"
           data-cover-zoom

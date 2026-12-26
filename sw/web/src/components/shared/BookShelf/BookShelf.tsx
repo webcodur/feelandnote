@@ -54,15 +54,8 @@ export default function BookShelf({ groups, ariaLabel, title, id, className = ''
   }, [urlGroupParam])
   const [listOpen, setListOpen] = useState(false)
   const [showAllItems, setShowAllItems] = useState(false)
-  const [titlePulseRequest, setTitlePulseRequest] = useState(0)
   const [choiceKeys, setChoiceKeys] = useState<Record<string, string>>({})
   const active = available.find((group) => group.key === (selection?.groupKey ?? activeKey)) ?? available[0]
-  const pulseKey = selection && `${selection.groupKey}:${selection.choiceKey ?? ''}`
-  const [shownPulseKey, setShownPulseKey] = useState(pulseKey)
-  if (pulseKey !== shownPulseKey) {
-    setShownPulseKey(pulseKey)
-    if (!listOpen) setTitlePulseRequest((current) => current + 1)
-  }
   const loadState = active?.deferred?.state
   const load = active?.deferred?.onLoad
   useEffect(() => { if (loadState === 'idle') load?.() }, [loadState, load])
@@ -72,10 +65,7 @@ export default function BookShelf({ groups, ariaLabel, title, id, className = ''
   const shownBooks = choice?.books ?? active.books
   const shownIntro = choice?.intro ?? active.intro
   const overview = choice?.overview ?? active.overview
-  const selectGroup = (key: string) => {
-    setActiveKey(key)
-    if (!listOpen) setTitlePulseRequest((current) => current + 1)
-  }
+  const selectGroup = (key: string) => setActiveKey(key)
   const chipGroups = normalized.filter((group) => !group.control)
   const personalGroup = chipGroups.find((group) => group.key === 'profession' && (group.books.length > 0 || group.deferred))
   const personalChoice = personalGroup?.choices?.find((item) => item.key === choiceKeys[personalGroup.key] && item.books.length > 0)
@@ -98,7 +88,7 @@ export default function BookShelf({ groups, ariaLabel, title, id, className = ''
       columns={active.context?.kind === 'profession' && active.choices?.length === 3 ? 3 : 2}
       options={active.choices!.map((item) => ({ key: item.key, label: item.label, count: item.books.length, disabled: item.books.length === 0 }))}
       value={choice.key} ariaLabel={active.label}
-      onChange={(key) => { setChoiceKeys((current) => ({ ...current, [active.key]: key })); if (!listOpen) setTitlePulseRequest((current) => current + 1) }} />
+      onChange={(key) => setChoiceKeys((current) => ({ ...current, [active.key]: key }))} />
   const personalPicker = <BookShelfPersonalControls groups={chipGroups} selected={personalGroup} activeKey={active.key}
     isActive={active.key === personalGroup?.key} choiceKey={personalChoice?.key} ariaLabel={ariaLabel} onSelect={selectGroup}
     onChoice={(key) => {
@@ -149,9 +139,9 @@ export default function BookShelf({ groups, ariaLabel, title, id, className = ''
           </>
           : <>
           <div hidden={showAllItems}>
-            <BookShelfSelection selectionKey={`${active.key}:${choice?.key ?? ''}:${active.selectionKey ?? ''}`} intro={`${active.label}: ${shownIntro}`} listSubtitle={choice ? `${active.label} · ${choice.label}: ${shownIntro}` : active.listSubtitle} books={shownBooks} context={active.context} pagination={active.pagination} isActive={!showAllItems}
+            <BookShelfSelection selectionKey={`${active.key}:${choice?.key ?? ''}:${active.selectionKey ?? ''}`} intro={`${active.label}: ${shownIntro}`} listSubtitle={choice ? `${active.label} · ${choice.label}: ${shownIntro}` : active.listSubtitle} inscription={active.context?.kind === 'profession' ? undefined : shownIntro} books={shownBooks} context={active.context} pagination={active.pagination} isActive={!showAllItems}
               listGroups={active.listGroups?.map((group) => ({ ...group, selectionKey: `${active.key}:${choice?.key ?? ''}:${group.key}` }))} onSelectListGroup={active.onSelectListGroup}
-              listOpen={listOpen} onListOpenChange={setListOpen} categoryPicker={categoryPicker} titlePulseRequest={titlePulseRequest} />
+              listOpen={listOpen} onListOpenChange={setListOpen} categoryPicker={categoryPicker} />
           </div>
           {showAllItems && <div data-shelf-all-items className="space-y-6 [overflow-anchor:none]">
             {shownBooks.map((book, index) => <LibraryShelfLazyItem key={`${active.key}:${choice?.key ?? ''}:${active.selectionKey ?? ''}:${book.id}`} title={book.title}>

@@ -29,7 +29,7 @@ test('review and book shelves default to visible introductions and collapsed rec
     bundle: true, write: false, platform: 'browser', format: 'iife', jsx: 'automatic', define: { 'process.env': '{}' },
     plugins: [{ name: 'shelf-utilities-fixture', setup(builder: Builder) {
       builder.onLoad({ filter: /\.css$/ }, () => ({ contents: 'export default {}', loader: 'js' }))
-      builder.onResolve({ filter: /^(next-intl|next\/dynamic|.*\/(ExpandCard|useContentBrief|useCelebContentRecord|ExpandNavigation|LibraryDetailNavigation|MobileIndexModal|BookShelfBookList|BookShelfFeature|BookShelfRelations|useBookIntroduction|getBookShelfBook|LibraryCategoryPicker))$/ }, args => ({ path: args.path, namespace: 'fixture' }))
+      builder.onResolve({ filter: /^(next-intl|next\/dynamic|.*\/(ExpandCard|useContentBrief|useCelebContentRecord|ExpandNavigation|LibraryDetailNavigation|MobileIndexModal|BookShelfBookList|BookShelfFeature|BookShelfRelations|BookShelfSlab|BookShelfSlabHeading|useBookIntroduction|getBookShelfBook|LibraryCategoryPicker))$/ }, args => ({ path: args.path, namespace: 'fixture' }))
       builder.onLoad({ filter: /.*/, namespace: 'fixture' }, args => {
         let contents: string
         if (args.path === 'next-intl') contents = `export const useLocale=()=>'ko';export const useTranslations=()=>(key,values)=>key==='professionReadingOrder'?values.current+' / '+values.total:key;`
@@ -40,6 +40,8 @@ test('review and book shelves default to visible introductions and collapsed rec
         else if (args.path.endsWith('/useCelebContentRecord')) contents = `export function useCelebContentRecord(){return {record:null,isLoading:false,hasError:false,retry(){}}}`
         else if (args.path.endsWith('/useBookIntroduction')) contents = `export function prefetchBookIntroduction(){}`
         else if (args.path.endsWith('/getBookShelfBook')) contents = `export async function getBookShelfBook(){throw Error('Unexpected detail lookup')}`
+        else if (args.path.endsWith('/BookShelfSlab')) contents = `export default function Slab({children,picker}){return <>{picker&&<button data-direction="next" onClick={()=>picker.onSelect(picker.books[1].id)}>next</button>}{children}</>}`
+        else if (args.path.endsWith('/BookShelfSlabHeading')) contents = `export function BookShelfSlabPlaque(){return null};export default function Heading({title}){return <h3>{title}</h3>}`
         else if (args.path.endsWith('/BookShelfRelations')) contents = `export function prefetchBookShelfPeople(){};export default function Relations(){return null}`
         else if (args.path.endsWith('/ExpandNavigation') || args.path.endsWith('/LibraryDetailNavigation')) contents = `
           export const LIBRARY_DETAIL_FRAME_CLASS='frame';

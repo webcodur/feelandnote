@@ -3,7 +3,8 @@
 import { useTranslations } from "next-intl";
 import LibraryCategoryPicker from "@/components/shared/LibraryCategoryPicker";
 import { LIBRARY_CONTROL_LAYOUT } from "@/components/shared/libraryControlLayout";
-import { LIBRARY_DETAIL_FRAME_CLASS } from "@/components/shared/LibraryDetailNavigation";
+import BookShelfSlab from "@/components/shared/BookShelf/BookShelfSlab";
+import slab from "@/components/shared/BookShelf/BookShelfSlab.module.css";
 import { Ghost } from "../hub/ExploreSkeleton";
 
 const noop = () => {};
@@ -17,26 +18,14 @@ export default function AtlasBookShelfSkeleton() {
       <LibraryCategoryPicker options={keys.map(key => ({ key, label: t(`group${key}`), count: 0, disabled: true }))}
         value="" ariaLabel={t("sourceWorkPickerLabel")} onChange={noop} />
     </div>
-    <div className={LIBRARY_DETAIL_FRAME_CLASS}>
-      <div className="col-start-1 row-span-2 row-start-1 hidden border-e border-white/10 md:block" />
-      <div className="col-start-1 row-start-1 flex h-16 flex-col items-center justify-center gap-2 border-b border-white/[0.08] bg-bg-secondary/80 md:col-start-2">
-        <Ghost className="h-5 w-48 max-w-[70%]" /><Ghost className="h-4 w-24" />
-      </div>
-      <div className="col-start-1 row-start-2 min-w-0 md:col-start-2">
-        <div className="flow-root px-3 py-5 sm:grid sm:grid-cols-[192px_minmax(0,1fr)] sm:gap-x-6 sm:gap-y-4 sm:px-4 md:px-5 md:py-6">
-          <div className="float-start mb-2 me-4 w-24 sm:float-none sm:m-0 sm:w-full">
-            <Ghost className="aspect-[2/3] w-full rounded" /><Ghost className="mt-3 h-9 w-full" />
-          </div>
-          <div className="min-w-0 space-y-3">
-            <Ghost className="h-5 w-3/4" /><Ghost className="h-4 w-1/2" />
-            <Ghost className="h-20 w-full sm:h-40" />
-          </div>
-          <Ghost className="clear-both mt-3 h-8 w-full sm:col-span-2" />
-        </div>
-        <Ghost className="mx-3 mb-4 h-20 w-auto sm:mx-4 md:mx-5" />
-        <div className="h-11 border-t border-white/10 md:hidden" />
-      </div>
-      <div className="col-start-3 row-span-2 row-start-1 hidden border-s border-white/10 md:block" />
+    <BookShelfSlab>
+    <div className={slab.plaque}><Ghost className="mx-auto h-6 w-56 max-w-full" /><span className={slab.ornament}><span /></span></div>
+    <div className={slab.picker}><Ghost className="h-[78px] w-full" /></div>
+    <div className={`${slab.detail} grid grid-cols-[120px_minmax(0,1fr)] gap-x-4 px-4 py-5 sm:grid-cols-[148px_minmax(0,1fr)] lg:grid-cols-[184px_minmax(0,1fr)] sm:grid-rows-[auto_1fr] sm:gap-x-7 sm:px-6 sm:py-7`}>
+      <div className="sm:row-span-2"><Ghost className="aspect-[2/3] w-full" /><Ghost className="mt-4 h-11 w-full" /></div>
+      <div className="self-center sm:self-start"><Ghost className="h-8 w-48 max-w-full" /><Ghost className="mt-2 h-5 w-24" /></div>
+      <div className="col-span-2 mt-5 sm:col-span-1 sm:col-start-2"><Ghost className="h-36 w-full" /><Ghost className="mt-5 h-[88px] w-full" /></div>
     </div>
+    </BookShelfSlab>
   </div>;
 }

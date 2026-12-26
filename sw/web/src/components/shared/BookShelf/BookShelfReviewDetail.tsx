@@ -21,10 +21,11 @@ interface Props {
   introductionMode?: "inline" | "modal";
   showIntroduction?: boolean;
   isActive?: boolean;
+  inSlab?: boolean;
 }
 
 /** 책장 감상 분류도 인물 상세의 작품 소개·감상배경·전문 모달을 그대로 쓴다. */
-export default function BookShelfReviewDetail({ record, celebId, ownerNickname, contentIds, selectedIndex, expanded, reviewHeader, recordIsComplete = false, showMedia = true, introductionMode = "inline", showIntroduction = true, isActive = true }: Props) {
+export default function BookShelfReviewDetail({ record, celebId, ownerNickname, contentIds, selectedIndex, expanded, reviewHeader, recordIsComplete = false, showMedia = true, introductionMode = "inline", showIntroduction = true, isActive = true, inSlab = false }: Props) {
   const placeholder = useMemo(() => mapPublicToUserContent([record], celebId)[0], [record, celebId]);
   const isActiveContent = useCallback((id: string) => id === record.content_id, [record.content_id]);
   const brief = useContentBrief(contentIds, selectedIndex, record.content_id, isActiveContent, isActive, undefined, true);
@@ -49,6 +50,7 @@ export default function BookShelfReviewDetail({ record, celebId, ownerNickname, 
         isActive={isActive}
         ownerNickname={ownerNickname}
         expanded={expanded}
+        flatCover={inSlab}
         reviewHeader={reviewHeader}
         showMedia={showMedia}
         introductionMode={introductionMode}

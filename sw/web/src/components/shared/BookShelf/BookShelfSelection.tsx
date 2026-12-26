@@ -10,7 +10,10 @@ import BookShelfRelations, { prefetchBookShelfPeople } from './BookShelfRelation
 import { prefetchBookIntroduction } from '@/hooks/useBookIntroduction'
 import { TOP_OVERLAY_MIN_BOTTOM, topOverlayBottom } from '@/lib/utils/topOverlayBottom'
 import BookShelfBookList from './BookShelfBookList'
-import { LIBRARY_DETAIL_FRAME_CLASS, LibraryArrowButton, LibraryBottomNavigation, LibraryTitleHeader } from '@/components/shared/LibraryDetailNavigation'
+import BookShelfSlab from './BookShelfSlab'
+import BookShelfSlabHeading from './BookShelfSlabHeading'
+import slab from './BookShelfSlab.module.css'
+import { LIBRARY_DETAIL_FRAME_CLASS, LibraryArrowButton } from '@/components/shared/LibraryDetailNavigation'
 import type { BookShelfBook, BookShelfContext, BookShelfGroup, BookShelfListGroup } from './types'
 import { useBookShelfTransition } from './BookShelfTransition'
 
@@ -30,11 +33,10 @@ function requestBook(id: string, locale: string) {
   return request
 }
 
-export default function BookShelfSelection({ selectionKey, intro, listSubtitle, books, context, pagination, listOpen, onListOpenChange, categoryPicker, titlePulseRequest, listGroups, onSelectListGroup, showIntroduction = true, showNavigation = true, allItemsPosition, isActive = true }: {
+export default function BookShelfSelection({ selectionKey, intro, inscription, listSubtitle, books, context, pagination, listOpen, onListOpenChange, categoryPicker, listGroups, onSelectListGroup, showIntroduction = true, showNavigation = true, allItemsPosition, isActive = true }: {
   selectionKey: string;
-  intro: string; listSubtitle?: string; books: BookShelfBook[]; context?: BookShelfContext; pagination?: BookShelfGroup['pagination'];
+  intro: string; inscription?: string; listSubtitle?: string; books: BookShelfBook[]; context?: BookShelfContext; pagination?: BookShelfGroup['pagination'];
   listOpen: boolean; onListOpenChange: (open: boolean) => void; categoryPicker?: ReactNode;
-  titlePulseRequest?: number;
   listGroups?: (BookShelfListGroup & { selectionKey: string })[];
   onSelectListGroup?: (key: string) => void;
   showIntroduction?: boolean;
@@ -145,42 +147,41 @@ export default function BookShelfSelection({ selectionKey, intro, listSubtitle, 
   const goPrevious = () => navigate(-1)
   const goNext = () => navigate(1)
   const disabled = (allItemsPosition?.total ?? books.length) <= 1
-  const desktopNavigation = showNavigation || !!allItemsPosition
   const previousLabel = t('records.previous')
   const nextLabel = t('records.next')
+  const list = showNavigation ? { label: t('bookShelfBookList'), isOpen: listOpen, indexId, onToggle: () => onListOpenChange(!listOpen) } : undefined
 
   return (
     <div data-bookshelf-selection>
       {listOpen && <BookShelfBookList selectionKey={selectionKey} title={t('bookShelfBookList')} subtitle={listSubtitle ?? intro} books={books} listGroups={listGroups}
         selectedGroupKey={listGroups?.find((group) => group.selectionKey === selectionKey)?.key} selectedId={selected.id} onSelect={selectListBook} onClose={closeList} pagination={pagination} categoryPicker={categoryPicker} indexId={indexId} />}
-      <div ref={detailRef} className={desktopNavigation ? LIBRARY_DETAIL_FRAME_CLASS : 'overflow-hidden rounded-xl border border-white/20 bg-bg-card'} data-bookshelf-detail>
-        {desktopNavigation && <LibraryArrowButton direction="previous" label={previousLabel} disabled={disabled || allItemsPosition?.index === 0} placement="desktop" onClick={goPrevious} testPrefix="bookshelf" />}
-        <LibraryTitleHeader title={selected.title} titleBadge={selected.titleBadge} creator={selected.creator?.replace(/\^/g, ', ') ?? null}
-          previousLabel={previousLabel} nextLabel={nextLabel} disabled={disabled} onPrevious={goPrevious} onNext={goNext} testPrefix="bookshelf"
-          hideArrows={!showNavigation} indexControl={showNavigation ? { label: t('bookShelfBookList'), isOpen: listOpen, indexId, onToggle: () => onListOpenChange(!listOpen), pulseRequest: titlePulseRequest } : undefined} />
+      <BookShelfSlab inscription={inscription}
+        picker={showNavigation ? { books, selectedId: selected.id, onSelect: setSelectedId } : undefined}>
+      <div ref={detailRef} className={`${allItemsPosition ? LIBRARY_DETAIL_FRAME_CLASS : 'overflow-hidden'} ${slab.detail}`} data-bookshelf-detail>
+        {allItemsPosition && <LibraryArrowButton direction="previous" label={previousLabel} disabled={disabled || allItemsPosition.index === 0} placement="desktop" onClick={goPrevious} testPrefix="bookshelf" />}
         <div className="col-start-1 row-start-2 min-w-0 md:col-start-2">
           {current?.failed && <RetryBlock onRetry={() => {
             setDetails((value) => { const next = { ...value }; delete next[detailKey]; return next })
             setAttempt((value) => value + 1)
           }} />}
           {(selected.selectionReason || selected.professionCategory === 'train') && <div
-            className="mx-3 my-4 rounded-lg border border-accent/20 bg-accent/5 px-4 py-3 text-center text-sm text-text-secondary sm:mx-4 md:mx-5" data-bookshelf-guidance>
-            {guidanceLabel && <p className="mb-2 text-xs font-semibold text-accent" data-bookshelf-guidance-label
+            className="mx-3 mt-5 border-s-2 border-accent bg-accent/[0.06] px-4 py-3 text-sm leading-6 text-text-primary sm:mx-6" data-bookshelf-guidance>
+            {guidanceLabel && <p className="mb-1 text-sm font-black tracking-[0.08em] text-accent" data-bookshelf-guidance-label
               data-profession-reading-order={selected.professionCategory === 'train' ? true : undefined}>
               {guidanceLabel}
             </p>}
             {selected.selectionReason && <p>{selected.selectionReason}</p>}
           </div>}
-          {showReview ? <BookShelfReviewDetail record={selected.readingRecord!} celebId={context!.personId!}
-            ownerNickname={context?.personName} contentIds={contentIds} selectedIndex={selectedIndex} expanded={context?.expandedReading} showIntroduction={showIntroduction} isActive={isActive} /> : <>
-            <BookShelfFeature source={source} sharedEditionKeys={sharedEditionKeys} loading={needsDetails && !current} showIntroduction={showIntroduction} />
-            <BookShelfRelations key={detailKey} contentId={selected.id} bookTitle={source.title} context={context} readerIds={selected.readerIds} />
+          {showReview ? <><div className="px-4 pt-5 sm:px-6 sm:pt-7"><BookShelfSlabHeading title={selected.title} creator={selected.creator} badge={selected.titleBadge} list={list} /></div>
+          <BookShelfReviewDetail inSlab record={selected.readingRecord!} celebId={context!.personId!}
+            ownerNickname={context?.personName} contentIds={contentIds} selectedIndex={selectedIndex} expanded={context?.expandedReading} showIntroduction={showIntroduction} isActive={isActive} /></> : <>
+            <BookShelfFeature source={source} sharedEditionKeys={sharedEditionKeys} loading={needsDetails && !current} showIntroduction={showIntroduction} onOpenList={list?.onToggle}
+              footer={<BookShelfRelations key={detailKey} contentId={selected.id} bookTitle={source.title} context={context} readerIds={selected.readerIds} />} />
           </>}
-          {showNavigation && <LibraryBottomNavigation label={t('sourceWorkPickerLabel')} previousLabel={previousLabel} nextLabel={nextLabel}
-            disabled={disabled} onPrevious={goPrevious} onNext={goNext} testPrefix="bookshelf" />}
         </div>
-        {desktopNavigation && <LibraryArrowButton direction="next" label={nextLabel} disabled={disabled || (!!allItemsPosition && allItemsPosition.index === allItemsPosition.total - 1)} placement="desktop" onClick={goNext} testPrefix="bookshelf" />}
+        {allItemsPosition && <LibraryArrowButton direction="next" label={nextLabel} disabled={disabled || allItemsPosition.index === allItemsPosition.total - 1} placement="desktop" onClick={goNext} testPrefix="bookshelf" />}
       </div>
+      </BookShelfSlab>
     </div>
   )
 }

@@ -106,6 +106,7 @@ function ContentItemRenderer({
         initialContentBrief={initialContentBrief}
         initialContentRecord={initialContentRecord}
         celebId={targetUserId}
+        framedInSlab={activeCategory !== undefined}
         expandIndexPreference={expandIndexPreference}
         titlePulseRequest={titlePulseRequest}
         onExpandIndexPreferenceChange={onExpandIndexPreferenceChange}
