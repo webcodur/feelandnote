@@ -24,7 +24,7 @@ Oracle VM에서 PostgreSQL·Auth·PostgREST를 직접 운영한다. 앱은 `pack
 - 진단은 `feelandnote-rest` 상태, 관리 서버 `/ready`·`/metrics`(컨테이너 네트워크의 3001), `docker logs --tail 200 feelandnote-rest`의 PGRST003·PGRST002·57014, `pg_stat_activity`의 authenticator 세션 순으로 본다. PostgreSQL이 정상이고 REST만 무응답이면 REST만 재시작한 뒤 스키마 캐시·대표 조회·실제 페이지를 확인한다.
 - 헬스체크는 관리 서버 `/ready`를 본다. REST의 `GET /`는 OpenAPI 생성이므로 반복 헬스체크에 쓰지 않는다. 로그는 반드시 `--tail`을 쓰고, 배치 SQL은 한 세션으로 묶는다.
 - 앱 REST는 `lib/db/restFetch.ts`로 응답 대기에 상한을 건다. 클라이언트는 자동 재시도·토큰 갱신 타이머를 만들지 않는다. 조회 오류를 행 없음과 분리해 캐시 함수에서 `throwOnQueryError`로 던지고, 공개 함수는 `withQueryFallback`으로 해당 요청만 대체한다. 실패를 빈 화면·404로 캐시하지 않는다. 회귀 검사는 `actions/library/curated.cache.test.ts`·`lib/db/restFetch.test.ts`다.
-- RPC 재작성·SSH 배치 세션 재사용·재시도 UI는 [`todo-10-web-performance.md`](../../todo/todo-10-web-performance.md)가 쥔다.
+- 건마다 SQL을 보내는 배치는 [`oracle-psql-session.ts`](../../../sw/web-bo/scripts/lib/oracle-psql-session.ts)로 접속 하나를 이어 쓴다. 남은 속도 작업은 [`todo-10-web-performance.md`](../../todo/todo-10-web-performance.md)가 쥔다.
 
 ### 1.2 Cloudflare 앞단 캐시
 

@@ -14,7 +14,7 @@
 
 | 전승 | 장면 |
 |---|---|
-| 일본 `myth-japan` | 124장, 완결 |
+| 일본 `myth-japan` | 158장, 완결 |
 | 짧은 전승 첫 묶음 | 몰다비아 4·불가리아 4·라파누이 4·람바예케 4·치무 3 |
 | 중국 `myth-china-ancient` | 반고 4·여와 5 |
 | 가야 | 표지 |
@@ -24,7 +24,7 @@
 - 새 장면의 의상: 쿠시나다히메는 감 주황 겉옷·볏짚 금색 깃과 띠·벼 이삭 무늬, 스세리비메는 남색 겉옷·세이지 초록 띠, 이자나미는 흰 겉옷·초록 깃이다.
 - 오쿠니누시의 장면별 나이는 청혼~탈출 스물다섯 안팎, 나라 만들기 서른 초반, 나라 이양 마흔 중반이다.
 - 쿠시나다히메 앞머리 모델 `1790268856`은 사용자가 부적격으로 지정했다. REF로 다시 쓰지 않는다.
-- 얼굴 재료는 `D:\feelandnote\image\_재료\female\EastAsian`과 Pinterest가 허용됐다. 고른 재료는 모델 풀에서 뺀다.
+- 얼굴 재료는 `D:\image\_재료\female\EastAsian`과 Pinterest가 허용됐다. 고른 재료는 모델 풀에서 뺀다.
 
 서비스: [운영 일본 신화](https://feelandnote.com/explore/myth?myth=myth-japan), 로컬 `http://localhost:3000/explore/myth?myth=myth-japan`, 백오피스 장면 편집기 `http://localhost:3001/faction-scenes?entry=myth-japan`.
 

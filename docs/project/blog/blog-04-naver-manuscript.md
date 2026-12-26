@@ -76,4 +76,6 @@
    1. 올라간 글의 소개를 바꿀 때: `ai-blurbs-run`(추출 → 수집 → AGY 판정) 뒤 `restyle-body --blurbs`로 반영한다.
    2. 책 한두 권의 소개 후보만 받을 때: 작업 폴더에 `books.json`(`{id:{title,query,author,keys:[]}}`)과 `job.json`을 두고 `ai-blurbs-fetch.ego.mjs`만 돌린다. 결과는 `ai.jsonl`에 쌓인다.
 
-어느 길이든 검수 관문은 하나다. 받은 소개를 `book-summaries.json`에 직접 써넣거나 검수 통과 기록을 손으로 만들지 않는다. AGY가 한도로 막히면 계정을 바꾸거나 풀릴 때까지 기다린다.
+어느 길이든 검수 관문은 하나다. 받은 소개를 `book-summaries.json`에 직접 써넣거나 검수 통과 기록을 손으로 만들지 않는다. AGY가 한도로 막히면 기다리지 않고 3번 구글 AI 모드로 받는다. 받은 소개는 작업 에이전트가 책 내용과 대조해 읽고, 원고 재료의 `introductionSource`에 `google-ai-mode:<content_id>`로 적는다. 책 구성만 바꾸는 글은 이미 실린 소개를 그대로 쓰고 새로 들어온 책만 받는다.
+
+검수를 마친 블로그 책 소개(`book-summaries.json` 또는 블로그 자산)는 `sw/web-bo`에서 `pnpm contents:sync-blog-intros --summaries <파일> --apply`(또는 `--from-blog-assets --apply`)로 서비스 DB의 비어 있거나 외부 표식만 있는 한국어 책 소개에 반영한다.

@@ -56,7 +56,7 @@
     - `publish-reschedule.txt`: 예약 글의 시각 변경(「글번호 YYYY-MM-DD HH:MM」 또는 「글번호 now」). 화면은 파일만 고치므로, 블로그 작업 세션이 `node scripts/naver-blog/apply-schedule-file.mjs`(점검) → `--apply`로 네이버에 반영한다. 도구는 한 편씩 `reschedule-post.mjs`로 옮기고 반영된 줄을 지운다. 맞바꿈은 한 편을 30일 뒤 임시 칸에 비켜 풀며, 목표 칸을 목록에 없는 글이 차지하고 있으면 아무것도 옮기지 않고 멈춘다. 반영 뒤 판을 다시 만든다. 아직 반영되지 않은 줄은 판을 다시 만들어도 「옮긴 글」로 보인다.
   - 「블로그 글」: 인물·기관 글의 대표 사진(기관은 로고)을 예약·인물·기관·전체로 나눠 보고, 카드를 누르면 본문 사본을 옆에 띄운다. `--bodies`를 붙이면 사본이 없거나 원장 기록이 사본보다 새 글만 다시 받는다(공개 글은 모바일 화면, 예약 글은 편집기에서 읽기만 한다). 예약 판정은 원장의 `scheduledAt`을 따르므로 원장이 실제 예약과 어긋나면 위 예약 점검을 먼저 돌린다.
 
-독서 방식 구획의 반영 현황과 다음 대상 기준은 [독서 방식 작업 인계](../../continuous/cont-11-celeb-reading-way.md), DB·블로그 감상 재편 진행은 [감상 재편 인계](../../todo/celeb/todo-celeb-01-db-blog-review-handoff.md)가 쥔다.
+독서 방식 구획의 반영 현황과 다음 대상 기준은 [독서 방식 작업 인계](../../continuous/cont-11-celeb-reading-way.md)가, 기존 글 감상 정비 대상은 [다음 할 일](../../continuous/cont-01-blog-naver-book.md)이 쥔다.
 
 ### 2.2 컴퓨팅 운용
 

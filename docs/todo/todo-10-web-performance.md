@@ -16,11 +16,3 @@
 다이내믹 화면의 해외 왕복을 줄이는 사실상 유일한 스위치다. Pro 플랜은 한국 사용자의 ICN 엣지 배정을 개선할 수 있으나 보장이 없고
 해외 왕복은 줄지 않는다(무료 플랜에서는 한국 사용자도 HKG·NRT 엣지로 배정되는 일이 있다).
 
-## 2. 배치·브라우저 요청
-
-- 배치 스크립트의 SSH 세션 재사용: `sw/web-bo/scripts/contents/book-description-sources.ts`(책마다 `spawnSync ssh`),
-  `sw/web-bo/scripts/celeb/headline-rewrite/apply.ts`(쿼리마다 ssh), `sw/web-bo/scripts/figure-books/source-book-batch.ts`.
-  전량 처리 때 SQL을 묶어 한 세션으로 보내는 공용 실행기를 두고 세 스크립트가 쓰게 한다.
-
-- 작품소개 모달·인물 감상 화면의 클라이언트 요청에 시간 제한과 재시도·소개 없음 상태를 둔다. 서버 쪽 30초 상한은
-  `lib/db/restFetch.ts`가 맡으므로 브라우저 쪽 스켈레톤 종료 처리만 남았다.

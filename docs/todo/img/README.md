@@ -4,7 +4,7 @@
 
 | 문서 | 다음 작업 |
 |---|---|
-| [`todo-img-01-avatar-normalize.md`](todo-img-01-avatar-normalize.md) | 아바타 누끼 검토 후보 91명 — 한 명씩 열어 판정 눈 감사 (수동 크롭 2명 해소, 156명 중 65명 재등록으로 해소) |
+| [`todo-img-01-avatar-normalize.md`](todo-img-01-avatar-normalize.md) | 아바타 누끼 검토 후보 91명 — 한 명씩 열어 판정 눈 감사 |
 
 ## 1. 다른 문서에 섞인 이미지 일
 
