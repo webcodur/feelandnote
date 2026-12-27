@@ -30,8 +30,9 @@ export default function CelebShelfCategories({ directCounts, librarySlot, booksS
   const [picked, setPicked] = useState<string>(() => SHELF_DIRECT_TYPES.find(type => (directCounts?.[type] ?? 0) > 0) ?? FIRST_EXPLORE)
   const [choice, setChoice] = useState<string>()
   const [explore, setExplore] = useState<CelebShelfExploreState | null>(null)
+  // 아직 세지 않은 분류(null)도 자기 순서를 지킨다. 늦게 도착한 주제보다 직군이 먼저 열리지 않는다.
   const category = picked === FIRST_EXPLORE
-    ? CELEB_SHELF_EXPLORE_KEYS.find(key => (explore?.counts[key] ?? 0) > 0) ?? CELEB_SHELF_EXPLORE_KEYS[0] : picked
+    ? CELEB_SHELF_EXPLORE_KEYS.find(key => explore?.counts[key] !== 0) ?? CELEB_SHELF_EXPLORE_KEYS[0] : picked
   const direct = isDirect(category)
   const activeChoice = explore?.choices.find(item => item.key === choice && !item.disabled)?.key
     ?? explore?.choices.find(item => !item.disabled)?.key

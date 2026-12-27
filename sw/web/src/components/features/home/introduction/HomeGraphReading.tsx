@@ -80,7 +80,7 @@ export default function HomeGraphReading({ category, branch, items, item, review
             <button type="button" className={styles.textToggle} data-home-reading-toggle aria-controls={readingId}
               aria-label={t(!reviewText ? 'noAppreciation' : !review ? 'showReviewBackground' : 'showBookIntroduction')}
               title={t(!reviewText ? 'noAppreciation' : !review ? 'showReviewBackground' : 'showBookIntroduction')}
-              disabled={!reviewText} aria-pressed={!review} onClick={() => setShowIntroduction(value => !value)}>
+              disabled={!reviewText} onClick={() => setShowIntroduction(value => !value)}>
               <ArrowLeftRight size={18} aria-hidden />
             </button>
             {item.type !== 'BOOK' && <HomeMediaPreview item={item} />}

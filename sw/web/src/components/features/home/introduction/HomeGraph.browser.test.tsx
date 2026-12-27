@@ -120,7 +120,7 @@ test('home media uses a modal without page growth or repeat fetch', async t => {
         await page.keyboard.press('Home')
         await checkSelection('BOOK')
         await page.keyboard.press('End')
-        await checkSelection('affiliation')
+        await checkSelection('profession')
         await page.click('[data-shelf-category="MUSIC"]')
         await checkSelection('MUSIC')
         await waitForPreview()
@@ -158,7 +158,7 @@ test('the explore row shares the person and reading layout while keeping book re
         await page.waitForSelector('[data-home-graph] [data-book-relation="BOOK"]')
         assert.equal(await page.$$eval('[data-shelf-category-tabs] [role="tab"]', elements => elements.length), 8)
         assert.deepEqual(await page.$$eval('[data-shelf-category-row]', rows => rows.map(row => [...row.querySelectorAll('[data-shelf-category]')].map(e => e.getAttribute('data-shelf-category')))),
-          [['BOOK', 'VIDEO', 'MUSIC', 'GAME'], ['appearance', 'authored', 'profession', 'affiliation']], 'Both category rows appear together in a fixed order')
+          [['BOOK', 'VIDEO', 'MUSIC', 'GAME'], ['appearance', 'authored', 'affiliation', 'profession']], 'Both category rows appear together in a fixed order')
         assert.equal(await page.$('[data-shelf-category-choices]'), null, 'Profession purposes appear only after choosing the profession')
         assert.equal(await page.$('[data-home-media-description]'), null, 'Book relationships must not show an appreciation benefit for an unread book')
         assert.equal(await page.$eval('[data-content-reading-label="review"] a', e => e.getAttribute('href')), 'https://source.test/evidence')
@@ -175,9 +175,9 @@ test('the explore row shares the person and reading layout while keeping book re
             const previous = document.querySelector('[data-person-direction="-1"]')!.getBoundingClientRect()
             const next = document.querySelector('[data-person-direction="1"]')!.getBoundingClientRect()
             return { faceWidth: face.width, sameRow: Math.abs((face.top + face.bottom) / 2 - (next.top + next.bottom) / 2) < 16,
-              order: face.right <= previous.left && previous.right <= next.left, tap: Math.min(previous.width, next.width) }
+              order: previous.right <= face.left && face.right <= next.left, tap: previous.width - 2 * parseFloat(getComputedStyle(document.querySelector('[data-person-direction="-1"]')!, '::after').top) }
           })
-          assert.ok(strip.faceWidth <= 64 && strip.sameRow && strip.order, 'Face, name and person navigation share one row')
+          assert.ok(strip.faceWidth <= 64 && strip.sameRow && strip.order, 'Person navigation flanks the face and name in one row')
           assert.ok(strip.tap >= 44)
           assert.equal(await page.$$eval('[data-shelf-category-row]', rows => rows.every(row => {
             const label = row.firstElementChild!.getBoundingClientRect(), tabs = row.lastElementChild!.getBoundingClientRect()
@@ -211,6 +211,7 @@ test('the explore row shares the person and reading layout while keeping book re
         await page.keyboard.press('ArrowRight')
         assert.equal(await page.$eval('[data-book-relation]', element => element.getAttribute('data-book-relation')), 'authored')
         await page.keyboard.press('End')
+        await page.keyboard.press('ArrowLeft')
         assert.equal(await page.$eval('[data-book-relation]', element => element.getAttribute('data-book-relation')), 'affiliation')
         const link = await page.$eval('a[href="/explore/faction/their-world"]', element => ({ label: element.getAttribute('aria-label'), text: element.textContent }))
         const labels = require(path.join(appDir, 'messages', locale, 'home.json')).home.landing.graph

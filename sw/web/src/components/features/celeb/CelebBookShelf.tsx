@@ -94,8 +94,6 @@ function CelebBookShelfBody({ celebId, celebName, appeared, authored, profession
     { key: 'appeared', context: { personId: celebId, kind: 'appeared', showReading }, label: t('groupAppeared'), intro: t('sourceWorksIntro'), books: appeared.map(figureBookToShelfBook) },
     ...(readBooks !== undefined ? [{ key: 'read', context: { personId: celebId, personName: celebName, kind: 'read' as const, showReading }, label: t('groupRead'), intro: t('readShelfIntro'), books: readBooks }] : []),
     { key: 'authored', context: { personId: celebId, kind: 'authored', showReading }, label: t('groupAuthored'), intro: t('authoredWorksIntro'), books: authored.map(figureBookToShelfBook) },
-    { key: 'profession', context: { personId: celebId, kind: 'profession', showReading }, label: professionLabel ?? t('groupProfession'), intro: professionIntro, books: professionShelfBooks, choices: professionChoices,
-      ...(professionState !== 'ready' ? { deferred: { state: professionState, onLoad: loadProfession } } : {}) },
     {
       key: 'faction', context: { personId: celebId, kind: 'affiliation', showReading }, label: t('groupAffiliation'),
       ...(factionState !== 'ready' ? { deferred: { state: factionState, onLoad: loadFactions } } : {}),
@@ -110,6 +108,8 @@ function CelebBookShelfBody({ celebId, celebName, appeared, authored, profession
         : factionState !== 'ready' ? <div aria-busy="true" data-bookshelf-affiliation-loading className="min-h-9 animate-pulse rounded-md bg-white/[0.04] pointer-coarse:min-h-11" />
         : null,
     },
+    { key: 'profession', context: { personId: celebId, kind: 'profession', showReading }, label: professionLabel ?? t('groupProfession'), intro: professionIntro, books: professionShelfBooks, choices: professionChoices,
+      ...(professionState !== 'ready' ? { deferred: { state: professionState, onLoad: loadProfession } } : {}) },
   ]
   const reportExplore = shelf?.reportExplore
   const exploreState = JSON.stringify({

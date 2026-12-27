@@ -56,7 +56,7 @@ test('the unified home section keeps the ranked order and carries both category 
   assert.deepEqual(deck.map(data => data.person.slug), ['local1', 'american', 'local2'])
   assert.ok(deck.every(data => data.branches.some(branch => branch.items.length)))
   assert.ok(deck.every(data => data.branches.some(branch => !branch.items.length)), 'Missing media or relations must not discard an otherwise useful local person')
-  assert.ok(deck.every(data => JSON.stringify(data.branches.map(branch => branch.key)) === JSON.stringify(['BOOK', 'VIDEO', 'MUSIC', 'GAME', 'appearance', 'authored', 'profession', 'affiliation'])))
+  assert.ok(deck.every(data => JSON.stringify(data.branches.map(branch => branch.key)) === JSON.stringify(['BOOK', 'VIDEO', 'MUSIC', 'GAME', 'appearance', 'authored', 'affiliation', 'profession'])))
   assert.ok(f.professions.every(value => value === 'scientist') && f.professions.length === 3, 'Profession books follow each person profession')
   assert.ok(f.realityFilters.every(values => JSON.stringify(values) === '["REAL","BOTH"]'))
 })

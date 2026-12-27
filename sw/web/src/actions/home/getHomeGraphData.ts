@@ -63,13 +63,13 @@ async function fetchHomeGraph(locale: string, slug: string): Promise<HomeGraphDa
     ...media,
     { key: 'appearance', count: appeared.length, items: appeared.map(homeFigureBookItem) },
     { key: 'authored', count: authored.length, items: authored.map(homeFigureBookItem) },
-    { key: 'profession', count: professionItems.length, items: professionItems },
     { key: 'affiliation', count: affiliationItems.length, items: affiliationItems },
+    { key: 'profession', count: professionItems.length, items: professionItems },
   ] }
 }
 
 export async function getHomeGraphData(locale: string, slug: string): Promise<HomeGraphData | null> {
-  return cachedList(CACHE_TAGS.CELEBS, ['home-introduction-graph-v13-unified', locale, slug, ...HOME_GRAPH_MEDIA.flatMap(type => [...HOME_GRAPH_PICKS[type]])],
+  return cachedList(CACHE_TAGS.CELEBS, ['home-introduction-graph-v14-topic-first', locale, slug, ...HOME_GRAPH_MEDIA.flatMap(type => [...HOME_GRAPH_PICKS[type]])],
     () => fetchHomeGraph(locale, slug),
     { revalidate: STATIC_REVALIDATE, extraTags: [CACHE_TAGS.CONTENTS, CACHE_TAGS.FIGURE_BOOKS, CACHE_TAGS.FACTIONS] })
 }

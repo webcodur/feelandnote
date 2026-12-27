@@ -3,7 +3,7 @@
 import { createContext, useContext } from 'react'
 import type { ShelfCategoryOption } from '@/components/shared/ShelfCategoryTabs/ShelfCategoryTabs'
 
-export const CELEB_SHELF_EXPLORE_KEYS = ['appeared', 'authored', 'profession', 'faction'] as const
+export const CELEB_SHELF_EXPLORE_KEYS = ['appeared', 'authored', 'faction', 'profession'] as const
 export type CelebShelfExploreKey = typeof CELEB_SHELF_EXPLORE_KEYS[number]
 
 /** 책장 모듈이 받은 인물 탐색 분류의 책 수. null은 아직 받지 않은 분류다. */

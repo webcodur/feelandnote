@@ -5,7 +5,7 @@ import { SHELF_DIRECT_TYPES } from '@/components/shared/ShelfCategoryTabs/shelfC
 
 // 「인물과 책」의 두 줄 분류. 직접 감상은 매체, 인물 탐색은 인물과 책의 관계다.
 export const HOME_GRAPH_MEDIA = SHELF_DIRECT_TYPES
-export const HOME_GRAPH_RELATIONS = ['appearance', 'authored', 'profession', 'affiliation'] as const
+export const HOME_GRAPH_RELATIONS = ['appearance', 'authored', 'affiliation', 'profession'] as const
 
 // 연결도는 실제 공개 감상 기록이 있는 대표 작품으로 구성한다.
 export const HOME_GRAPH_PICKS = {

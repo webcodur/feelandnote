@@ -1,6 +1,6 @@
 .container { container: home-graph / inline-size; min-width: 0; }
 .graph { display: grid; grid-template-columns: minmax(0,1fr); min-width: 0; overflow: hidden; }
-.root { display: grid; grid-template-columns: 44px minmax(0,1fr) 44px; align-items: center; gap: 12px; min-width: 0; padding: 20px 16px; margin-bottom: 16px; border-bottom: 1px solid var(--slab-hairline); background: var(--slab-stone); box-shadow: var(--slab-engraved); }
+.root { display: grid; grid-template-columns: 36px minmax(0,1fr) 36px; align-items: center; gap: 12px; min-width: 0; padding: 20px 8px; margin-bottom: 16px; border-bottom: 1px solid var(--slab-hairline); background: var(--slab-stone); box-shadow: var(--slab-engraved); }
 .portraitStage { position: relative; display: block; grid-column: 2; grid-row: 1; justify-self: center; width: 160px; max-width: 100%; overflow: hidden; border: 5px solid var(--slab-well); background: var(--color-bg-raised); box-shadow: 0 0 0 1px var(--slab-hairline), 0 6px 14px var(--slab-cut); outline: none; }
 .emptyPortrait { aspect-ratio: 4 / 5; }
 .imageLayer, .personImage { position: relative; }
@@ -16,7 +16,9 @@
 .personNavigation { display: contents; }
 .personNavigation button { grid-column: 1; grid-row: 1 / span 2; align-self: center; }
 .personNavigation button + button { grid-column: 3; }
-.personCaption button { display: grid; width: 44px; height: 44px; place-items: center; border: 1px solid var(--slab-edge); background: var(--slab-relief); box-shadow: var(--slab-raised); color: var(--color-text-secondary); outline: none; }
+/* 보이는 단추는 36px로 줄이고, 누를 수 있는 범위는 44px를 지킨다. */
+.personCaption button { position: relative; display: grid; width: 36px; height: 36px; place-items: center; border: 1px solid var(--slab-edge); background: var(--slab-relief); box-shadow: var(--slab-raised); color: var(--color-text-secondary); outline: none; }
+.personCaption button::after { position: absolute; inset: -5px; content: ''; }
 .personCaption button:active { box-shadow: var(--slab-engraved); }
 .personOrnament { display: none; }
 .personName:hover, .personCaption button:hover { color: var(--color-accent); }
@@ -34,7 +36,7 @@
   .photo, .avatar { height: 100%; }
   .initial { font-size: 80px; }
   /* 사진 아래 명판. 인물 상세 책장의 명판처럼 이름을 가운데 새기고 양 끝에서 인물을 넘긴다. */
-  .personCaption { display: grid; grid-template-columns: 44px minmax(0,1fr) 44px; align-items: center; min-width: 0; min-height: 148px; gap: 0 12px; padding: 14px 0 16px; }
+  .personCaption { display: grid; grid-template-columns: 36px minmax(0,1fr) 36px; align-items: center; min-width: 0; min-height: 148px; gap: 0 12px; padding: 14px 0 16px; }
   .personIdentity { grid-row: 1; }
   .personNavigation button { grid-row: 1; }
   .personOrnament { display: flex; }
@@ -44,25 +46,24 @@
   .readingPanel, .readingPanel > div { display: flex; flex: 1; min-height: 0; flex-direction: column; }
 }
 @container home-graph (min-width: 520px) and (max-width: 859px) {
-  .root { gap: 16px; padding: 24px 20px; }
+  .root { gap: 16px; padding: 24px 10px; }
   .personName { font-size: 24px; }
   .personIdentity p { font-size: 14px; }
   .selectedView { padding: 0 20px 24px; }
 }
-/* 좁은 화면은 인물을 얼굴·이름·넘기기 한 줄 띠로 줄여 책장을 바로 보여준다.
-   얼굴·분류 줄 머리·표지(HomeGraphReading)를 같은 폭(64px)·같은 간격(12px)으로 두어 이름·분류 칸·제목이 한 세로선에서 시작한다. */
+/* 좁은 화면은 인물을 한 줄 띠로 줄여 책장을 바로 보여준다. 얼굴과 이름을 한 덩어리로 가운데 두고 양 끝에서 넘긴다. */
 @container home-graph (max-width: 519px) {
   .selectedView { padding: 0 12px 16px; }
-  .root { grid-template-columns: 64px minmax(0,1fr) 44px 44px; gap: 8px 12px; padding: 14px 12px; }
-  .portraitStage { grid-column: 1; width: 64px; aspect-ratio: 4 / 5; border-width: 3px; }
+  .root { grid-template-columns: 36px minmax(8px,1fr) 64px minmax(0,max-content) minmax(0,1fr) 36px; gap: 0; padding: 14px 6px; }
+  .portraitStage { grid-column: 3; width: 64px; aspect-ratio: 4 / 5; border-width: 3px; }
   .imageLayer, .personImage { position: absolute; inset: 0; }
   .imageLayer[data-person-image='portrait']:not(:only-child) { display: none; }
   .avatarLayer { display: block; }
   .photo, .avatar { height: 100%; object-fit: cover; object-position: top; }
   .initial { min-height: 0; font-size: 20px; }
-  .personIdentity { grid-row: 1; text-align: start; }
+  .personIdentity { grid-column: 4; grid-row: 1; padding-inline: 12px 8px; text-align: start; word-break: keep-all; }
   .personName { justify-content: start; min-height: 0; padding-block: 0; font-size: 18px; }
-  .personNavigation button { grid-column: 3; grid-row: 1; }
-  .personNavigation button + button { grid-column: 4; }
-  .categories { --shelf-row-head: 64px; --shelf-row-gap: 12px; margin-bottom: 16px; }
+  .personNavigation button { grid-row: 1; }
+  .personNavigation button + button { grid-column: 6; }
+  .categories { margin-bottom: 16px; }
 }
