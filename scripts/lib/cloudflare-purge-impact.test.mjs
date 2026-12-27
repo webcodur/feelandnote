@@ -378,6 +378,7 @@ test('progressive loading and shared detail modals follow their actual cached co
 test('related-book controls evict celeb HTML while the app manifest needs no HTML purge', () => {
   for (const file of [
     'sw/web/src/components/features/celeb/CelebBookShelf.tsx',
+    'sw/web/src/components/features/celeb/CelebShelfContext.ts',
     'sw/web/src/components/features/celeb/BookShelfAffiliationAddon.tsx',
   ]) {
     assert.deepEqual(classifyCloudflarePurgeImpact([file]).scopes, ['celeb'])

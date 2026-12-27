@@ -217,6 +217,7 @@ const CELEB_FILES = new Set([
   'sw/web/src/components/features/celeb/BookShelfAffiliationAddon.tsx',
   // 책장 분류 선택기는 인물 상세에만 있다.
   'sw/web/src/components/features/celeb/CelebShelfCategories.tsx',
+  'sw/web/src/components/features/celeb/CelebShelfContext.ts',
   // 표지 링크는 홈(앞단 캐시 없음)과 인물 상세의 책장이 쓴다.
   'sw/web/src/components/shared/ContentCoverLink.tsx',
   // Public shelf reads and approval badges affect the cached figure detail.
