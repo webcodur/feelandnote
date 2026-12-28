@@ -52,6 +52,8 @@ export default function BattleGame({ onEnterFullScreen, onExitFullScreen, onHome
 
   // 글로벌 대사 시스템 사용 (위치 드래그, 음성 뮤트 등 전역 기능 공유)
   const { handleSubtitle } = useGlobalDialogue();
+  // 일기토 조작 단추가 화면 아래에 있어 남은 자막이 덮지 않게 닫는다
+  const closeSubtitle = useCallback(() => handleSubtitle(null), [handleSubtitle]);
 
   const {
     state,
@@ -303,6 +305,8 @@ export default function BattleGame({ onEnterFullScreen, onExitFullScreen, onHome
         onAdvance={advanceRound}
         onAdvanceRest={advanceRest}
         onCompleteDuel={completeDuel}
+        onDuelStart={closeSubtitle}
+        sfxMuted={sfxMuted}
         playSfx={playSfx}
         showDialogue={showDialogue}
         onCardInfo={handleCardInfo}

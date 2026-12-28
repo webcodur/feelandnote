@@ -59,10 +59,12 @@ interface Props {
   aiCard: BattleCard;
   command: Command;
   muted?: boolean;
+  /** 접전 알림을 닫고 조작이 시작될 때 */
+  onStart?: () => void;
   onComplete: (winner: "player" | "ai" | "draw") => void;
 }
 
-export default function ClashArena({ playerCard, aiCard, command, muted = false, onComplete }: Props) {
+export default function ClashArena({ playerCard, aiCard, command, muted = false, onStart, onComplete }: Props) {
   const t = useTranslations("shared.game.duel");
   const [showAnnounce, setShowAnnounce] = useState(true);
 
@@ -88,7 +90,7 @@ export default function ClashArena({ playerCard, aiCard, command, muted = false,
         />
 
         <motion.button
-          onClick={() => setShowAnnounce(false)}
+          onClick={() => { setShowAnnounce(false); onStart?.(); }}
           className="relative w-full max-w-sm md:max-w-md text-center rounded-sm px-6 py-8 space-y-6"
           style={{
             background: "linear-gradient(to bottom, #2a2720, #1c1a16)",

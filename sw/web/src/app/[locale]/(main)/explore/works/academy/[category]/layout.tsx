@@ -6,7 +6,6 @@
 
 import { ReactNode } from "react";
 import { getTranslations } from "next-intl/server";
-import AsyncIntlProvider from "@/components/shared/AsyncIntlProvider";
 import AcademyCategoryTabs from "@/components/features/library/academy/AcademyCategoryTabs";
 
 interface Props {
@@ -26,9 +25,7 @@ export default async function AcademyCategoryLayout({ children }: Props) {
         >
           {t("pageTitle")}
         </h2>
-        <AsyncIntlProvider>
-          <AcademyCategoryTabs />
-        </AsyncIntlProvider>
+        <AcademyCategoryTabs />
       </div>
 
       {children}

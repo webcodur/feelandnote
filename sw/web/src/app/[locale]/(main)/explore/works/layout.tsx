@@ -6,19 +6,18 @@
 
 import { ReactNode } from "react";
 import PageContainer from "@/components/layout/PageContainer";
-import AsyncIntlProvider from "@/components/shared/AsyncIntlProvider";
 import LibraryBanner from "@/components/features/library/hub/LibraryBanner";
 import { BannerCrumbProvider } from "@/components/shared/BannerCrumbs";
 import MessageScope from "@/components/shared/MessageScope";
+import { WORKS_MESSAGE_PATHS } from "@/i18n/message-scope";
 
 interface Props {
   children: ReactNode;
 }
 
-function LibraryLayoutBody({ children }: Props) {
+export default function LibraryLayout({ children }: Props) {
   return (
-    // 비동기 서버 레이아웃이 클라이언트 컴포넌트(배너)를 그리므로 intl 컨텍스트를 재공급한다(platform-02-code-rules.md)
-    <AsyncIntlProvider>
+    <MessageScope paths={WORKS_MESSAGE_PATHS}>
       {/* 기관·목록처럼 이름이 자료에 있는 화면이 배너에 자기 이름을 알릴 수 있게 감싼다 */}
       <BannerCrumbProvider>
         <LibraryBanner />
@@ -27,15 +26,6 @@ function LibraryLayoutBody({ children }: Props) {
           {children}
         </PageContainer>
       </BannerCrumbProvider>
-    </AsyncIntlProvider>
-  );
-}
-
-// 이 묶음은 화면마다 쓰는 문구 폭이 넓어 공통 뼈대에 남은 문구를 통째로 덧댄다.
-export default function LibraryLayout(props: Props) {
-  return (
-    <MessageScope>
-      <LibraryLayoutBody {...props} />
     </MessageScope>
   );
 }

@@ -25,7 +25,8 @@ const discardedFactions = [
   { id: 'a284edcb-ca4e-4c73-9bb9-198426922ce5', slug: 'south-asian-music' },
   { id: '8c35b51e-a684-469a-a949-f473beea94f7', slug: 'gag-concert' },
   { id: '129ec7f6-6b34-46d3-be32-097aff9dec21', slug: 'european-monarchs' },
-  { id: 'e029516a-1bcf-4fb3-b5c6-648048760700', slug: 'chefs' },
+  // 주소 chefs는 2026-11에 새로 만든 세력이 쓴다. 옛 세력은 id로만 거른다.
+  { id: 'e029516a-1bcf-4fb3-b5c6-648048760700', slug: null },
 ] as const;
 
 export function isDiscardedFaction(reference: string) {

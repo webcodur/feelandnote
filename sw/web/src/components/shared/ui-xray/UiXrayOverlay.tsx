@@ -8,7 +8,6 @@ const MAX_OVERLAYS = 250;
 const MIN_COMPONENT_AREA = 16;
 const INTERNAL_COMPONENT_NAMES = new Set([
   "AppRouter",
-  "AsyncIntlProvider",
   "BaseLink",
   "Button",
   "ClientPageRoot",

@@ -8,6 +8,7 @@ import { ReactNode } from "react";
 import { setRequestLocale } from "next-intl/server";
 import ExploreLayoutFrame from "@/components/features/user/explore/hub/ExploreLayoutFrame";
 import MessageScope from "@/components/shared/MessageScope";
+import { EXPLORE_MESSAGE_PATHS } from "@/i18n/message-scope";
 
 interface Props {
   children: ReactNode;
@@ -23,13 +24,12 @@ async function ExploreLayoutBody({ children, params }: Props) {
   );
 }
 
-// 이 묶음은 화면마다 쓰는 문구 폭이 넓어 공통 뼈대에 남은 문구를 통째로 덧댄다.
 export default async function ExploreLayout(props: Props) {
   // MessageScope(getMessages)가 자식보다 먼저 돌므로 여기서 locale을 못 박아야 요청 헤더를 안 읽는다
   const { locale } = await props.params;
   setRequestLocale(locale);
   return (
-    <MessageScope>
+    <MessageScope paths={EXPLORE_MESSAGE_PATHS}>
       <ExploreLayoutBody {...props} />
     </MessageScope>
   );

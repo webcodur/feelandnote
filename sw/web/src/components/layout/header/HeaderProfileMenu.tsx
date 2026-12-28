@@ -46,7 +46,7 @@ export default function HeaderProfileMenu({ profile, isLoggedIn = true }: Header
   const locale = useLocale();
   const router = useRouter();
   const navigateToTop = useNavigationToTop();
-  const { notifications, unreadCount, loading, markRead, markAllRead } = useHeaderNotifications();
+  const { notifications, unreadCount, loading, markRead, markAllRead } = useHeaderNotifications(profile?.id ?? null);
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {

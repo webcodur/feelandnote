@@ -58,6 +58,8 @@ interface Props {
   playSfx: (name: string) => void;
   showDialogue?: (celebId: string, tone: SpeechTone, type: DialogueType, meta?: { nickname: string; avatarUrl: string | null }) => void;
   onCardInfo?: (celebId: string) => void;
+  onDuelStart?: () => void;
+  sfxMuted?: boolean;
 }
 
 export default function PlayPhase({
@@ -67,7 +69,7 @@ export default function PlayPhase({
   mandate,
   playerCaptainId, aiCaptainId,
   difficulty = "normal",
-  onSubmit, onSubmitRest, onAdvanceBattle, onAdvance, onAdvanceRest, onCompleteDuel, playSfx, showDialogue, onCardInfo,
+  onSubmit, onSubmitRest, onAdvanceBattle, onAdvance, onAdvanceRest, onCompleteDuel, onDuelStart, sfxMuted, playSfx, showDialogue, onCardInfo,
 }: Props) {
   const locale = useLocale();
   const text = getBattleText(locale);
@@ -392,6 +394,8 @@ export default function PlayPhase({
           playerCard={pendingRound.playerAction.card}
           aiCard={pendingRound.aiAction.card}
           command={pendingRound.playerAction.command}
+          muted={sfxMuted}
+          onStart={onDuelStart}
           onComplete={onCompleteDuel}
         />
       )}

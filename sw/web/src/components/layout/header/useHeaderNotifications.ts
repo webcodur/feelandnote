@@ -21,20 +21,21 @@ export interface HeaderNotification {
 // 헤더에서 사용하는 필드만 — egress 절감
 const NOTIFICATION_BRIEF_COLUMNS = "id, type, message, link, is_read, created_at";
 
-export function useHeaderNotifications() {
+/** memberId: 서버 레이아웃이 확인해 넘긴 로그인 회원. 브라우저에서 로그인을 다시 묻지 않는다. 접근 권한은 DB의 RLS가 쥔다. */
+export function useHeaderNotifications(memberId: string | null) {
   const [notifications, setNotifications] = useState<HeaderNotification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(memberId !== null);
 
   const db = useMemo(() => createClient(), []);
 
   useEffect(() => {
+    if (!memberId) return;
     let cancelled = false;
-    let memberId: string | null = null;
     let refreshing = false;
 
     const refresh = async () => {
-      if (cancelled || refreshing || !memberId || document.visibilityState === "hidden") return;
+      if (cancelled || refreshing || document.visibilityState === "hidden") return;
       refreshing = true;
       try {
         const { data } = await db
@@ -54,15 +55,7 @@ export function useHeaderNotifications() {
       }
     };
 
-    const init = async () => {
-      const { data: { user } } = await db.auth.getUser();
-      if (cancelled) return;
-      memberId = user?.id ?? null;
-      if (!memberId) setLoading(false);
-      else await refresh();
-    };
-
-    void init();
+    void refresh();
     // Oracle DB에는 Realtime 서버가 없다. 열린 탭에서만 REST로 갱신한다.
     const timer = window.setInterval(() => { void refresh(); }, 60_000);
     const onVisible = () => { void refresh(); };
@@ -75,7 +68,7 @@ export function useHeaderNotifications() {
       window.removeEventListener("focus", onVisible);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [db]);
+  }, [db, memberId]);
 
   const markRead = useCallback(async (notif: HeaderNotification) => {
     if (!notif.is_read) {
@@ -89,8 +82,7 @@ export function useHeaderNotifications() {
   }, [db]);
 
   const markAllRead = useCallback(async () => {
-    const { data: { user } } = await db.auth.getUser();
-    if (!user) return;
+    if (!memberId) return;
 
     setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true })));
     setUnreadCount(0);
@@ -98,9 +90,9 @@ export function useHeaderNotifications() {
     await db
       .from("member_notifications")
       .update({ is_read: true })
-      .eq("member_id", user.id)
+      .eq("member_id", memberId)
       .eq("is_read", false);
-  }, [db]);
+  }, [db, memberId]);
 
   return { notifications, unreadCount, loading, markRead, markAllRead };
 }

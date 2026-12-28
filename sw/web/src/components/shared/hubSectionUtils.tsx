@@ -70,6 +70,7 @@ export const HOME_GROUP_ID = "home";
 export const HOME_SECTIONS: readonly HubSectionConfig[] = [
   { key: "reading", titleKey: "navReading" },
   { key: "search", id: "search", titleKey: "startTitle", navTitleKey: "navSearch" },
+  { key: "figureLinks", id: "trending", titleKey: "figureLinks", subtitleKey: "figureLinksSub", navTitleKey: "figureLinksNav", moreHref: "/explore?sortBy=country_trending", moreKey: "allFigures" },
   { key: "notice", id: "notices", titleKey: "noticeTitle", navTitleKey: "noticeTitle", moreHref: "/agora/board/notice", moreKey: "allNotices" },
   { key: "contact", id: "contact", titleKey: "contactTitle", navTitleKey: "navContact" },
 ];

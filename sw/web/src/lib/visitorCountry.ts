@@ -19,7 +19,7 @@ const MYTH_COUNTRIES_BY_REGION: Record<string, readonly string[]> = {
   'greek-roman': ['GR', 'IT'], india: ['IN', 'NP', 'LK', 'BD', 'PK', 'BT'],
   'west-asia': ['TR', 'IR', 'IQ', 'SY', 'LB', 'IL', 'PS', 'JO', 'SA', 'YE', 'OM', 'AE', 'QA', 'BH', 'KW'],
   'southeast-asia': ['VN', 'TH', 'KH', 'LA', 'MM', 'MY', 'SG', 'ID', 'PH', 'BN', 'TL'],
-  steppe: ['MN', 'KZ', 'KG', 'UZ', 'TM', 'TJ'], celtic: ['GB', 'IE'],
+  steppe: ['MN', 'KZ', 'KG', 'UZ', 'TM', 'TJ'], celtic: ['GB', 'IE', 'ES', 'PT'],
   'northern-europe': ['NO', 'SE', 'DK', 'IS', 'FI', 'DE', 'AT', 'CH'],
   slavic: ['RU', 'UA', 'BY', 'PL', 'CZ', 'SK', 'SI', 'HR', 'RS', 'BG', 'BA', 'ME', 'MK'],
   oceania: ['AU', 'NZ', 'PG', 'FJ', 'WS', 'TO', 'VU', 'SB', 'FM', 'KI', 'MH', 'PW', 'TV', 'NR'],

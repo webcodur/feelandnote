@@ -12,7 +12,6 @@ import { PendingBlock } from "@/components/ui/pending";
 import { FriendsSection, FollowingSection, FollowersSection, SimilarSection } from "./sections";
 import HubSection from "@/components/shared/HubSection";
 import AtlasNavSections from "@/components/shared/atlasNav/AtlasNavSections";
-import AsyncIntlProvider from "@/components/shared/AsyncIntlProvider";
 import { hubAtlasNavItems, hubSectionId } from "@/components/shared/hubSectionUtils";
 
 export async function generateMetadata() {
@@ -34,7 +33,7 @@ export default async function Page() {
   const groupId = "social";
 
   return (
-    <AsyncIntlProvider>
+    <>
       <AtlasNavSections items={hubAtlasNavItems(sections.map(section => section.title), groupId)} />
       <div className={`mx-auto max-w-3xl ${hubStyles.page}`}>
         {sections.map(({ title, Content }, index) => (
@@ -45,6 +44,6 @@ export default async function Page() {
           </HubSection>
         ))}
       </div>
-    </AsyncIntlProvider>
+    </>
   );
 }

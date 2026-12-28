@@ -15,7 +15,6 @@ import ExploreFeatureCard from "@/components/shared/ExploreFeatureCard";
 import HubSection from "@/components/shared/HubSection";
 import { hubAtlasNavItems, hubSectionId } from "@/components/shared/hubSectionUtils";
 import AtlasNavSections from "@/components/shared/atlasNav/AtlasNavSections";
-import AsyncIntlProvider from "@/components/shared/AsyncIntlProvider";
 import { EXPLORE_HUB_GROUP, EXPLORE_LENS_IMAGES, REORGANIZING_WORK_LENSES } from "@/constants/exploreLenses";
 import { chartCategory } from "@/lib/library/chartSources";
 import { PendingBlock } from "@/components/ui/pending";
@@ -51,9 +50,7 @@ export default async function WorksPage({ searchParams }: { searchParams: Promis
 
   return (
     <div className={hubStyles.page}>
-      <AsyncIntlProvider>
-        <AtlasNavSections items={hubAtlasNavItems(titles, hubGroup)} />
-      </AsyncIntlProvider>
+      <AtlasNavSections items={hubAtlasNavItems(titles, hubGroup)} />
       <div>
         <HubSection title={titles[0]} id={hubSectionId(0, hubGroup)} index={0} total={titles.length} hideDivider>
           {/* 분야를 바꾸면 그 분야 차트를 새로 불러오는 동안 플레이스홀더를 보인다 */}

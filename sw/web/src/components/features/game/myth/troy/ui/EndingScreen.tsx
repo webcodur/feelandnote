@@ -23,19 +23,20 @@ interface Props {
 
 export default function EndingScreen({ locale, altCount, onTitle }: Props) {
   const t = useTranslations("gameMythTroy.ending");
+  const frame = useTranslations("gameMythTroy.frame");
   const calm = useCalm();
   const last = CHAPTERS[CHAPTERS.length - 1];
   return (
     <div className="relative h-full w-full">
       <SceneBackdrop map={last.battle.map} dim="heavy" />
       <motion.div variants={stagger(calm, 0.1, 0.2)} initial="hidden" animate="show"
-        className="absolute inset-0 mx-auto flex w-full max-w-3xl flex-col items-center justify-center gap-4 overflow-y-auto px-5 py-10 text-center">
+        className="absolute inset-0 mx-auto flex w-full max-w-3xl flex-col items-center gap-4 overflow-y-auto [justify-content:safe_center] px-5 py-10 text-center">
         <motion.p variants={rise(calm)} className={EYEBROW}>{t("eyebrow")}</motion.p>
         <motion.h1 variants={rise(calm, 28)} className="text-5xl font-black text-text-primary sm:text-7xl">{t("heading")}</motion.h1>
         <motion.p variants={rise(calm)} className="max-w-xl break-keep text-base leading-relaxed text-text-primary sm:text-lg">{t("body")}</motion.p>
         {altCount > 0 && <motion.p variants={rise(calm)} className="rounded-full border border-status-completed px-4 py-1.5 text-sm font-bold text-status-completed">{t("altCount", { count: altCount })}</motion.p>}
         <motion.div variants={rise(calm)} className="mt-4 flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
-          <Link href="/rest" className={BTN_GOLD}><span className={SHINE} aria-hidden /><ArrowLeft className="h-5 w-5" aria-hidden />{t("again")}</Link>
+          <Link href="/rest" className={BTN_GOLD}><span className={SHINE} aria-hidden /><ArrowLeft className="h-5 w-5" aria-hidden />{frame("exit")}</Link>
           <button type="button" onClick={onTitle} className={BTN_STONE}><Home className="h-5 w-5" aria-hidden />{t("again")}</button>
         </motion.div>
         <motion.div variants={rise(calm)} className="mt-6 w-full rounded-2xl border border-border bg-bg-card/90 p-4 text-start">

@@ -11,7 +11,6 @@ import { getBlockedUsers } from "@/actions/moderation";
 import { BlockedUsersCard } from "@/components/features/moderation";
 import HubSection from "@/components/shared/HubSection";
 import AtlasNavSections from "@/components/shared/atlasNav/AtlasNavSections";
-import AsyncIntlProvider from "@/components/shared/AsyncIntlProvider";
 import { hubAtlasNavItems, hubSectionId } from "@/components/shared/hubSectionUtils";
 
 export async function generateMetadata() {
@@ -50,7 +49,7 @@ async function ChamberPageBody({ params }: PageProps) {
   const blockedTotal = blocked.success ? blocked.data.total : 0;
 
   return (
-    <AsyncIntlProvider>
+    <>
       <AtlasNavSections items={hubAtlasNavItems(titles, groupId)} />
       <div className={hubStyles.page}>
         <HubSection id={hubSectionId(0, groupId)} title={titles[0]} index={0} total={titles.length} compact hideDivider>
@@ -63,7 +62,7 @@ async function ChamberPageBody({ params }: PageProps) {
           <ProfileSettingsSection isEmailUser={isEmailUser} />
         </HubSection>
       </div>
-    </AsyncIntlProvider>
+    </>
   );
 }
 

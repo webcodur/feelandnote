@@ -1,6 +1,5 @@
 import { getTranslations } from "next-intl/server";
 import type { FeaturedFaction } from "@/actions/home";
-import AsyncIntlProvider from "@/components/shared/AsyncIntlProvider";
 import type { AtlasTheme } from "@/components/features/user/explore/myth/atlasNavigationData";
 import { buildFactionNavigation } from "@/lib/atlas-navigation";
 import AtlasScreen from "@/components/features/user/explore/atlas/AtlasScreen";
@@ -65,13 +64,13 @@ async function EntryBody({ entry, locale, withJsonLd, navigationTree, themeId, g
   const ordered = entry.celebs.flatMap((member) => byId.get(member.id) ?? []);
   const name = localizedFactionName(entry, locale);
   return (
-    <AsyncIntlProvider>
+    <>
       {withJsonLd && <script type="application/ld+json" dangerouslySetInnerHTML={{
         __html: serializeJsonLd(buildEntryJsonLd(entry, name, ordered, locale)),
       }} />}
       <AtlasScreen key={entry.id} mode="faction" data={toFactionThemeData(entry, ordered, groupRows, [], locale)}
         navigationTree={navigationTree} themeId={themeId} profiles={ordered} />
-    </AsyncIntlProvider>
+    </>
   );
 }
 

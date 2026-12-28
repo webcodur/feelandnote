@@ -58,6 +58,9 @@ export const BASE_MESSAGE_PATHS = [
   "celebPage.playGreetingVoice",
   "celebPage.dialogue_greeting",
   "celebPage.enlargePhoto",
+  "celebPage.enlargePortrait",
+  "celebPage.bookRelationReadBackground",
+  "celebPage.bookRelationSource",
   "celebPage.serviceDialogueVoice",
   "celebPage.serviceAvailable",
   "celebPage.servicePreparing",
@@ -87,6 +90,8 @@ export const CELEB_MESSAGE_PATHS = [
   // 세력도감 구획에서 뜨는 도감 인물 소개 모달(FactionMemberModal)이 기댄다
   "explore.faction.member",
   "explore.faction.memberOf",
+  // 책장이 비었거나 조회에 실패했을 때의 안내
+  "mascot",
 ] as const;
 
 /** 작품 상세가 공통 뼈대에 더해 필요로 하는 문구 */
@@ -97,7 +102,40 @@ export const CONTENT_MESSAGE_PATHS = [
   // 키워드 모달이 통째로 기댄다. 빠지면 버튼에 home.ui.followLabel
   // 같은 키 이름이 그대로 뜬다.
   "home.ui",
+  // 작품 이미지 확대창(FactionArtworkViewer)과 책 소개 칸
+  "explore.hub.myth",
+  "celebPage.sourceWorkIntroduction",
+  "celebPage.sourceWorkIntroductionOpen",
+  "celebPage.sourceWorkIntroductionClose",
 ] as const;
+
+/** 홈이 공통 뼈대에 더해 필요로 하는 문구 */
+export const HOME_MESSAGE_PATHS = [
+  "home.landing",
+  "contentDetail",
+  "explore.hub.myth",
+  "celebPage.sourceWorkOpen",
+  "celebPage.sourceWorkPickerLabel",
+  "celebPage.sourceWorkSelect",
+  "celebPage.loading",
+  "archiveSearch.expandCover",
+] as const;
+
+/** 탐색 묶음(인물·세력·신화·명부·연표·순위)이 공통 뼈대에 더해 필요로 하는 문구 */
+export const EXPLORE_MESSAGE_PATHS = [
+  "explore",
+  "celebPage",
+  "archiveSearch",
+  "contentDetail",
+  "mascot",
+  "participation",
+] as const;
+
+/** 작품 묶음(/explore/works)이 탐색 문구에 더해 필요로 하는 문구 */
+export const WORKS_MESSAGE_PATHS = ["library", "landing"] as const;
+
+/** 후원 상점(/shop, /support) */
+export const SUPPORT_MESSAGE_PATHS = ["support"] as const;
 
 const isPlainObject = (value: unknown): value is AbstractIntlMessages =>
   typeof value === "object" && value !== null && !Array.isArray(value);

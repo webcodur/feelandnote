@@ -526,7 +526,7 @@ export default function DuelArena({ playerCard, aiCard, command, vsAi = true, on
                 />
 
                 <div className="text-center text-xs font-cinzel text-[#d4af37]/60 tracking-[0.2em] pt-1 animate-pulse">
-                  TAP TO START
+                  {t("clash.tapToStart")}
                 </div>
               </button>
             </motion.div>

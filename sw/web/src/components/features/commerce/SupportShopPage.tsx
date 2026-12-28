@@ -1,4 +1,6 @@
 import hubStyles from "@/components/shared/HubSection.module.css";
+import MessageScope from '@/components/shared/MessageScope'
+import { SUPPORT_MESSAGE_PATHS } from '@/i18n/message-scope'
 import { getTranslations } from 'next-intl/server'
 import { Coins } from 'lucide-react'
 import PageContainer from '@/components/layout/PageContainer'
@@ -8,7 +10,6 @@ import { getSupportProductLink, type SupportProduct } from '@/constants/supportP
 import { getCommerceProducts } from '@/lib/commerce-products'
 import { withQueryFallback } from '@/lib/cache'
 import { AFFILIATE_PLATFORMS } from '@/constants/affiliatePlatforms'
-import AsyncIntlProvider from '@/components/shared/AsyncIntlProvider'
 
 export default async function SupportShopPage({ locale, page }: { locale: 'ko' | 'en'; page: 'support' | 'shop' }) {
   const t = await getTranslations('support')
@@ -21,7 +22,7 @@ export default async function SupportShopPage({ locale, page }: { locale: 'ko' |
   const hasAffiliate = products.some(product => getSupportProductLink(product, locale).affiliate)
 
   return (
-    <AsyncIntlProvider>
+    <MessageScope paths={SUPPORT_MESSAGE_PATHS}>
       <PageContainer width="detail" className={`text-text-primary ${hubStyles.page}`}>
         {/* 쿠팡 파트너스 심사 기준: 대가성 고지는 링크·탭보다 앞선 첫 줄에 본문보다 크고 눈에 띄게 둔다 */}
         {hasAffiliate && (
@@ -59,6 +60,6 @@ export default async function SupportShopPage({ locale, page }: { locale: 'ko' |
           <p className={`break-keep border-t border-line text-center text-sm leading-7 text-text-secondary ${hubStyles.closing} ${hubStyles.afterDivider}`}>{t(copyKey('thanks'))}</p>
         </div>
       </PageContainer>
-    </AsyncIntlProvider>
+    </MessageScope>
   )
 }

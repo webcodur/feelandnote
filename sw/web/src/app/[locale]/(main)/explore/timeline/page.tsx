@@ -8,7 +8,6 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { cache } from "react";
 import { getAlternates } from "@/lib/seo";
 import { getCelebTimeline } from "@/actions/home/getCelebTimeline";
-import AsyncIntlProvider from "@/components/shared/AsyncIntlProvider";
 import TimelineSection from "@/components/features/user/explore/sections/TimelineSection";
 import { paginateTimeline } from "@/components/features/user/explore/sections/TimelineSection/pagination";
 import { redirect } from "@/i18n/navigation";
@@ -42,7 +41,8 @@ export async function generateMetadata({ params, searchParams }: PageProps) {
   return {
     title: t("metaTitle"),
     description: t("metaDescription"),
-    alternates: getAlternates(data.path, locale === "en" ? "en" : "ko"),
+    // 국가를 고르지 않은 주소는 접속 국가에 따라 내용이 달라져도 정본이 하나다. 고른 국가·쪽만 자기 주소를 정본으로 둔다
+    alternates: getAlternates(search.country === undefined && search.page === undefined ? "/explore/timeline" : data.path, locale === "en" ? "en" : "ko"),
   };
 }
 
@@ -59,11 +59,7 @@ async function TimelineContent({ locale, search }: { locale: "en" | "ko"; search
     redirect({ href: data.path, locale });
   }
 
-  return (
-    <AsyncIntlProvider>
-      <TimelineSection {...data} />
-    </AsyncIntlProvider>
-  );
+  return <TimelineSection {...data} />;
 }
 
 export default async function Page({ params, searchParams }: PageProps) {

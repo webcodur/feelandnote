@@ -13,7 +13,6 @@ import { ChevronRight } from "lucide-react";
 import VisionShowcase from "./VisionShowcase";
 import InfoPeek from "./InfoPeek";
 import HubSection from "@/components/shared/HubSection";
-import AsyncIntlProvider from "@/components/shared/AsyncIntlProvider";
 import { aboutSection } from "./aboutSections";
 
 /** 지향점 각 갈래가 실제로 사는 화면. 이야기가 끝난 자리의 문이 여기로 열린다 */
@@ -38,7 +37,7 @@ export default async function AboutBody({ showcase }: { showcase: AboutShowcase 
   const introSub = (await getTranslations("home.ui.intro"))("introSub");
 
   return (
-    <AsyncIntlProvider>
+    <>
       <div className="text-text-primary">
         {/* 지향점 — 네 갈래를 한 장씩 세운다 */}
         <HubSection {...aboutSection(0, t)}>
@@ -199,6 +198,6 @@ export default async function AboutBody({ showcase }: { showcase: AboutShowcase 
           </div>
         </HubSection>
       </div>
-    </AsyncIntlProvider>
+    </>
   );
 }

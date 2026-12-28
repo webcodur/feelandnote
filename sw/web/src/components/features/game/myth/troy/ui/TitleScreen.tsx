@@ -63,12 +63,12 @@ export default function TitleScreen({ map, units, continueLabel, progress, hasRe
         <motion.h1 variants={rise(calm, 28)} className="break-keep text-6xl font-black leading-none tracking-tight text-text-primary drop-shadow-[0_6px_30px_var(--color-bg-main)] sm:text-8xl">{t("title")}</motion.h1>
         <motion.p variants={rise(calm)} className="max-w-xl break-keep text-base leading-relaxed text-text-primary drop-shadow-[0_2px_10px_var(--color-bg-main)] sm:text-lg">{t("titleScreen.tagline")}</motion.p>
         {isFixture && <motion.p variants={rise(calm)} className="rounded-lg border border-accent-dim bg-bg-card/90 px-3 py-2 text-sm text-accent">{t("frame.fixture")}</motion.p>}
-        <motion.div variants={rise(calm)} className="mt-2 flex w-full flex-col gap-2.5 sm:w-auto sm:flex-row sm:flex-wrap">
+        <motion.div variants={rise(calm)} className="mt-2 flex w-full flex-col gap-2.5 pe-14 sm:w-auto sm:pe-0 sm:flex-row sm:flex-wrap">
           {continueLabel && (
             <button type="button" onClick={onContinue} className={BTN_GOLD}>
               <span className={SHINE} aria-hidden />
               <Play className="h-5 w-5" aria-hidden />
-              <span className="flex flex-col items-start leading-tight">
+              <span className="flex flex-col items-start text-start leading-tight">
                 <span>{t("titleScreen.continue")}</span>
                 <span className="text-sm font-semibold">{continueLabel}</span>
               </span>

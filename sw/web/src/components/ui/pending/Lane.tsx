@@ -10,7 +10,6 @@
 */ // ------------------------------
 
 import { Suspense, type ReactNode } from "react";
-import AsyncIntlProvider from "@/components/shared/AsyncIntlProvider";
 import { shouldStreamForRequest } from "@/lib/render-mode";
 
 interface Props {
@@ -19,9 +18,7 @@ interface Props {
 }
 
 export default async function Lane({ fallback, children }: Props) {
-  const content = <AsyncIntlProvider>{children}</AsyncIntlProvider>;
+  if (!(await shouldStreamForRequest())) return children;
 
-  if (!(await shouldStreamForRequest())) return content;
-
-  return <Suspense fallback={fallback}>{content}</Suspense>;
+  return <Suspense fallback={fallback}>{children}</Suspense>;
 }

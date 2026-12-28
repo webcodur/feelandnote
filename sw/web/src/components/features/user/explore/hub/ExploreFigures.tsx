@@ -14,7 +14,6 @@ import { EXPLORE_LENS_GROUP_HEADING_CLASS } from "@/components/shared/ExploreCar
 import HubSection from "@/components/shared/HubSection";
 import { hubAtlasNavItems, hubSectionId } from "@/components/shared/hubSectionUtils";
 import AtlasNavSections from "@/components/shared/atlasNav/AtlasNavSections";
-import AsyncIntlProvider from "@/components/shared/AsyncIntlProvider";
 import { FiguresFilterResult } from "@/app/[locale]/(main)/explore/figures/sections";
 import { parseFilterParams } from "@/app/[locale]/(main)/explore/figures/filterParams";
 
@@ -30,7 +29,7 @@ export default async function ExploreFigures({ params }: { params: ExploreSearch
 
   return (
     <div className={hubStyles.page} data-explore-results="figures">
-      <AsyncIntlProvider><AtlasNavSections items={hubAtlasNavItems(titles, hubGroup)} /></AsyncIntlProvider>
+      <AtlasNavSections items={hubAtlasNavItems(titles, hubGroup)} />
       <HubSection title={titles[0]} id={hubSectionId(0, hubGroup)} index={0} total={titles.length} hideDivider>
         <Lane fallback={<PendingBlock variant="grid" count={24} label={pending("loading")} />}>
           <FiguresFilterResult params={filters} />

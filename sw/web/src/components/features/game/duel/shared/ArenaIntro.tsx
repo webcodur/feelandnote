@@ -1,4 +1,5 @@
 import { motion, AnimatePresence } from "framer-motion";
+import { useTranslations } from "next-intl";
 import type { BattleCard } from "@/lib/game/types";
 
 interface RuleItem {
@@ -29,6 +30,7 @@ export default function ArenaIntro({
   rules,
   footerText,
 }: Props) {
+  const t = useTranslations("shared.game.duel");
   return (
     <AnimatePresence>
       {isVisible && (
@@ -84,7 +86,7 @@ export default function ArenaIntro({
             <div className="text-center text-[10px] md:text-[11px] font-cinzel tracking-[0.2em] pt-1 animate-pulse"
               style={{ color: `rgba(${themeColor}, 0.4)` }}
             >
-              TAP TO START
+              {t("clash.tapToStart")}
             </div>
           </button>
         </motion.div>

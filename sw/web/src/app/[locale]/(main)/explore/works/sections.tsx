@@ -1,6 +1,5 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import { RetryBlock } from "@/components/ui/pending";
-import AsyncIntlProvider from "@/components/shared/AsyncIntlProvider";
 import { getBestsellers, getCuratedHub } from "@/actions/library";
 import type { CuratedHub } from "@/actions/library/types";
 import CuratedHubView from "@/components/features/library/curated/CuratedHubView";
@@ -24,11 +23,7 @@ export async function BestsellerMain({ category, source }: { category: ChartCate
     category === "GAME" && selectedSource.id === "steam" ? getSteamChart(locale) : null,
   ]);
 
-  return (
-    <AsyncIntlProvider>
-      <BestsellerSection category={category} sourceId={selectedSource.id} books={books} music={music} storeChart={storeChart} steamChart={steamChart} />
-    </AsyncIntlProvider>
-  );
+  return <BestsellerSection category={category} sourceId={selectedSource.id} books={books} music={music} storeChart={storeChart} steamChart={steamChart} />;
 }
 
 /** 기관 선정(/explore/works/curated) — 조회 실패를 빈 목록처럼 보이지 않게 다시 시도 칸으로 가른다 */
