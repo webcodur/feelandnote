@@ -916,3 +916,18 @@ test('search records, user reading page, atlas meta, and test helper stay uncach
     'sw/web/src/lib/utils/content-title-search.ts',
   ]).scopes, ['celeb'])
 })
+
+test('rest games stay uncached while the explore layout and streaming lane refresh cached HTML', () => {
+  assert.deepEqual(classifyCloudflarePurgeImpact([
+    'sw/web/src/components/features/game/battle/BattleGame.tsx',
+    'sw/web/src/components/features/game/duel/ClashArena.tsx',
+    'sw/web/src/components/features/game/myth/troy/ui/TitleScreen.tsx',
+    'sw/web/src/app/[locale]/(main)/explore/works/academy/[category]/layout.tsx',
+  ]).scopes, ['none'])
+  for (const file of [
+    'sw/web/src/app/[locale]/(main)/explore/layout.tsx',
+    'sw/web/src/components/ui/pending/Lane.tsx',
+  ]) {
+    assert.deepEqual(classifyCloudflarePurgeImpact([file]).scopes, ['cached-html'])
+  }
+})

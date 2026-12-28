@@ -453,6 +453,7 @@ const NON_HTML_RUNTIME_FILES = new Set([
   // 공용 BannerCrumbs로 옮긴 옛 통로의 소비자는 앞단 HTML 캐시가 없는 기관 선정 화면뿐이었다.
   'sw/web/src/components/features/library/hub/LibraryCrumbs.tsx',
   // 작품 전용 레이아웃과 기관·선정 목록 상세는 모두 앞단 HTML 캐시를 쓰지 않는다.
+  'sw/web/src/app/[locale]/(main)/explore/works/academy/[category]/layout.tsx',
   'sw/web/src/app/[locale]/(main)/explore/works/layout.tsx',
   'sw/web/src/app/[locale]/(main)/explore/works/curated/[curator]/page.tsx',
   'sw/web/src/app/[locale]/(main)/explore/works/curated/[curator]/[list]/page.tsx',
@@ -739,6 +740,8 @@ const CACHED_HTML_FILES = new Set([
   'sw/web/src/components/features/celeb/modals/CelebFactionsModal.tsx',
   // Modal과 대기 표시는 공통 레이아웃·상세·명부·연표에서 사용한다.
   'sw/web/src/components/ui/modalLayout.ts',
+  // 구획 대기 경계는 인물·작품 상세와 연표가 함께 쓴다.
+  'sw/web/src/components/ui/pending/Lane.tsx',
   'sw/web/src/components/ui/pending/PendingBlock.tsx',
   // 바닥글은 [locale]/layout.tsx에 있어 보관 대상 화면에도 그대로 실린다.
   // 로고와 워드마크는 공통 Header와 정책·인증 화면에서 함께 쓴다.
@@ -748,6 +751,8 @@ const CACHED_HTML_FILES = new Set([
   'sw/web/src/components/ui/Logo.module.css',
   // 공용 UI 배럴은 보관 대상 화면 전반이 함께 끌어 쓴다.
   'sw/web/src/components/ui/index.ts',
+  // 탐색 레이아웃은 보관 대상인 명부·연표도 감싼다.
+  'sw/web/src/app/[locale]/(main)/explore/layout.tsx',
   'sw/web/src/app/[locale]/(main)/layout.tsx',
   'sw/web/src/app/[locale]/layout.tsx',
   'sw/web/src/app/globals.css',
@@ -778,6 +783,10 @@ const NON_RUNTIME_PREFIXES = [
 const NON_HTML_RUNTIME_PREFIXES = [
   // 게임 후보 조회·연대 판별은 쉼터와 실험실에서만 소비한다.
   'sw/web/src/actions/game/',
+  // 패권·일기토·신화 게임 화면도 쉼터와 실험실에서만 연다.
+  'sw/web/src/components/features/game/battle/',
+  'sw/web/src/components/features/game/duel/',
+  'sw/web/src/components/features/game/myth/',
   'sw/web/src/lib/game/figure-',
 
   // 약관·개인정보처리방침은 앞단 HTML 보관 대상이 아니다.
