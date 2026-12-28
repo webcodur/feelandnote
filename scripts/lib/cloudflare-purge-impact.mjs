@@ -433,6 +433,10 @@ const NON_HTML_RUNTIME_FILES = new Set([
   // 독서 게임은 rest·개발 실험 화면에서 실행하며 앞단 HTML 보관 대상이 아니다.
   'sw/web/src/components/features/game/redact/RedactGame.tsx',
   'sw/web/src/components/features/game/redact/RedactResult.tsx',
+  // 여명·미궁 결과 화면과 작품 목록은 쉼터 게임에서만 연다. dawn/hooks의 배경음 상수는 공통 음악 재생기도 쓰므로 폴더로 묶지 않는다.
+  'sw/web/src/components/features/game/dawn/DawnResult.tsx',
+  'sw/web/src/components/features/game/shared/GameContentItem.tsx',
+  'sw/web/src/components/features/game/tracker/TrackerResult.tsx',
   // 인물 소개 모달은 신화·세력 탐색에서 열며 앞단 HTML 보관 대상이 아니다.
   'sw/web/src/components/features/faction/entry/FactionPersonBooks.tsx',
   'sw/web/src/components/features/faction/entry/FactionPersonHeader.tsx',
@@ -559,6 +563,9 @@ const NON_HTML_RUNTIME_FILES = new Set([
   'sw/web/messages/en/home.json',
   'sw/web/messages/ko/explore.json',
   'sw/web/messages/en/explore.json',
+  // 쉼터 문구는 앞단 보관 HTML에 실리지 않는다.
+  'sw/web/messages/ko/rest.json',
+  'sw/web/messages/en/rest.json',
   // 배포 diff에 함께 들어오는 캐시 무효화 계약/호출부다. HTML 렌더 결과는 바꾸지 않는다.
   'packages/shared/src/constants/cache-tags.ts',
   // Remotion과 web-bo만 소비하며 public web HTML에는 들어오지 않는 공유 타이밍 계약이다.
@@ -786,6 +793,12 @@ const NON_HTML_RUNTIME_PREFIXES = [
   // 패권·일기토·신화 게임 화면도 쉼터와 실험실에서만 연다.
   'sw/web/src/components/features/game/battle/',
   'sw/web/src/components/features/game/duel/',
+  // 여명 판과 격자·넷씩 넷·상위 다섯도 쉼터와 실험실에서만 연다.
+  'sw/web/src/components/features/game/DawnGame/',
+  'sw/web/src/components/features/game/dawn/EyeOfTime/',
+  'sw/web/src/components/features/game/grid/',
+  'sw/web/src/components/features/game/groups/',
+  'sw/web/src/components/features/game/topfive/',
   'sw/web/src/components/features/game/myth/',
   'sw/web/src/lib/game/figure-',
 

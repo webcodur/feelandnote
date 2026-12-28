@@ -922,6 +922,15 @@ test('rest games stay uncached while the explore layout and streaming lane refre
     'sw/web/src/components/features/game/battle/BattleGame.tsx',
     'sw/web/src/components/features/game/duel/ClashArena.tsx',
     'sw/web/src/components/features/game/myth/troy/ui/TitleScreen.tsx',
+    'sw/web/src/components/features/game/DawnGame/useDawnGame.ts',
+    'sw/web/src/components/features/game/dawn/DawnResult.tsx',
+    'sw/web/src/components/features/game/dawn/EyeOfTime/EyeOfTime.tsx',
+    'sw/web/src/components/features/game/tracker/TrackerResult.tsx',
+    'sw/web/src/components/features/game/shared/GameContentItem.tsx',
+    'sw/web/src/components/features/game/grid/GridBoard.tsx',
+    'sw/web/src/components/features/game/groups/engine.ts',
+    'sw/web/src/components/features/game/topfive/types.ts',
+    'sw/web/messages/ko/rest.json',
     'sw/web/src/app/[locale]/(main)/explore/works/academy/[category]/layout.tsx',
   ]).scopes, ['none'])
   for (const file of [
