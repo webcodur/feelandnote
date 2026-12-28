@@ -42,6 +42,7 @@ export default function CommandInfoModal({ command, onClose, zIndex = 9999 }: Pr
     <Modal
       isOpen
       onClose={onClose}
+      escapeCapture
       frame="plain"
       widthClassName="max-w-md"
       overlayClassName="bg-black/70 backdrop-blur-sm"

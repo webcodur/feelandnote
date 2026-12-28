@@ -204,10 +204,13 @@ export function evaluate(
       continue;
     }
 
-    const isInTop5 = candidate.isAnswer;
+    // 5위와 점수가 같은 6위 이하도 상위 5로 친다
+    const tieFrom = candidate.tieFrom ?? candidate.rank;
+    const tieTo = candidate.tieTo ?? candidate.rank;
+    const isInTop5 = tieFrom <= SLOTS_COUNT;
     // 슬롯 인덱스 0 = 1위, 슬롯 인덱스 4 = 5위
     const expectedRank = placement.slotIndex + 1;
-    const isExact = isInTop5 && candidate.rank === expectedRank;
+    const isExact = isInTop5 && expectedRank >= tieFrom && expectedRank <= tieTo;
 
     if (isInTop5) {
       correctItems++;
@@ -225,7 +228,7 @@ export function evaluate(
       candidateLabel: candidate.label,
       isInTop5,
       isExactPosition: isExact,
-      actualRank: isInTop5 ? candidate.rank : null,
+      actualRank: isInTop5 ? tieFrom : null,
     });
   }
 

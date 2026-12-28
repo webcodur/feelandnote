@@ -116,17 +116,17 @@
         "flowCheckFigure": "Check Figure",
         "flowCheckFigureDesc": "Review the figure shown at the top",
         "flowSelectSlot": "Select Position",
-        "flowSelectSlotDesc": "Tap the correct slot on the timeline board below",
+        "flowSelectSlotDesc": "Tap the correct slot on the timeline board below. Figures born in the same year can go on either side",
         "flowLives": "3 Lives",
         "flowLivesDesc": "Lose 1 on wrong answer, game over at 0",
         "flowTorches": "2 Torches",
-        "flowTorchesDesc": "Use for random hints (reveal century / position hint / remove slot)",
+        "flowTorchesDesc": "Spend one to choose a hint: reveal century, position hint, or remove slots",
         "flowClear": "Streak",
         "flowClearDesc": "Place all figures to clear!",
         "diffEasyTitle": "Easy",
         "diffEasyRuleDesc": "Tap cards to view detailed figure information.",
         "diffHardTitle": "Hard",
-        "diffHardRuleDesc": "Years on board cards are hidden. Challenge with memory alone.",
+        "diffHardRuleDesc": "Only the card you just placed shows its year. It is hidden once you place the next one. Rely on your memory.",
         "game": {
           "loading": "Loading history...",
           "score": "Score",
@@ -149,7 +149,9 @@
             "eliminate": {
               "label": "Remove Slots",
               "desc": "Remove two incorrect slots"
-            }
+            },
+            "choose": "Spend 1 torch on a hint",
+            "unavailable": "Not available right now"
           },
           "result": {
             "replay": "Play Again",
@@ -166,7 +168,7 @@
             "subtitle": "Pierce through {name}'s birth year.",
             "difficulty": "Difficulty",
             "rangeWidth": "({count} years)",
-            "rangeTip": "The narrower the range, the easier the balance game.",
+            "rangeTip": "A narrower range makes the balance game easier, but you fail if the birth year falls outside it.",
             "confirmRange": "Confirm Range",
             "balanceMode": "Hold the balance — {difficulty}",
             "difficultyLevels": {
@@ -181,7 +183,8 @@
             "answer": "{name} was born in {year}.",
             "torchReward": "Torch +1",
             "continue": "Continue",
-            "close": "Close"
+            "close": "Close",
+            "missNote": "You could not see through time. You lose 1 life."
           }
         }
       },

@@ -21,12 +21,10 @@ import RangePhase from "./sections/RangePhase";
 import BalancePhase from "./sections/BalancePhase";
 
 export default function EyeOfTime({
-  boardYears,
+  yearSpan,
   correctYear,
   celebName,
-  onPerfect,
-  onGood,
-  onMiss,
+  onResult,
   onCancel,
 }: EyeOfTimeProps) {
   const t = useTranslations("rest.arena.dawn.game.eyeOfTime");
@@ -34,19 +32,7 @@ export default function EyeOfTime({
   const [result, setResult] = useState<Result>(null);
 
   // ── Phase 1: 범위 선택 상태 ──
-  // 트랙: 모든 연도를 반드시 포함 + 양쪽 패딩(최대 200년씩). 최소 폭 800년.
-  const allYears = [...boardYears, correctYear];
-  const yearMin = Math.min(...allYears);
-  const yearMax = Math.max(...allYears);
-  const PAD = 200; // 양쪽 여유
-  const MIN_WIDTH = 800;
-  const rawMin = yearMin - PAD;
-  const rawMax = yearMax + PAD;
-  const rawWidth = rawMax - rawMin;
-  // 최소 폭 보장 (데이터 중심 기준 확장)
-  const extraPad = rawWidth < MIN_WIDTH ? Math.ceil((MIN_WIDTH - rawWidth) / 2) : 0;
-  const fullMin = rawMin - extraPad;
-  const fullMax = rawMax + extraPad;
+  const [fullMin, fullMax] = yearSpan;
   const fullRange = fullMax - fullMin;
 
   const [rangeMin, setRangeMin] = useState(fullMin);
@@ -117,10 +103,8 @@ export default function EyeOfTime({
 
   // ── Phase 2 진입 ──
   const confirmRange = () => {
-    // 정답이 범위 밖이면 즉시 실패 (fullMin/fullMax 기준 안전장치 포함)
-    const safeMin = Math.min(rangeMin, fullMin);
-    const safeMax = Math.max(rangeMax, fullMax);
-    const isOutside = correctYear < safeMin || correctYear > safeMax;
+    // 고른 범위에 정답이 없으면 즉시 실패
+    const isOutside = correctYear < rangeMin || correctYear > rangeMax;
     if (isOutside) {
       setPhase("balance");
       setResult("miss");
@@ -272,14 +256,8 @@ export default function EyeOfTime({
   // ── 결과 콜백 ──
   const handleResultTap = useCallback(() => {
     if (!result) return;
-    if (result === "perfect") onPerfect();
-    else if (result === "good") {
-      const correctIndex = boardYears.filter((y) => y < correctYear).length;
-      onGood(correctIndex);
-    } else {
-      onMiss();
-    }
-  }, [result, onPerfect, onGood, onMiss, boardYears, correctYear]);
+    onResult(result);
+  }, [result, onResult]);
 
   return (
     <div

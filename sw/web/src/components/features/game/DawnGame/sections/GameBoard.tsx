@@ -13,6 +13,8 @@ import type { DawnCeleb } from "../types";
 interface GameBoardProps {
   board: DawnCeleb[];
   boardRef: RefObject<HTMLDivElement | null>;
+  /** 지정하면 이 인물의 연도만 보인다(고급). 없으면 모두 보인다. */
+  visibleYearId?: string | null;
   isRevealing: boolean;
   isGameOver: boolean;
   wrongPosition: number | null;
@@ -29,12 +31,13 @@ interface GameBoardProps {
   onScrollBoard: (direction: "left" | "right") => void;
   onBoardMouseDown: (e: React.MouseEvent) => void;
   onCardClick: (celeb: DawnCeleb) => void;
-  onInfoClick: (celeb: DawnCeleb) => void;
+  onInfoClick?: (celeb: DawnCeleb) => void;
 }
 
 export default function GameBoard({
   board,
   boardRef,
+  visibleYearId,
   isRevealing,
   isGameOver,
   wrongPosition,
@@ -138,13 +141,13 @@ export default function GameBoard({
                 <DawnBoardCard
                   imageUrl={celeb.avatar_url}
                   name={celeb.nickname}
-                  year={formatYear(celeb.birthYear)}
+                  year={visibleYearId === undefined || visibleYearId === celeb.id ? formatYear(celeb.birthYear) : tDawnGame("unknownYear")}
                   profession={celeb.profession}
                   isHighlighted={highlightedIndices.includes(index)}
                   isNewlyPlaced={index === newlyPlacedIndex}
                   className="w-28 md:w-40 shrink-0"
                   onCardClick={() => onCardClick(celeb)}
-                  onInfoClick={() => onInfoClick(celeb)}
+                  onInfoClick={onInfoClick && (() => onInfoClick(celeb))}
                 />
 
                 {/* 카드→슬롯 연결선 */}

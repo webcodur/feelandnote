@@ -49,7 +49,7 @@ export default function PlayerHandPanel({
             ...playerOthersDiscard.map(c => ({ card: c, isDiscard: true })),
           ];
           return (
-            <div className="grid grid-cols-[repeat(2,100px)] xl:grid-cols-[repeat(2,130px)] gap-2 xl:gap-3">
+            <div className="grid grid-cols-[repeat(2,clamp(72px,calc(15.625vw_-_88px),130px))] gap-2 min-[1400px]:gap-3">
               {allCards.map(({ card, isDiscard }) => {
                 if (isDiscard) {
                   const isRecoverable = selectedCommand === "govern" && isSelecting;
@@ -100,7 +100,7 @@ export default function PlayerHandPanel({
             return (
               <div className="shrink-0 self-center">
                 <div
-                  className={`@container w-[120px] xl:w-[160px] relative transition-all ${
+                  className={`@container w-[clamp(86px,calc(18.75vw_-_106px),160px)] relative transition-all ${
                     isRecoverable
                       ? isRecoverSelected
                         ? "ring-1 ring-amber-400 rounded-md opacity-100 cursor-pointer"
@@ -121,7 +121,7 @@ export default function PlayerHandPanel({
           }
           return (
             <div className="shrink-0 self-center">
-              <div className="@container w-[120px] xl:w-[160px]">
+              <div className="@container w-[clamp(86px,calc(18.75vw_-_106px),160px)]">
                 <BattleCard
                   card={playerCaptain} mode="command"
                   activeCommand={isSelecting ? selectedCommand ?? undefined : undefined}

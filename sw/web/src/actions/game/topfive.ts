@@ -64,6 +64,16 @@ const PROFESSION_META: Record<string, { ko: string; en: string }> = {
 /** 태그 기반 퍼즐을 생성할 수 있는 최소 영향력 보유 인원 (정답 5명) */
 const MIN_FACTION_MEMBERS_WITH_INFLUENCE = 5;
 
+/** 점수 내림차순 목록에서 i번째의 순위와, 점수가 같은 인물들이 함께 차지하는 순위 구간 */
+function rankWithTies(scores: readonly number[], i: number) {
+  return {
+    rank: i + 1,
+    tieFrom: scores.indexOf(scores[i]) + 1,
+    tieTo: scores.lastIndexOf(scores[i]) + 1,
+    isAnswer: i < 5,
+  };
+}
+
 async function fetchTopFivePool(locale: string): Promise<TopFivePool> {
   const db = createStaticClient();
 
@@ -111,8 +121,7 @@ async function fetchTopFivePool(locale: string): Promise<TopFivePool> {
       label: locale === "en"
         ? (row.celeb?.nickname_en || row.celeb?.nickname || "")
         : (row.celeb?.nickname || ""),
-      rank: i + 1,
-      isAnswer: i < 5,
+      ...rankWithTies(rows.map((r) => r.total_score), i),
     }));
 
     puzzles.push({
@@ -126,15 +135,13 @@ async function fetchTopFivePool(locale: string): Promise<TopFivePool> {
 
   // ── 세력별 영향력 순위 퍼즐 ──
   // 세력 소속 인물 중 영향력 점수 보유 5명 이상인 세력만 퍼즐로 생성
-  const { data: factions, error: factionError } = await db
+  const factions = await selectAllPages<FactionRow>((from, to) => db
     .from("faction_lv2")
     .select("id, name, name_en")
     .eq("is_featured", true)
-    .order("sort_order", { ascending: true })
-    .limit(100)
-    .overrideTypes<FactionRow[], { merge: false }>();
-
-  if (factionError) throw new Error(`[getTopFivePool] factions: ${factionError.message}`);
+    .order("id", { ascending: true })
+    .range(from, to)
+    .overrideTypes<FactionRow[], { merge: false }>());
 
   // 배정이 3천 행을 넘는다. .limit(5000)을 걸어도 1,000행에서 잘려 진영 퍼즐 인원이 모자랐다 — 나눠 받는다
   const assignments = await selectAllPages<FactionAssignmentRow>((from, to) => db
@@ -181,8 +188,7 @@ async function fetchTopFivePool(locale: string): Promise<TopFivePool> {
       const candidates: TopFiveCandidate[] = topSorted.map((m, i) => ({
         id: m.id,
         label: locale === "en" ? m.nicknameEn : m.nickname,
-        rank: i + 1,
-        isAnswer: i < 5,
+        ...rankWithTies(sorted.map((r) => r.score), i),
       }));
 
       const labelKo = `${faction.name} 영향력 순위`;
@@ -207,7 +213,7 @@ async function fetchTopFivePool(locale: string): Promise<TopFivePool> {
 
 const getTopFivePoolCached = unstable_cache(
   fetchTopFivePool,
-  ["topfive-game-pool-historical-v2"],
+  ["topfive-game-pool-historical-v3-ties"],
   { revalidate: STATIC_REVALIDATE, tags: [CACHE_TAGS.CELEBS] }
 );
 

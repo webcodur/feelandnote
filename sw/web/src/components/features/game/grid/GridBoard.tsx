@@ -188,6 +188,7 @@ function AutocompleteInput({
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Escape") {
       e.preventDefault();
+      e.stopPropagation(); // 입력만 닫고 게임 전체화면은 유지한다
       onCancel();
     }
     if (e.key === "Enter" && !e.nativeEvent.isComposing && filtered.length === 1) {

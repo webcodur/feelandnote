@@ -66,7 +66,7 @@ export default function DawnResult({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const ActionButtons = () => (
+  const actionButtons = (
     <div className="flex items-center justify-center gap-3">
       <button
         onClick={onReplay}
@@ -108,7 +108,7 @@ export default function DawnResult({
           </p>
         )}
         <div className="pt-3">
-          <ActionButtons />
+          {actionButtons}
         </div>
       </div>
 
@@ -132,7 +132,7 @@ export default function DawnResult({
 
       {/* 하단 버튼 */}
       <div className="pt-3 pb-8">
-        <ActionButtons />
+        {actionButtons}
       </div>
     </div>
 

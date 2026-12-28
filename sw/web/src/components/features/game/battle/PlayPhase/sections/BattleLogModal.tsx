@@ -22,6 +22,7 @@ export default function BattleLogModal({ records, mandate, onClose, locale, text
     <Modal
       isOpen
       onClose={onClose}
+      escapeCapture
       frame="plain"
       widthClassName="max-w-md"
       overlayClassName="bg-black/60 backdrop-blur-sm"

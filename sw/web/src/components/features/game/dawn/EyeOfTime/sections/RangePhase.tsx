@@ -107,7 +107,7 @@ export default function RangePhase({
       </div>
 
       {/* 안내 + 확정 버튼 */}
-      <p className="text-[11px] text-white/35 text-center leading-relaxed">
+      <p className="text-[11px] text-white/60 text-center leading-relaxed break-keep">
         {t("rangeTip")}
       </p>
       <button

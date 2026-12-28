@@ -2,12 +2,18 @@
   파일명: DawnGame/sections/QuizArea.tsx
   기능: 퀴즈 카드 + 횃불(힌트) + 시간의 눈 버튼 영역
 */
-import type { RefObject } from "react";
-import { Flame, Eye } from "lucide-react";
+import { useState, type RefObject } from "react";
+import { Ban, Eye, Flame, ScrollText, Sparkles, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import DawnBoardCard from "../../dawn/DawnBoardCard";
 import { formatYear } from "../useDawnGame";
 import type { DawnCeleb, HintType } from "../types";
+
+const HINTS = [
+  { type: "century", Icon: ScrollText },
+  { type: "highlight", Icon: Sparkles },
+  { type: "eliminate", Icon: Ban },
+] as const;
 
 interface QuizAreaProps {
   currentCard: DawnCeleb;
@@ -19,15 +25,15 @@ interface QuizAreaProps {
   isGameOver: boolean;
   centuryText: string | null;
   torches: number;
-  hintAnnounce: { type: HintType; label: string; icon: string; desc: string } | null;
+  availableHints: HintType[];
   quizCardRef: RefObject<HTMLDivElement | null>;
   tDawnGame: (key: string) => string;
   // actions
   onRevealCard: () => void;
-  onUseHint: () => void;
+  onUseHint: (hint: HintType) => void;
   onOpenEyeOfTime: () => void;
   onCardClick: () => void;
-  onInfoClick: () => void;
+  onInfoClick?: () => void;
 }
 
 export default function QuizArea({
@@ -40,7 +46,7 @@ export default function QuizArea({
   isGameOver,
   centuryText,
   torches,
-  hintAnnounce,
+  availableHints,
   quizCardRef,
   tDawnGame,
   onRevealCard,
@@ -49,17 +55,25 @@ export default function QuizArea({
   onCardClick,
   onInfoClick,
 }: QuizAreaProps) {
+  const [hintMenuOpen, setHintMenuOpen] = useState(false);
+  // 인물을 공개하기 전에는 도구를 쓸 수 없다
+  const canAct = nextCardRevealed && !isRevealing && !isGameOver;
+  const canUseTorch = canAct && torches > 0 && availableHints.length > 0;
+  const showHintMenu = hintMenuOpen && canUseTorch;
+
   return (
-    <div className="z-20 mb-3 md:mb-6 flex flex-row items-center justify-center gap-2 md:gap-4 px-2">
+    <div className="relative z-30 mb-3 md:mb-6 flex flex-row items-center justify-center gap-2 md:gap-4 px-2">
 
       {/* 좌측: 횃불 (힌트) */}
       <button
-        onClick={onUseHint}
-        disabled={torches <= 0 || isRevealing || isGameOver || !!hintAnnounce}
+        onClick={() => setHintMenuOpen((open) => !open)}
+        disabled={!canUseTorch}
+        aria-label={tDawnGame("hints.choose")}
+        aria-expanded={showHintMenu}
         className={cn(
-          "flex flex-col items-center gap-0.5 md:gap-1 px-2 py-2 md:px-2.5 md:py-3 rounded-xl bg-black/40 backdrop-blur-sm border border-white/10 transition-all",
-          torches > 0 && !isRevealing && !hintAnnounce
-            ? "text-orange-400 hover:bg-orange-500/20 cursor-pointer active:scale-95"
+          "flex flex-col items-center gap-0.5 md:gap-1 px-2 py-2 md:px-2.5 md:py-3 rounded-xl bg-black/40 backdrop-blur-sm border border-white/10",
+          canUseTorch
+            ? "text-orange-400 hover:bg-orange-500/20 hover:border-orange-400/50 cursor-pointer active:scale-95"
             : "text-white/20 cursor-not-allowed"
         )}
       >
@@ -67,6 +81,44 @@ export default function QuizArea({
         <Flame size={20} className={cn("hidden md:block", torches > 0 && "drop-shadow-[0_0_4px_rgba(251,146,60,0.5)]")} />
         <span className="text-[9px] md:text-[10px] font-bold">{torches}</span>
       </button>
+
+      {/* 힌트 선택 — 퀴즈 카드 위에 겹친다 */}
+      {showHintMenu && (
+        <div className="absolute left-1/2 top-1/2 z-30 w-[min(18rem,calc(100vw-1.5rem))] -translate-x-1/2 -translate-y-1/2 rounded-xl border border-orange-400/40 bg-stone-950 p-2 shadow-xl shadow-black/60">
+          <div className="flex items-center justify-between pl-2 pb-1">
+            <span className="text-xs font-bold text-orange-300">{tDawnGame("hints.choose")}</span>
+            <button
+              onClick={() => setHintMenuOpen(false)}
+              aria-label={tDawnGame("eyeOfTime.close")}
+              className="p-2 rounded-lg text-white/50 hover:bg-white/10 hover:text-white"
+            >
+              <X size={16} />
+            </button>
+          </div>
+          {HINTS.map(({ type, Icon }) => {
+            const available = availableHints.includes(type);
+            return (
+              <button
+                key={type}
+                disabled={!available}
+                onClick={() => { setHintMenuOpen(false); onUseHint(type); }}
+                className={cn(
+                  "flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left",
+                  available ? "text-orange-300 hover:bg-orange-500/20 cursor-pointer" : "text-white/30 cursor-not-allowed"
+                )}
+              >
+                <Icon size={18} className="shrink-0" />
+                <span>
+                  <span className={cn("block text-sm font-bold", available && "text-white")}>{tDawnGame(`hints.${type}.label`)}</span>
+                  <span className={cn("block text-xs", available && "text-text-secondary")}>
+                    {tDawnGame(available ? `hints.${type}.desc` : "hints.unavailable")}
+                  </span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {/* 퀴즈 카드 */}
       <div ref={quizCardRef} key={nextCardKey} className={cn(
@@ -112,16 +164,16 @@ export default function QuizArea({
       {/* 우측: 시간의 눈 */}
       <button
         onClick={onOpenEyeOfTime}
-        disabled={isRevealing || isGameOver}
+        disabled={!canAct}
         className={cn(
-          "flex flex-col items-center gap-0.5 md:gap-1 px-2 py-2 md:px-2.5 md:py-3 rounded-xl bg-black/40 backdrop-blur-sm border border-white/10 transition-all",
-          !isRevealing && !isGameOver
+          "flex flex-col items-center gap-0.5 md:gap-1 px-2 py-2 md:px-2.5 md:py-3 rounded-xl bg-black/40 backdrop-blur-sm border border-white/10",
+          canAct
             ? "text-purple-400 hover:bg-purple-500/20 cursor-pointer active:scale-95"
             : "text-white/20 cursor-not-allowed"
         )}
       >
-        <Eye size={16} className={cn("md:hidden", !isRevealing && !isGameOver && "drop-shadow-[0_0_4px_rgba(168,85,247,0.5)]")} />
-        <Eye size={20} className={cn("hidden md:block", !isRevealing && !isGameOver && "drop-shadow-[0_0_4px_rgba(168,85,247,0.5)]")} />
+        <Eye size={16} className={cn("md:hidden", canAct && "drop-shadow-[0_0_4px_rgba(168,85,247,0.5)]")} />
+        <Eye size={20} className={cn("hidden md:block", canAct && "drop-shadow-[0_0_4px_rgba(168,85,247,0.5)]")} />
         <span className="text-[9px] md:text-[10px] font-bold font-serif">{tDawnGame("eyeShort")}</span>
       </button>
     </div>

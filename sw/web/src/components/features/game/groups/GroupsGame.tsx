@@ -20,6 +20,7 @@ import {
 } from "./engine";
 import {
   GROUP_SIZE,
+  MAX_MISTAKES,
   type GamePhase,
   type GroupsPuzzle,
   type GuessResult,
@@ -88,7 +89,8 @@ export default function GroupsGame({ pool, isFixture }: Props) {
   }, []);
 
   const handleSubmit = useCallback(() => {
-    if (!puzzle || selectedIds.length !== GROUP_SIZE) return;
+    // 마지막 오답 뒤 결과로 넘어가기 전에는 더 받지 않는다
+    if (!puzzle || selectedIds.length !== GROUP_SIZE || mistakes >= MAX_MISTAKES) return;
 
     const result = evaluateGuess(selectedIds, puzzle.items, solvedGroups);
     setGuessHistory((prev) => [...prev, result]);

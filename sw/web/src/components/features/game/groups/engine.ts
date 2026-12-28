@@ -57,6 +57,8 @@ export interface PuzzlePool {
   groups: GroupDef[];
   /** 각 groupDef에 대응하는 인물 목록 (groupDef[i] → members[i]) */
   members: GroupItem[][];
+  /** 묶음 조건에 맞는, 출제 후보 인물 전부 (groupDef[i] → eligibleIds[i]). 뽑힌 4명보다 많을 수 있다 */
+  eligibleIds: string[][];
 }
 
 /**
@@ -81,13 +83,18 @@ export function buildPuzzleFromPool(pool: PuzzlePool, dateKey: string): GroupsPu
 
   // 각 난이도에서 하나씩 선택 (없으면 아무거나)
   const selectedIndices: number[] = [];
-  const usedItemIds = new Set<string>();
+
+  // 함께 낸 묶음의 인물이 서로의 조건에도 맞으면 정답이 둘이 된다
+  const eligible = pool.eligibleIds.map((ids) => new Set(ids));
+  const isUnambiguous = (idx: number) =>
+    selectedIndices.every(
+      (other) =>
+        pool.members[idx].every((m) => !eligible[other].has(m.id)) &&
+        pool.members[other].every((m) => !eligible[idx].has(m.id)),
+    );
 
   for (let diff = 0; diff < 4; diff++) {
-    const candidates = (byDifficulty.get(diff) ?? []).filter((idx) => {
-      // 이미 선택된 묶음의 인물과 겹치면 제외
-      return pool.members[idx].every((m) => !usedItemIds.has(m.id));
-    });
+    const candidates = (byDifficulty.get(diff) ?? []).filter(isUnambiguous);
 
     if (candidates.length === 0) {
       // 대안: 아직 선택 안 된 아무 묶음
@@ -95,17 +102,14 @@ export function buildPuzzleFromPool(pool: PuzzlePool, dateKey: string): GroupsPu
         .map((_, i) => i)
         .filter(
           (i) =>
-            !selectedIndices.includes(i) &&
-            pool.members[i].every((m) => !usedItemIds.has(m.id))
+            !selectedIndices.includes(i) && isUnambiguous(i)
         );
       if (fallback.length === 0) return null;
       const pick = fallback[Math.floor(random() * fallback.length)];
       selectedIndices.push(pick);
-      pool.members[pick].forEach((m) => usedItemIds.add(m.id));
     } else {
       const pick = candidates[Math.floor(random() * candidates.length)];
       selectedIndices.push(pick);
-      pool.members[pick].forEach((m) => usedItemIds.add(m.id));
     }
   }
 

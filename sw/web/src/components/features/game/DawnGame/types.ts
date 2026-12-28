@@ -6,7 +6,7 @@ import type { CelebProfile } from "@/types/home";
 
 export type GameState = "idle" | "playing" | "gameover";
 export type Difficulty = "easy" | "hard";
-export type HintType = "century" | "highlight" | "eliminate" | null;
+export type HintType = "century" | "highlight" | "eliminate";
 
 export const INITIAL_LIVES = 3;
 export const INITIAL_TORCHES = 2;

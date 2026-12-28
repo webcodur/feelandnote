@@ -17,6 +17,9 @@ export interface TopFiveCandidate {
   label: string;         // locale 적용된 표시 이름
   /** 실제 순위 (1~5면 정답, 6 이상이면 오답 후보) */
   rank: number;
+  /** 점수가 같은 인물들이 함께 차지하는 순위 구간. 구간 안 어느 순위에 놓아도 맞다 */
+  tieFrom?: number;
+  tieTo?: number;
   /** 정답 여부 (상위 5에 포함되는지) */
   isAnswer: boolean;
 }

@@ -6,12 +6,11 @@ export type Phase = "range" | "balance";
 export type Result = "perfect" | "good" | "miss" | null;
 
 export interface EyeOfTimeProps {
-  boardYears: number[];
+  /** 슬라이더 트랙의 양 끝 연도 */
+  yearSpan: [number, number];
   correctYear: number;
   celebName: string;
-  onPerfect: () => void;
-  onGood: (correctIndex: number) => void;
-  onMiss: () => void;
+  onResult: (result: "perfect" | "good" | "miss") => void;
   onCancel: () => void;
 }
 

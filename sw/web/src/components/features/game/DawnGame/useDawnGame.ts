@@ -14,6 +14,14 @@ import type { SpeechTone, DialogueLines } from "@/lib/game/voice/types";
 import { validateSpeechTone } from "@/lib/game/voice/speechTone";
 import type { DawnCeleb, GameState, Difficulty, HintType } from "./types";
 import { INITIAL_LIVES, INITIAL_TORCHES } from "./types";
+import { ELIMINATE_COUNT, correctSlotRange, dealByFame, openWrongSlots } from "./rules";
+
+/** 영향력 순으로 받는 인물 명단의 폭 */
+const FIGURE_PAGE_SIZE = 200;
+const FIGURE_PAGES = 3;
+
+/** 고급은 연도를 외워야 하므로 최고 기록을 따로 둔다 */
+const HIGH_SCORE_KEYS: Record<Difficulty, string> = { easy: "dawn-highscore", hard: "dawn-highscore-hard" };
 
 // region: 연도 파싱 유틸
 function parseBirthYear(birthDate: string | null): number | null {
@@ -75,12 +83,12 @@ export function useDawnGame({ onPhaseChange, onHomeRef, onStartRef }: UseDawnGam
   // 라이프 & 힌트
   const [lives, setLives] = useState(INITIAL_LIVES);
   const [torches, setTorches] = useState(INITIAL_TORCHES);
-  const [activeHint, setActiveHint] = useState<HintType>(null);
   const [centuryText, setCenturyText] = useState<string | null>(null);
   const [highlightedIndices, setHighlightedIndices] = useState<number[]>([]);
   const [eliminatedSlots, setEliminatedSlots] = useState<number[]>([]);
   const [lostLifeAnim, setLostLifeAnim] = useState(false);
-  const [hintAnnounce, setHintAnnounce] = useState<{ type: HintType; label: string; icon: string; desc: string } | null>(null);
+  // 고급에서 연도가 보이는 유일한 카드 — 다음 카드를 놓으면 가려진다
+  const [lastPlacedId, setLastPlacedId] = useState<string | null>(null);
   const [eyeOfTimeOpen, setEyeOfTimeOpen] = useState(false);
   const [milestoneText, setMilestoneText] = useState<string | null>(null);
 
@@ -142,7 +150,6 @@ export function useDawnGame({ onPhaseChange, onHomeRef, onStartRef }: UseDawnGam
   const isDraggingRef = useRef(false);
   const dragStartXRef = useRef(0);
   const scrollStartXRef = useRef(0);
-  const isEasyMode = difficulty === "easy";
   const isNewRecord = streak === highScore && streak > 0;
   const isGameOver = gameState === "gameover";
 
@@ -180,31 +187,35 @@ export function useDawnGame({ onPhaseChange, onHomeRef, onStartRef }: UseDawnGam
 
   // region: 데이터 로드
   useEffect(() => {
+    let cancelled = false;
     const loadCelebs = async () => {
-      const result = await getCelebs({ limit: 200, sortBy: "influence" });
+      const loaded = new Map<string, DawnCeleb>();
+      // 첫 쪽만 받으면 시작할 수 있다. 나머지는 덜 알려진 인물이라 진행 중인 판의 뒤에 붙인다.
+      for (let page = 1; page <= FIGURE_PAGES; page++) {
+        const result = await getCelebs({ page, limit: FIGURE_PAGE_SIZE, sortBy: "influence" });
+        if (cancelled) return;
 
-      const withBirthYear = result.celebs
-        .filter((c) => isPublicDomainCeleb(c.death_date ?? null))
-        .map((c) => {
+        const added: DawnCeleb[] = [];
+        for (const c of result.celebs) {
           const birthYear = parseBirthYear(c.birth_date);
-          if (birthYear === null) return null;
+          if (birthYear === null || loaded.has(c.id) || !isPublicDomainCeleb(c.death_date ?? null)) continue;
           const nickname = (locale === "en" && c.nickname_en) ? c.nickname_en : c.nickname;
-          return { ...c, nickname, birthYear };
-        })
-        .filter((c): c is DawnCeleb => c !== null);
+          const figure = { ...c, nickname, birthYear };
+          loaded.set(c.id, figure);
+          added.push(figure);
+        }
+        setAllCelebs([...loaded.values()]);
+        const laterDeck = dealByFame(added);
+        setRemainingCelebs((prev) => [...prev, ...laterDeck]);
+        setIsDataLoaded(true);
 
-      setAllCelebs(withBirthYear);
-
-      // 대사 데이터 병렬 조회
-      const ids = withBirthYear.map((c) => c.id);
-      getDawnDialogues(ids).then(setDialogueDataMap);
-
-      setIsDataLoaded(true);
-
-      const saved = localStorage.getItem("dawn-highscore");
-      if (saved) setHighScore(parseInt(saved, 10));
+        getDawnDialogues(added.map((c) => c.id)).then((data) => {
+          if (!cancelled) setDialogueDataMap((prev) => ({ ...prev, ...data }));
+        });
+      }
     };
     loadCelebs();
+    return () => { cancelled = true; };
   }, [locale]);
   // endregion
 
@@ -232,16 +243,17 @@ export function useDawnGame({ onPhaseChange, onHomeRef, onStartRef }: UseDawnGam
 
       setDifficulty(selectedDifficulty);
 
-      const shuffled = [...allCelebs].sort(() => Math.random() - 0.5);
-      const [first, second, ...rest] = shuffled;
+      setHighScore(parseInt(localStorage.getItem(HIGH_SCORE_KEYS[selectedDifficulty]) ?? "0", 10) || 0);
+
+      const [first, second, ...rest] = dealByFame(allCelebs);
 
       setBoard([first]);
+      setLastPlacedId(first.id);
       setCurrentCard(second);
       setRemainingCelebs(rest);
       setStreak(0);
       setLives(INITIAL_LIVES);
       setTorches(INITIAL_TORCHES);
-      setActiveHint(null);
       setCenturyText(null);
       setHighlightedIndices([]);
       setEliminatedSlots([]);
@@ -276,7 +288,6 @@ export function useDawnGame({ onPhaseChange, onHomeRef, onStartRef }: UseDawnGam
 
   // region: 배치 헬퍼
   const clearHintState = () => {
-    setActiveHint(null);
     setCenturyText(null);
     setHighlightedIndices([]);
     setEliminatedSlots([]);
@@ -311,7 +322,7 @@ export function useDawnGame({ onPhaseChange, onHomeRef, onStartRef }: UseDawnGam
       const next = prev + 1;
       if (next > highScore) {
         setHighScore(next);
-        localStorage.setItem("dawn-highscore", next.toString());
+        localStorage.setItem(HIGH_SCORE_KEYS[difficulty], next.toString());
       }
       // 마일스톤 연출 (5단위)
       if (next > 0 && next % 5 === 0) {
@@ -322,7 +333,8 @@ export function useDawnGame({ onPhaseChange, onHomeRef, onStartRef }: UseDawnGam
     });
   };
 
-  const placeWrong = (wrongIndex: number) => {
+  /** wrongIndex가 null이면 특정 슬롯을 고르지 않은 실패(시간의 눈) — 슬롯은 잠그지 않는다 */
+  const placeWrong = (wrongIndex: number | null) => {
     if (!currentCard) return;
 
     const newLives = lives - 1;
@@ -331,7 +343,7 @@ export function useDawnGame({ onPhaseChange, onHomeRef, onStartRef }: UseDawnGam
     setTimeout(() => setLostLifeAnim(false), 1500);
 
     // X 표시 + 해당 슬롯 비활성화 → 유저가 다시 시도
-    setEliminatedSlots((prev) => [...prev, wrongIndex]);
+    if (wrongIndex !== null) setEliminatedSlots((prev) => [...prev, wrongIndex]);
 
     // 오답 → defaultLines.dawn_wrong
     showDefaultLine(getTone(currentCard.id), "dawn_wrong", {
@@ -355,24 +367,21 @@ export function useDawnGame({ onPhaseChange, onHomeRef, onStartRef }: UseDawnGam
   };
   // endregion
 
+  const boardYears = useMemo(() => board.map((c) => c.birthYear), [board]);
+
   // region: 배치 선택
   const handlePlace = (index: number) => {
     if (!currentCard || gameState !== "playing" || isRevealing) return;
 
-    const foundCorrectIndex = board.findIndex((c) => c.birthYear > currentCard.birthYear);
-    const actualCorrectIndex = foundCorrectIndex === -1 ? board.length : foundCorrectIndex;
-
-    const isCorrect = index === actualCorrectIndex;
+    const [first, last] = correctSlotRange(boardYears, currentCard.birthYear);
+    const isCorrect = index >= first && index <= last;
     setIsRevealing(true);
 
     if (isCorrect) {
       clearHintState();
       placeCorrect(index);
     } else {
-      // 힌트 상태는 유지하되 틀린 슬롯만 추가
-      setActiveHint(null);
-      setCenturyText(null);
-      setHighlightedIndices([]);
+      // 횃불로 산 힌트는 유지하고 틀린 슬롯만 추가
       setWrongPosition(index);
       placeWrong(index);
     }
@@ -380,84 +389,42 @@ export function useDawnGame({ onPhaseChange, onHomeRef, onStartRef }: UseDawnGam
   // endregion
 
   // region: 힌트 사용
-  const hintMeta = useMemo<Record<Exclude<HintType, null>, { label: string; icon: string; desc: string }>>(
-    () => ({
-      century: {
-        label: tDawnGame("hints.century.label"),
-        icon: "\u{1F4DC}",
-        desc: tDawnGame("hints.century.desc"),
-      },
-      highlight: {
-        label: tDawnGame("hints.highlight.label"),
-        icon: "\u2728",
-        desc: tDawnGame("hints.highlight.desc"),
-      },
-      eliminate: {
-        label: tDawnGame("hints.eliminate.label"),
-        icon: "\u{1F6AB}",
-        desc: tDawnGame("hints.eliminate.desc"),
-      },
-    }),
-    [tDawnGame]
-  );
+  const availableHints = useMemo<HintType[]>(() => {
+    if (!currentCard) return [];
+    const hints: HintType[] = [];
+    if (!centuryText) hints.push("century");
+    if (board.length >= 2 && highlightedIndices.length === 0) hints.push("highlight");
+    if (openWrongSlots(boardYears, currentCard.birthYear, eliminatedSlots).length > ELIMINATE_COUNT) hints.push("eliminate");
+    return hints;
+  }, [currentCard, centuryText, board.length, boardYears, highlightedIndices, eliminatedSlots]);
 
-  const useHint = useCallback(() => {
-    if (!currentCard || torches <= 0 || isRevealing || gameState !== "playing" || hintAnnounce) return;
+  const scrollToSlot = (slotIndex: number) => {
+    const el = boardRef.current;
+    const slot = el?.querySelector(`[data-slot-index="${slotIndex}"]`);
+    if (!el || !slot) return;
+    const view = el.getBoundingClientRect();
+    const target = slot.getBoundingClientRect();
+    el.scrollBy({ left: target.left + target.width / 2 - (view.left + view.width / 2), behavior: "smooth" });
+  };
 
-    const foundCorrectIndex = board.findIndex((c) => c.birthYear > currentCard.birthYear);
-    const actualCorrectIndex = foundCorrectIndex === -1 ? board.length : foundCorrectIndex;
-    const slotCount = board.length + 1;
-
-    // 사용 가능한 힌트 종류 결정 (이미 사용된 힌트 제외)
-    const available: HintType[] = [];
-    if (!centuryText) available.push("century");
-    if (board.length >= 2) available.push("highlight");
-    if (slotCount >= 4) available.push("eliminate");
-    if (available.length === 0) return;
-
-    const chosen = available[Math.floor(Math.random() * available.length)]!;
+  const applyHint = (hint: HintType) => {
+    if (!currentCard || torches <= 0 || isRevealing || gameState !== "playing" || !availableHints.includes(hint)) return;
     setTorches((t) => t - 1);
 
-    // 1단계: 안내 오버레이 표시
-    setHintAnnounce({ type: chosen, ...hintMeta[chosen] });
-
-    // 2단계: 1.2초 후 안내 닫고 힌트 적용 + 스크롤
-    setTimeout(() => {
-      setHintAnnounce(null);
-      setActiveHint(chosen);
-
-      if (chosen === "century") {
-        setCenturyText(getCentury(currentCard.birthYear, locale));
-      } else if (chosen === "highlight") {
-        const indices: number[] = [];
-        if (actualCorrectIndex > 0) indices.push(actualCorrectIndex - 1);
-        if (actualCorrectIndex < board.length) indices.push(actualCorrectIndex);
-        setHighlightedIndices(indices);
-
-        // 하이라이트된 카드 위치로 스크롤
-        const scrollTarget = (indices[0] ?? actualCorrectIndex) * 140;
-        setTimeout(() => {
-          boardRef.current?.scrollTo({ left: Math.max(0, scrollTarget - 100), behavior: "smooth" });
-        }, 100);
-      } else if (chosen === "eliminate") {
-        const wrongSlots = Array.from({ length: slotCount }, (_, i) => i)
-          .filter((i) => i !== actualCorrectIndex);
-        const shuffled = wrongSlots.sort(() => Math.random() - 0.5);
-        const eliminated = shuffled.slice(0, 2);
-        setEliminatedSlots(eliminated);
-
-        // 제거되지 않은 슬롯 중 첫 번째 위치로 스크롤
-        const remainingSlots = Array.from({ length: slotCount }, (_, i) => i)
-          .filter((i) => !eliminated.includes(i));
-        if (remainingSlots.length > 0) {
-          const scrollTarget = remainingSlots[0] * 140;
-          setTimeout(() => {
-            boardRef.current?.scrollTo({ left: Math.max(0, scrollTarget - 100), behavior: "smooth" });
-          }, 100);
-        }
-      }
-    }, 1200);
-  }, [currentCard, torches, isRevealing, gameState, board, hintAnnounce, centuryText, hintMeta, locale]);
+    if (hint === "century") {
+      setCenturyText(getCentury(currentCard.birthYear, locale));
+    } else if (hint === "highlight") {
+      const [first, last] = correctSlotRange(boardYears, currentCard.birthYear);
+      setHighlightedIndices(board.map((_, i) => i).filter((i) => i >= first - 1 && i <= last));
+      scrollToSlot(first);
+    } else {
+      const removed = openWrongSlots(boardYears, currentCard.birthYear, eliminatedSlots)
+        .sort(() => Math.random() - 0.5)
+        .slice(0, ELIMINATE_COUNT);
+      setEliminatedSlots((prev) => [...prev, ...removed]);
+      scrollToSlot(Math.min(...removed));
+    }
+  };
   // endregion
 
   // 슬롯 확장 시 좌측에 추가되는 너비만큼 scrollLeft를 보정하여 카드가 제자리에 머무르도록 함
@@ -484,6 +451,7 @@ export function useDawnGame({ onPhaseChange, onHomeRef, onStartRef }: UseDawnGam
     setBoard(pendingBoard);
     setCorrectPosition(null);
     setNewlyPlacedIndex(pendingPlaceIndex);
+    setLastPlacedId(pendingBoard[pendingPlaceIndex].id);
     setExpandingSlotIndex(null);
     setExpandingSize(null);
     setCollapsedSlots([pendingPlaceIndex, pendingPlaceIndex + 1]);
@@ -530,6 +498,27 @@ export function useDawnGame({ onPhaseChange, onHomeRef, onStartRef }: UseDawnGam
   }, [isRevealing, wrongPosition, pendingBoard]);
   // endregion
 
+  // region: 시간의 눈
+  // 트랙은 명단 전체의 연도로 고정한다. 보드나 정답에 맞추면 트랙 끝이 답을 흘린다.
+  const yearSpan = useMemo<[number, number]>(() => {
+    const years = allCelebs.map((c) => c.birthYear);
+    return [Math.floor(Math.min(...years) / 100) * 100, Math.ceil(Math.max(...years) / 100) * 100];
+  }, [allCelebs]);
+
+  const resolveEyeOfTime = (result: "perfect" | "good" | "miss") => {
+    if (!currentCard) return;
+    setEyeOfTimeOpen(false);
+    setIsRevealing(true);
+    if (result === "miss") {
+      placeWrong(null);
+      return;
+    }
+    clearHintState();
+    placeCorrect(correctSlotRange(boardYears, currentCard.birthYear)[0]);
+    if (result === "perfect") setTorches((t) => Math.min(t + 1, INITIAL_TORCHES + 2));
+  };
+  // endregion
+
   // region: 스크롤 버튼
   const scrollBoard = (direction: "left" | "right") => {
     if (!boardRef.current) return;
@@ -570,12 +559,12 @@ export function useDawnGame({ onPhaseChange, onHomeRef, onStartRef }: UseDawnGam
     // lives & hints
     lives,
     torches,
-    activeHint,
     centuryText,
     highlightedIndices,
     eliminatedSlots,
     lostLifeAnim,
-    hintAnnounce,
+    availableHints,
+    lastPlacedId,
     eyeOfTimeOpen,
     setEyeOfTimeOpen,
     milestoneText,
@@ -588,26 +577,17 @@ export function useDawnGame({ onPhaseChange, onHomeRef, onStartRef }: UseDawnGam
     boardRef,
     quizCardRef,
     // derived
-    isEasyMode,
+    yearSpan,
     isNewRecord,
     isGameOver,
     // actions
     startGame,
     handlePlace,
-    useHint,
+    applyHint,
     scrollBoard,
     handleBoardMouseDown,
     // helpers for EyeOfTime
-    clearHintState: () => {
-      setActiveHint(null);
-      setCenturyText(null);
-      setHighlightedIndices([]);
-      setEliminatedSlots([]);
-    },
-    placeCorrect,
-    placeWrong,
-    setIsRevealing,
-    setTorches,
+    resolveEyeOfTime,
     setGameState,
   };
 }

@@ -79,6 +79,7 @@ async function fetchGroupsPool(locale: string): Promise<PuzzlePool> {
 
   const groups: GroupDef[] = [];
   const members: GroupItem[][] = [];
+  const matching: string[][] = [];
 
   // 태그별로 활성 인물 4명 이상인 태그를 묶음 후보로 등록
   const factionMap = new Map(factions?.map((t) => [t.id, t]) ?? []);
@@ -117,6 +118,7 @@ async function fetchGroupsPool(locale: string): Promise<PuzzlePool> {
       axisValue: faction.slug,
     });
     members.push(fourMembers);
+    matching.push(factionAssignments.map((a) => a.celeb_id));
   }
 
   // 3) 직군별 묶음 (국적이 모두 다른 4명)
@@ -156,9 +158,14 @@ async function fetchGroupsPool(locale: string): Promise<PuzzlePool> {
         groupIndex: -1,
       }))
     );
+    matching.push(profMembers.map((p) => p!.id));
   }
 
-  return { groups, members };
+  // 출제될 수 있는 인물만 남겨 화면으로 보내는 양을 줄인다
+  const drawable = new Set(members.flat().map((m) => m.id));
+  const eligibleIds = matching.map((ids) => ids.filter((id) => drawable.has(id)));
+
+  return { groups, members, eligibleIds };
 }
 
 /** 특정 필드의 값이 모두 다른 N명을 뽑는다 */
@@ -182,7 +189,7 @@ function pickDiverseByField(
 
 const getGroupsPoolCached = unstable_cache(
   fetchGroupsPool,
-  ["groups-game-pool-historical-v2"],
+  ["groups-game-pool-historical-v3-unambiguous"],
   { revalidate: STATIC_REVALIDATE, tags: [CACHE_TAGS.FACTIONS, CACHE_TAGS.CELEBS] }
 );
 

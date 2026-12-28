@@ -111,10 +111,10 @@ export default function BalancePhase({
 
           {/* 정답 안내 */}
           <p className="text-sm text-white/70 text-center leading-relaxed mt-1">
-            {t("answer", {
-              name: celebName,
-              year: formatYear(correctYear),
-            })}
+            {/* 실패하면 직접 배치해야 하므로 연도를 알려주지 않는다 */}
+            {result === "miss"
+              ? t("missNote")
+              : t("answer", { name: celebName, year: formatYear(correctYear) })}
           </p>
 
           {result === "perfect" && (

@@ -211,6 +211,7 @@ export function getFixturePool(locale: string): PuzzlePool {
   return {
     groups: isEn ? FIXTURE_GROUPS_EN : FIXTURE_GROUPS,
     members: isEn ? FIXTURE_MEMBERS_EN : FIXTURE_MEMBERS,
+    eligibleIds: FIXTURE_MEMBERS.map((group) => group.map((member) => member.id)),
   };
 }
 

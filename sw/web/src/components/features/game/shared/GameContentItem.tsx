@@ -77,6 +77,8 @@ export default function GameContentItem({
   const hasReview = !!review;
   const contentDetailUrl = `/content/${contentId}?category=${getCategoryByDbType(type)?.id || "book"}`;
 
+  // 판본 배지가 버튼이라 줄 전체를 버튼·링크로 감싸지 않고, 덮는 조작 요소를 형제로 둔다
+  const rowClass = `relative isolate flex items-center ${cfg.container} w-full rounded-lg border border-white/10 bg-black/20 hover:bg-white/5 text-left`;
   const inner = (
     <>
       <div
@@ -90,7 +92,7 @@ export default function GameContentItem({
       </div>
       <div className="min-w-0 flex-1">
         <p className={`${cfg.title} font-bold text-white truncate`}>
-          <NoEditionBadge contentType={type} badge={titleBadge} />
+          <NoEditionBadge contentType={type} badge={titleBadge} className="relative z-10" />
           {title}
         </p>
         {creator && (
@@ -106,13 +108,15 @@ export default function GameContentItem({
   if (hasReview) {
     return (
       <>
-        <button
-          type="button"
-          onClick={() => onClickOverride ? onClickOverride() : setShowReview(true)}
-          className={`flex items-center ${cfg.container} w-full rounded-lg border border-white/10 bg-black/20 hover:bg-white/5 text-left`}
-        >
+        <div className={rowClass}>
           {inner}
-        </button>
+          <button
+            type="button"
+            aria-label={title}
+            onClick={() => onClickOverride ? onClickOverride() : setShowReview(true)}
+            className="absolute inset-0 cursor-pointer rounded-lg"
+          />
+        </div>
         {!onClickOverride && (
           <ContentReviewModal
             contentType={type}
@@ -132,12 +136,14 @@ export default function GameContentItem({
   }
 
   return (
-    <Link
-      href={contentDetailUrl}
-      target="_blank"
-      className={`flex items-center ${cfg.container} rounded-lg border border-white/10 bg-black/20 hover:bg-white/5`}
-    >
+    <div className={rowClass}>
       {inner}
-    </Link>
+      <Link
+        href={contentDetailUrl}
+        target="_blank"
+        aria-label={title}
+        className="absolute inset-0 rounded-lg"
+      />
+    </div>
   );
 }

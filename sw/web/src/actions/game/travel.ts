@@ -96,18 +96,17 @@ async function fetchTravelGraph(locale: string): Promise<TravelGraph> {
   );
 
   // 3) 태그 이름
-  const { data: factions, error: tagError } = await db
-    .from("faction_lv2")
-    .select("id, name, name_en")
-    .order("id", { ascending: true })
-    .limit(200);
-
-  if (tagError) {
-    throw new Error(`[fetchTravelGraph] faction_lv2: ${tagError.message}`);
-  }
+  const factions = await selectAllPages<FactionRow>((from, to) =>
+    db
+      .from("faction_lv2")
+      .select("id, name, name_en")
+      .order("id", { ascending: true })
+      .range(from, to)
+      .overrideTypes<FactionRow[], { merge: false }>(),
+  );
 
   const tagNameMap = new Map<string, string>(
-    (factions ?? []).map((t: FactionRow) => [
+    factions.map((t) => [
       t.id,
       locale === "en" ? (t.name_en || t.name) : t.name,
     ]),
@@ -249,7 +248,7 @@ function addEdge(
 
 const getTravelGraphCached = unstable_cache(
   fetchTravelGraph,
-  ["travel-game-graph-historical-v2-consumption"],
+  ["travel-game-graph-historical-v3-names"],
   {
     revalidate: STATIC_REVALIDATE,
     tags: [CACHE_TAGS.CONTENTS, CACHE_TAGS.CELEBS, CACHE_TAGS.FACTIONS],

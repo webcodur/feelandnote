@@ -44,7 +44,7 @@ export default function EnemyHandPanel({
           if (isCaptainDiscard) {
             return (
               <div className="shrink-0 self-center">
-                <div className="@container w-[120px] xl:w-[160px] relative opacity-30 grayscale pointer-events-none">
+                <div className="@container w-[clamp(86px,calc(18.75vw_-_106px),160px)] relative opacity-30 grayscale pointer-events-none">
                   <BattleCard card={aiCaptain} disabled isCaptain onCaptainInfo={onShowCaptainInfo} />
                   <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
                     <span className="text-[10px] font-bold text-white/50 bg-black/60 border border-white/10 px-2 py-0.5 rounded">{text.play.used}</span>
@@ -57,7 +57,7 @@ export default function EnemyHandPanel({
           const showFace = isClash && isAiSelected;
           return (
             <div className="shrink-0 self-center">
-              <div className={`@container w-[120px] xl:w-[160px] ${showFace ? "ring-1 ring-red-400/50 rounded-md animate-fade-in" : ""}`}>
+              <div className={`@container w-[clamp(86px,calc(18.75vw_-_106px),160px)] ${showFace ? "ring-1 ring-red-400/50 rounded-md animate-fade-in" : ""}`}>
                 <BattleCard
                   card={aiCaptain} mode="target" masked={false}
                   disabled
@@ -76,7 +76,7 @@ export default function EnemyHandPanel({
             ...aiOthersDiscard.map(c => ({ card: c, isDiscard: true })),
           ];
           return (
-            <div className="grid grid-cols-[repeat(2,100px)] xl:grid-cols-[repeat(2,130px)] gap-2 xl:gap-3">
+            <div className="grid grid-cols-[repeat(2,clamp(72px,calc(15.625vw_-_88px),130px))] gap-2 min-[1400px]:gap-3">
               {allAiCards.map(({ card, isDiscard }) => {
                 if (isDiscard) {
                   return (

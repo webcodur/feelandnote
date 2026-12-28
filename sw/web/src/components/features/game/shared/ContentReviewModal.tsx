@@ -47,7 +47,7 @@ export default function ContentReviewModal({
   const reviewTitle = ownerNickname ? `${title} — ${ownerNickname}` : title || t("review");
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title={reviewTitle} titleClassName="font-semibold break-words text-text-primary" stickyHeader size="md" zIndex={zIndex}>
+    <Modal isOpen={isOpen} onClose={onClose} title={reviewTitle} titleClassName="font-semibold break-words text-text-primary" stickyHeader size="md" zIndex={zIndex} escapeCapture>
       <ModalBody>
         {review && !isSpoiler ? (
           <div className="custom-scrollbar pr-2 mb-2">

@@ -226,6 +226,7 @@ export default function TrackerResult({
 
       {/* 셀럽 상세 모달 */}
       <CelebDetailModal
+        escapeCapture
         celeb={celebProfile}
         isOpen={showCelebModal}
         onClose={() => setShowCelebModal(false)}

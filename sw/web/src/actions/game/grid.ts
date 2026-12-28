@@ -102,19 +102,17 @@ async function fetchGridConditionLabels(): Promise<{
 }> {
   const db = createStaticClient();
 
-  const { data: factions, error } = await db
-    .from("faction_lv2")
-    .select("id, name, name_en, slug")
-    .eq("is_featured", true)
-    .order("sort_order", { ascending: true })
-    .limit(100)
-    .overrideTypes<FactionRow[], { merge: false }>();
+  const factions = await selectAllPages<FactionRow>((from, to) =>
+    db
+      .from("faction_lv2")
+      .select("id, name, name_en, slug")
+      .eq("is_featured", true)
+      .order("id", { ascending: true })
+      .range(from, to)
+      .overrideTypes<FactionRow[], { merge: false }>(),
+  );
 
-  if (error) {
-    throw new Error(`[getGridConditions] factions: ${error.message}`);
-  }
-
-  const entries: [string, { name: string; nameEn: string }][] = (factions ?? []).map((t) => [
+  const entries: [string, { name: string; nameEn: string }][] = factions.map((t) => [
     t.id,
     { name: t.name, nameEn: t.name_en || t.name },
   ]);
@@ -132,7 +130,7 @@ const getGridCelebsCached = unstable_cache(
 
 const getGridConditionLabelsCached = unstable_cache(
   fetchGridConditionLabels,
-  ["grid-game-condition-labels"],
+  ["grid-game-condition-labels-v2"],
   { revalidate: STATIC_REVALIDATE, tags: [CACHE_TAGS.CELEBS] },
 );
 
@@ -226,13 +224,14 @@ function buildConditions(
     for (const tid of c.factionIds) factionCount.set(tid, (factionCount.get(tid) ?? 0) + 1);
   }
   for (const [tid, count] of factionCount) {
-    if (count >= 5) {
-      const names = factionNames.get(tid);
+    // 이름이 없는(대표 세력이 아닌) 세력은 조건으로 내지 않는다
+    const names = factionNames.get(tid);
+    if (count >= 5 && names) {
       conditions.push({
         axis: "faction",
         value: tid,
-        label: names ? (locale === "en" ? names.nameEn : names.name) : tid,
-        labelEn: names?.nameEn ?? tid,
+        label: locale === "en" ? names.nameEn : names.name,
+        labelEn: names.nameEn,
       });
     }
   }
