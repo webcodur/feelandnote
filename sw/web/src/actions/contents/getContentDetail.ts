@@ -245,10 +245,15 @@ async function fetchContentDataPublic(
     )
     // 판본 로더가 이미 출처 표시를 조회 정보로 변환했다. 다시 해석하면
     // description: null인 외부 소개의 bookIntroduction을 잃는다.
-    const bookDisplay = dbContent.type === 'BOOK'
-      ? sourceEdition ?? selectBookIntroduction(locale, null, {
+    const cardBookDisplay = dbContent.type === 'BOOK' && (!sourceEdition || (sourceEdition.locale !== locale && dbContent.exactLocale?.description))
+      ? selectBookIntroduction(locale, null, {
         ...dbContent.exactLocale, locale, isbn: resolveBookIsbn(locale, null, dbContent.isbn, externalId),
       })
+      : null
+    const keepLocaleCardIntro = Boolean(sourceEdition && sourceEdition.locale !== locale
+      && cardBookDisplay && (cardBookDisplay.description || cardBookDisplay.bookIntroduction))
+    const bookDisplay = dbContent.type === 'BOOK'
+      ? (keepLocaleCardIntro ? cardBookDisplay : sourceEdition ?? cardBookDisplay)
       : null
     const metadataResult: ContentMetadata | null = dbContent.type === 'BOOK'
       ? { id: externalId, metadata: { isbn: resolveBookIsbn(locale, sourceEdition?.isbn, dbContent.isbn, externalId) } }
@@ -318,7 +323,16 @@ async function fetchContentDataPublic(
             ? (dbContent.affiliate_url as unknown as AffiliateLink[])
             : undefined,
     }
-    return sourceEdition ? applyContentBookEdition(content, sourceEdition) : content
+    const applied = sourceEdition ? applyContentBookEdition(content, sourceEdition) : content
+    // 타 언어 판본으로 기본 폴백할 때 현재 언어 카드에 저장된 소개가 있으면 덮어쓰지 않고 보존한다.
+    return keepLocaleCardIntro && cardBookDisplay
+      ? {
+          ...applied,
+          description: cardBookDisplay.description ?? undefined,
+          bookIntroduction: cardBookDisplay.bookIntroduction,
+          introductionAttribution: cardBookDisplay.introductionAttribution,
+        }
+      : applied
   }
 
   // 외부 API 폴백 (category 필요)
@@ -361,7 +375,7 @@ const fetchContentDataPublicCached = (contentId: string, category: CategoryId | 
   cachedDetail(
     CACHE_TAGS.CONTENTS,
     contentId,
-    ['content-data-public-progressive-v28-embedded-editions', initial ? 'initial' : 'complete', isDeveloperMode() ? 'dev-intro-layout-v3' : 'standard', contentId, category ?? '', locale, bookLanguage ?? ''],
+    ['content-data-public-progressive-v29-locale-card-intro', initial ? 'initial' : 'complete', isDeveloperMode() ? 'dev-intro-layout-v3' : 'standard', contentId, category ?? '', locale, bookLanguage ?? ''],
     () => fetchContentDataPublic(contentId, category, locale, bookLanguage, initial),
   )
 
@@ -373,7 +387,8 @@ async function withBookIntroduction(
   if (!content || content.type !== 'BOOK' || !content.bookIntroduction) return content
   const { isbn, source, sourceUrl, storedText } = content.bookIntroduction
   try {
-    const description = await getBookIntroduction(isbn, content.editionLocale ?? locale, source, sourceUrl, storedText)
+    const introLocale = source === 'OPEN' ? 'en' : 'ko'
+    const description = await getBookIntroduction(isbn, introLocale, source, sourceUrl, storedText)
     return {
       ...content,
       description: description ?? undefined,

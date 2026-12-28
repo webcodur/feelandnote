@@ -29,10 +29,17 @@ test('소개 보완만으로 판본을 생성하지 않고 검수한 언어 카�
   }
 })
 
-test('번역판 없는 표시용 카드는 서비스 노출 소개 누락으로 세지 않는다', async () => {
-  const result = await visibleBookIntroductionCensus(catalog([card('ko', { sources: { primary: 'none', title: 'translated' } })]))
-  assert.equal(result.targetRows, 0)
-  assert.equal(result.counts.ko.visibleWorks, 0)
+test('번역판 없는 표시용 카드와 절판 카드도 서비스 노출 소개 누락으로 센다', async () => {
+  const translated = await visibleBookIntroductionCensus(catalog([card('ko', { isbn: null, sources: { primary: 'none', title: 'translated' } })]))
+  assert.equal(translated.targetRows, 1)
+  assert.equal(translated.counts.ko.visibleWorks, 1)
+  assert.equal(translated.counts.ko.untranslatedMissing, 1)
+  assert.equal(translated.targets[0].titleBadge, 'no-ko-translated')
+
+  const oop = await visibleBookIntroductionCensus(catalog([card('ko', { isbn: null, sources: { primary: 'none', title: 'original', availability: 'out_of_print' } })]))
+  assert.equal(oop.targetRows, 1)
+  assert.equal(oop.counts.ko.outOfPrintMissing, 1)
+  assert.equal(oop.targets[0].titleBadge, 'out-of-print')
 })
 
 test('소개 있는 대표 카드가 선택 판본의 공란을 가리지 않는다', async () => {

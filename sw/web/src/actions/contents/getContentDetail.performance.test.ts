@@ -71,6 +71,42 @@ test('book detail selects an available edition when the requested language has n
   assert.equal(reverseFallback.description, korean.description)
 })
 
+test('타 언어 판본으로 폴백해도 요청 언어 카드에 저장된 소개를 덮어쓰지 않는다', async () => {
+  const english = { id: 46591, title: 'The Downing Street Years', creator: 'Margaret Thatcher', isbn: '9780060170561',
+    publisher: 'HarperCollins', thumbnailUrl: 'https://example.test/english-cover', description: 'English edition intro',
+    bookIntroduction: null, sortOrder: 0, purchaseUrl: null, platform: null }
+  const row = { id, type: 'BOOK', external_id: english.isbn, metadata: {}, figure_book_contents: [{ content_id: id }],
+    content_locales: [
+      { locale: 'en', title: english.title, creator: english.creator, isbn: english.isbn, description: english.description, sources: { primary: 'openlibrary' } },
+      { locale: 'ko', title: '다우닝가의 세월', creator: '마거릿 대처', isbn: null,
+        description: '마거릿 대처가 1979년부터 1990년까지 영국 총리로 재임한 시절을 회고한 자서전이다.',
+        sources: { primary: 'none', title: 'translated', description: 'https://openlibrary.org/works/OL1W', description_method: 'translation', description_source_locale: 'en' } },
+    ] }
+  const query = { select: () => query, eq: () => query, maybeSingle: async () => ({ data: row, error: null }) }
+  const api = load<{ getPublicContentInfo: (id: string, locale: string) => Promise<Record<string, unknown>> }>('./getContentDetail.ts', {
+    '@/lib/db/static': { createStaticClient: () => ({ from: () => query }) },
+    '@/lib/db/server': {}, './getContentById': {}, './fetchContentMetadata': {}, './getReviewFeed': {}, '@/actions/user': {},
+    '@/actions/figure-books/getFigureBooks': {}, '@/actions/library/curated': {}, 'next-intl/server': {},
+    '@/actions/figure-books/figureBookEditions': { FIGURE_BOOK_DETAIL_CATALOG_SELECT: '' },
+    '@/actions/figure-books/figureBookCatalog': { resolveFigureBookCatalog: async (_db: unknown, _ids: unknown, locale: string) =>
+      new Map([[id, locale === 'en' ? [english] : []]]) },
+    '@/actions/figure-books/figureBookLocale': { pickPurchaseEdition },
+    '@/lib/developer-mode': { isDeveloperMode: () => false },
+    '@/lib/cache': { cachedDetail: (_tag: string, _id: string, _keys: string[], read: () => unknown) => read(), throwOnQueryError: () => {} },
+    '@/lib/utils/content-locale': { CL_SELECT: '*', flattenLocales: () => ({ title: '다우닝가의 세월', title_badge: 'no-ko-translated' }) },
+    '@/lib/utils/content-locale-text': localeText,
+    '@/lib/utils/book-description': bookDescription,
+    '@/lib/books/contentEdition': { applyContentBookEdition }, '@/lib/books/amazonBookSearch': {},
+    './fetchBookMetadata': { getBookIntroduction: async () => null },
+  })
+  const detail = await api.getPublicContentInfo(id, 'ko')
+  assert.equal(detail.purchaseEditionId, english.id)
+  assert.equal(detail.editionLocale, 'en')
+  assert.equal(detail.description, '마거릿 대처가 1979년부터 1990년까지 영국 총리로 재임한 시절을 회고한 자서전이다.')
+  assert.equal(detail.bookIntroduction, null)
+  assert.equal((detail.introductionAttribution as { translated?: boolean })?.translated, true)
+})
+
 test('선정 제외 작품의 상세와 기록은 유지하며 구매 fallback만 막고 정상 다른 언어 판본은 허용한다', async () => {
   const figureBook = { workTitle: '유아용 원작', workCreator: '확인된 작가', workSelectionEvidence: [{
     method: 'independent_work_selection_review', content_id: id, work_title: '유아용 원작', work_creator: '확인된 작가',

@@ -3,7 +3,7 @@ import { dbClient, allRows } from '../figure-books/lib/figure-work.mjs'
 
 const unwrap = module => module.default ?? module
 const { loadFigureBookEditions } = unwrap(await import('../../../web/src/actions/figure-books/figureBookEditions.ts'))
-const { resolveBookShelfBook, isBookPurchaseAvailable } = unwrap(await import('../../../web/src/lib/books/bookShelf.ts'))
+const { resolveBookShelfBook } = unwrap(await import('../../../web/src/lib/books/bookShelf.ts'))
 const { selectBookIntroduction } = unwrap(await import('../../../web/src/lib/utils/book-description.ts'))
 const { forLocale } = unwrap(await import('../../../../packages/content-search/src/book-introduction.ts'))
 const { reviewedBookEditionSelectionReason } = unwrap(await import('../../../../packages/content-search/src/book-edition-policy.ts'))
@@ -60,14 +60,16 @@ export async function visibleBookIntroductionCensus(catalog, db = null, locales 
   }
   const counts = {}, targets = [], seen = new Set()
   for (const locale of locales) {
-    const count = counts[locale] = { visibleWorks: 0, defaultMissing: 0, visibleEditionMissing: 0, localeFallbackMissing: 0, editorialExcluded: 0 }
+    const count = counts[locale] = { visibleWorks: 0, defaultMissing: 0, visibleEditionMissing: 0, localeFallbackMissing: 0,
+      untranslatedMissing: 0, outOfPrintMissing: 0, missingLocaleRow: 0, editorialExcluded: 0 }
     const map = await loadFigureBookEditions(db, works.map(work => work.id), locale, false,
       { cards, works, editions, options, includeIntroductions: true })
     for (const work of works) {
       const workCards = cardsByWork.get(work.id) ?? [], card = workCards.find(row => row.locale === locale)
       const list = map.get(work.id) ?? []
       const book = resolveBookShelfBook({ ...work, content_locales: workCards }, list, locale, undefined, !map.has(work.id))
-      if (!book || !isBookPurchaseAvailable(book)) continue
+      if (!book) continue
+      if (!list.length && !card) { count.missingLocaleRow++; continue }
       count.visibleWorks++
       const chosen = editionsById.get(String(book.editionId))
       if (!hasIntroduction(selectBookIntroduction(locale, chosen, card))) count.defaultMissing++
@@ -80,9 +82,11 @@ export async function visibleBookIntroductionCensus(catalog, db = null, locales 
         const editorialExclusion = reviewedBookEditionSelectionReason({ ...row, contentId: work.id }) === 'editorial_exclusion'
         if (editorialExclusion) count.editorialExcluded++
         if (editionId === null) count.localeFallbackMissing++; else count.visibleEditionMissing++
+        if (book.titleBadge?.startsWith('out-of-print')) count.outOfPrintMissing++
+        else if (book.titleBadge?.startsWith('no-')) count.untranslatedMissing++
         targets.push({ contentId: work.id, editionId, locale, title: row.title, creator: row.creator ?? null,
           isbn: row.isbn ?? null, isDefault: String(book.editionId ?? null) === String(editionId), hasText: Boolean(row.description?.trim()),
-          editorialExclusion })
+          titleBadge: book.titleBadge ?? null, editorialExclusion })
       }
     }
   }
