@@ -9,4 +9,3 @@
 
 - 편집 화면은 web-bo `/discourses`다([web-bo 「가상 담화」](../../apps/apps-01-web-bo.md#39-가상-담화)).
 - 엔진은 `sw/remotion/src/compositions/Discourse/`이고, 데이터 모델의 원천은 그 안의 `types.ts`다.
-- 남은 일은 [Remotion 남은 작업](../../../todo/todo-31-remotion.md#3-가상-담화)에 있다.

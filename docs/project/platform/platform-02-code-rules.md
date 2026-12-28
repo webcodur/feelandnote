@@ -26,23 +26,8 @@
 - 인물 상세는 `connection()`으로 첫 요청에도 스트리밍하고 공개 조회는 데이터 캐시를 유지한다. 익명 HTML 앞단 캐시는 외부 서비스 문서가 쥔다. 정적 ISR 페이지는 캐시가 비었을 때 완성 렌더까지 기다리므로 `loading.tsx`만 붙여 첫 방문 지연을 해결했다고 판단하지 않는다.
 - 구획은 실패·0건에도 자리를 지킨다. 조회 실패는 구획 async 컴포넌트가 try/catch로 잡아 `RetryBlock`을 그린다(Lane에는 에러 경계가 없다 — 던지면 봇 응답 전체가 죽는다). 대기 자리는 `PendingBlock`(잿빛 맥동 블록·스피너를 새로 만들지 않는다), 첫 화면 밖 + 색인 가치 없음 + 비쌈을 모두 만족하는 구획만 `Deferred`로 뷰포트 근접 시 클라이언트 조회.
 - `Lane`은 서버 전용이라 `pending/index.ts` 배럴에 없다. 클라이언트 파일은 배럴(`PendingBlock`·`RetryBlock`·`Deferred`·`LinkPending`)만 쓴다.
-- Suspense 내부의 비동기 서버 컴포넌트가 클라이언트 컴포넌트를 렌더링할 때, `AsyncIntlProvider`로 감싼다(Lane은 자동으로 감싼다)
-- Next.js 16 스트리밍 SSR에서 `NextIntlClientProvider` 컨텍스트가 Suspense 경계를 넘지 못하는 문제 해결
-- 위치: `@/components/shared/AsyncIntlProvider`
-```tsx
-// 올바른 패턴
-async function Content() {
-  const data = await fetchData();
-  return (
-    <AsyncIntlProvider>
-      <ClientComponent data={data} />
-    </AsyncIntlProvider>
-  );
-}
-export default function Page() {
-  return <Suspense fallback={<Skeleton />}><Content /></Suspense>;
-}
-```
+- 브라우저에 싣는 문구는 화면별 목록만 보낸다. 모든 화면이 쓰는 문구는 `i18n/message-scope.ts`의 기본 목록에 두고, 화면 고유 문구는 `MessageScope paths={…}`로 그 화면(또는 layout)을 감싼다. 문구 전체를 싣는 공급자는 만들지 않는다. Suspense 안의 서버 컴포넌트도 바깥 공급자의 문구를 그대로 받으므로 따로 감싸지 않는다.
+- 클라이언트 컴포넌트에 새 문구를 쓰면 `i18n/message-usage.test.ts`가 그 화면의 목록에 빠진 키를 알려 준다. 알려 준 키를 목록에 더한다.
 
 - **개발 서버에서만 나는 간헐 500**: 「Failed to call `useTranslations` … `NextIntlClientProvider` was not found」·「No intl context found」가 같은 화면에서 어쩌다 한 번씩 나면(봇 경로 기준 10~20%) 코드가 아니라 오래 돈 개발 서버(Turbopack)의 모듈 묶음이 꼬인 것이다. 폴더 개명·파일 삭제가 많이 쌓인 뒤에 나타나고 「module factory is not available」 오류가 같이 보인다. 개발 서버를 다시 띄우면 사라진다. 운영 빌드는 webpack이라 넘어가지 않는다.
 - 의심되면 운영 방식으로 확인한다: `sw/web`에서 `NEXT_DIST_DIR=.next-verify npx next build --webpack`(개발 서버의 `.next`와 부딪히지 않는다) → `.next-verify/standalone/sw/web/server.js`를 `PORT=3100 HOSTNAME=localhost`·`node --env-file=.env`로 띄워 요청한다. `HOSTNAME`을 `127.0.0.1`로 두면 모든 요청이 자기 자신으로 307을 낸다. 연속 요청은 1초 이상 띄운다. 짧은 간격으로 백 번 넘게 요청하면 개발 서버가 죽는다.

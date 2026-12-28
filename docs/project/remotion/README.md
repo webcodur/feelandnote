@@ -13,8 +13,6 @@ Remotion으로 만드는 영상 시리즈의 문서 허브다. 이 문서는 진
 | 가상 담화 | [`discourse/`](discourse/README.md) | 인물의 1인칭 독백·반박·대담 |
 | 랭킹 | [`ranking/`](ranking/README.md) | 한 축의 순위를 나레이터가 읽고, 인물마다 설명·이미지가 한 번씩 나온다 |
 
-Remotion 영상의 남은 작업은 [`docs/todo/todo-31-remotion.md`](../../todo/todo-31-remotion.md)가 쥔다.
-
 세력도감 영상 시리즈는 저장소에 없다. 영상·음성·자산은 `D:\feelandnote\remotion-assets\factions`, 렌더본은 `D:\feelandnote\remotion_done\Faction`, DB 제작 표·어록·유튜브 업로드 기록은 `D:\feelandnote\backups\faction-video`에 있고, 코드는 커밋 이력에서 꺼낸다. 세력도감은 웹 도감만 남았다([`apps-01-web-bo.md`](../apps/apps-01-web-bo.md) 「세력도감」).
 
 ## 2. 인물 그룹

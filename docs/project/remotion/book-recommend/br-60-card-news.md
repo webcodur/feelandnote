@@ -45,11 +45,7 @@
 - 기능: A/B 토글, 책 선별(칩), 비율 토글(4:5·1:1·9:16), 편성 저장(faction-cards.json).
 - remotion 워크스페이스 소스를 직접 import: `@feelandnote/remotion/src/compositions/BookCard`. next.config `transpilePackages: ['@feelandnote/remotion']`.
 
-## 5. 남은 작업
-
-[`docs/todo/todo-31-remotion.md`](../../../todo/todo-31-remotion.md) 「카드뉴스」가 쥔다.
-
-## 6. 데이터 흐름
+## 5. 데이터 흐름
 
 ```
 public/episodes/<인물>/  (meta.ko.json·ko.json·books/) ──┐

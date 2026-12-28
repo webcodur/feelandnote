@@ -23,23 +23,13 @@
 
 ## 3. 현재 상태
 
-장면 수는 DB에서 센다. 아래 세력은 모두 `scenes_complete=false`이며, 사용자 승인 전에는 완성 표시를 켜지 않는다.
-
-| 세력 slug | 주요 장면 | Dots 재합성 | 남은 기존 이미지 |
-|---|---:|---:|---:|
-| `ww2` | 64 | 63 | 1 |
-| `cinema` | 26 | 26 | 0 |
-| `ai-pioneers` | 40 | 40 | 0 |
-| `kpop-girl-groups` | 26 | 26 | 0 |
-| `kpop-creators` | 26 | 26 | 0 |
-| `jang-gilsan` | 21 | 21 | 0 |
-| `mcu` | 49 | 35 | 14 |
+장면 수는 DB의 `team_images`에서 센다. `ww2`·`cinema`·`ai-pioneers`·`kpop-girl-groups`·`kpop-creators`·`jang-gilsan`·`mcu`와 사진으로 등록한 한국·서부극 세력 일곱 곳은 장면을 갖췄고 모두 `scenes_complete=false`다. 사용자 승인 전에는 완성 표시를 켜지 않는다.
 
 ## 4. 남은 일
 
 - WW2의 기존 이미지 한 장은 「1945 · 아우슈비츠 생존자들이 구호를 받다」였다. 재합성 요청이 생성 제한으로 거절돼 유지했다. 표현을 바꿔 제한을 우회하지 않는다.
 - `mcu`의 기존 이미지 14장은 재합성 대상인지 열어 보고 판단한다.
-- 장면이 없는 세력은 26.12.26 기준 일곱 개다. `korean-indie-band`·`korean-broadcasters`·`western-films`·`korean-musicals`·`korean-dance-crews`·`chefs`·`mazu`이며 조회수는 모두 0이다. `published`로 거르지 않는다. 신화가 아닌 세력은 이 값이 거짓이어도 화면에 열린다.
+- `korean-indie-band`·`korean-broadcasters`·`western-films`·`korean-musicals`·`korean-dance-crews`·`chefs`·`korean-stage-arts`는 장면을 갖췄으나 진열(`is_featured`)이 꺼져 있다. 진열을 켤지 사용자 승인을 받는다. `chefs`는 옛 주소 차단을 푼 코드(`retired-factions.ts`)를 먼저 배포한다.
 - 장면을 갖춘 세력의 `scenes_complete`를 켤지 사용자 승인을 받는다.
 - 과거 철회 스크립트나 DB 복사본을 재실행하지 않는다. 지금의 정상 교체본을 잃는다.
 

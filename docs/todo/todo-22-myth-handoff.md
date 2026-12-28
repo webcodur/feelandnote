@@ -1,6 +1,6 @@
 # 신화의 세계 인수인계
 
-`/explore` 신화 구획(신화의 세계)의 **화면과 데이터 구조** 남은 작업이다. 인물 미등록·배정 누락·정보 부족·아바타와 공개 대기·계보 공백은 [건국신화 후속 작업](todo-25-founding-myth.md)이 쥔다. 화면 규격은 [탐색 — 신화](../project/service/service-01-02-explore-myth.md)가 쥔다.
+`/explore` 신화 구획(신화의 세계)의 **화면과 데이터 구조** 남은 작업이다. 등록한 인물의 공개와 집단 초상은 [신화 인물 공개](todo-25-founding-myth.md)가 쥔다. 화면 규격은 [탐색 — 신화](../project/service/service-01-02-explore-myth.md)가 쥔다.
 
 조회는 `sw/web/src/actions/home/getMythData.ts`, 화면은 `sw/web/src/components/features/user/explore/myth/`가 쥔다.
 
@@ -23,8 +23,7 @@
 
 ## 2. 남은 작업
 
-- **신화 편성 후속** — 아프리카·켈트의 혼합 전승을 원전·문화권에 맞게 재편한다.
-- **미등록 인물** — 현재 DB 명단을 대조해 필요한 인물을 등록·배정한다.
+- **베르베르 전승의 대표 그림** — `myth-berber`는 구성원이 모두 숨김이라 비공개이고 대표 그림도 없다. 인물을 공개할 때 함께 만든다.
 - **주요 장면 확장** — 다음 신화·세력에 장면과 한·영 해설을 보탠다. 이미지 생성 모듈을 쓸 수 있고 사용자가 허용할 때만 진행한다. 짧게 완결되고 인물 REF가 준비된 이야기를 먼저 고른다. 규칙은 [주요 장면 룰북](../project/production/prod-02-myth-image-captions.md), 일본 신화의 반영본·누락 전승·REF·재검수는 [주요 장면 제작 인수인계](todo-23-myth-scenes-handoff.md)가 쥔다. `D:\feelandnote\remotion-assets\factions`의 필요한 자료를 DB·R2로 옮겨 검증한 뒤 백업 폴더를 폐기한다.
 
 전승 여닫이는 DB만 바꾸면 된다. 코드를 고쳤을 때만 [`oracle-web-deploy`](../../.agents/skills/oracle-web-deploy/SKILL.md) 스킬로 배포한다.

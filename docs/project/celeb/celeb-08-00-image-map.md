@@ -22,7 +22,7 @@ R2에 등록한 인물 이미지의 단일 원천은 서버 파일이며, DB의 
 | 아바타 | `celebs.avatar_url` | R2 `celebs/{id}/avatar.webp`; 원형·작은 카드·식별자 | [`celeb-08-01-avatar.md`](celeb-08-01-avatar.md), `celeb-avatar-register` 스킬 |
 | 아바타 작은 판 | 원본 아바타에서 파생 | 같은 R2 경로의 `avatar-sm.webp`; 작은 고정 크기 카드 | `packages/shared/src/constants/celeb-avatar-small.ts` |
 | 대표 사진 | `celebs.portrait_url` | R2 `celebs/{id}/photo.webp`; 인물 상세 입장부 | [`celeb-08-02-hero-photo.md`](celeb-08-02-hero-photo.md), `CELEB_HERO_PHOTO_SPEC` |
-| 각성 이미지 | `celebs.awakened_image_url` | R2 `celebs/{id}/awakened.webp`; 사용자 웹 소비 방식은 미확정 | 편집·표시·저장 규격은 [`CELEB_AWAKENED_IMAGE_SPEC`](../../../sw/web-bo/src/lib/celeb-awakened-image.ts), 사용자 웹 도입은 [`../../todo/celeb/README.md`](../../todo/celeb/README.md) |
+| 각성 이미지 | `celebs.awakened_image_url` | R2 `celebs/{id}/awakened.webp`; 사용자 웹 소비 방식은 미확정 | 편집·표시·저장 규격은 [`CELEB_AWAKENED_IMAGE_SPEC`](../../../sw/web-bo/src/lib/celeb-awakened-image.ts) |
 | 세력도감 개인화보 | `faction_members.image_url` | R2 `faction/{lv2Id}/celeb-{celebId}.webp`; 화면은 `faction_member_rows` 뷰에서 읽고 원본 비율로 표시 | [이미지 생성·발주 규칙](../production/prod-01-01-image-prompting.md) |
 | 세력도감 테마 이미지·기존 묶음 | `faction_lv2.team_images` | R2 `faction/{lv2Id}/team/…`; 표지·주요 장면과 기존 사진 묶음. 서비스 표시와 묶음 처리는 [`service-01-03-explore-faction.md`](../service/service-01-03-explore-faction.md) 「세력도감」이 쥔다 | 표지는 `faction-image` 스킬, 주요 장면은 [이미지 생성·발주 규칙](../production/prod-01-01-image-prompting.md) |
 | 관계 외부 인물 | `celeb_relations_external.image_url` | 명단 밖 인물 식별 이미지 | [`celeb-07-01-relations.md`](celeb-07-01-relations.md) |

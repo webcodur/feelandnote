@@ -34,6 +34,6 @@ ISBN·판본 키 없이 표지·출판사만 남은 행이 다른 저작이라 �
 
 `merge-works.mjs`로 합칠 때 판본 대응 근거 URL은 OpenLibrary가 아닌 독립 HTTPS 출처(Google Books 상세, 출판사, 도서관)여야 한다. 인물 카탈로그가 없는 작품을 합치면 그 작품의 언어 카드가 남는 작품의 판본으로 복사되므로, 대표로 쓰지 않을 카드에는 먼저 ISBN별 선정 제외 근거를 붙인다. 기록이 없는 중복 작품은 합치는 대신 `guardedCatalogExclusions`로 작품 전체를 제외한다.
 
-다른 보류 사항은 [인물 남은 작업](../todo/celeb/README.md#1-문서-없이-남은-판단)을 본다. 등장 도서가 없는 인물들은 이미 조사한 보류분이므로 새로운 조사 수단 없이 전체를 다시 조사하지 않는다.
+등장 도서가 없는 인물들은 이미 조사한 보류분이므로 새로운 조사 수단 없이 전체를 다시 조사하지 않는다.
 
 판정·등록은 [인물 도서 룰북](../project/celeb/celeb-02-05-figure-books.md), 작품 조사·재선정은 [figure-book-curation](../../.agents/skills/figure-book-curation/SKILL.md)을 따른다. 가격·구매 연결은 [제휴 판매 운영](../project/operations/ops-03-affiliate-commerce.md)을 따른다.

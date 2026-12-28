@@ -11,7 +11,7 @@
 
 | 층 | 화면 | 인물 링크 | 단일원천 |
 |---|---|---:|---|
-| 1 | 홈 | 12 (기록순) | `components/features/home/HomeFigureLinks.tsx` |
+| 1 | 홈 | 6 (검색 급증순) | `components/features/home/HomeFigureLinks.tsx` |
 | 2 | `/explore` | 24 (최근 30일 조회순, 유동) | `app/[locale]/(main)/explore/sections.tsx`의 `FigureLinksSection` |
 | 3 | `/explore/directory` | 전량 + 직군 명부 15장으로 분기 | `app/[locale]/(main)/explore/directory/` |
 | 4 | 인물 상세 ↔ 인물 상세 | 최대 12 (공개 관계 인물) | `app/[locale]/(main)/celeb/[slug]/RelatedFigureLinks.tsx` |
@@ -36,8 +36,8 @@
   크롤러에 보인다(`components/ui/CategoryTabFilter.tsx`). **접힌 것은 없는 것이다** — 아코디언·모달·탭·
   「더 보기」 뒤에 링크를 두면 색인에서 사라진다.
 - **신화·세력 주소**로 가는 전체 목록과 인물 상세의 소속 링크는 「신화·세력도감」 절이 쥔다.
-- **홈 링크 수를 늘리지 않는다**: 12를 24로 되돌리면 링크 하나의 무게가 옅어지고 화면에는 명단
-  벽이 선다. 커버리지는 3층(직군 명부)이 맡는다.
+- **홈 인물 링크는 빼지도 늘리지도 않는다**: 홈을 개편해도 인물 링크 구획은 남긴다. 늘리면 링크 하나의 무게가
+  옅어지고 화면에는 명단 벽이 선다. 커버리지는 3층(직군 명부)이 맡는다.
 
 ## 2. 사이트맵
 
@@ -54,7 +54,7 @@
 - **작품 상세 제외**: `/content/{uuid}`는 사이트맵에 넣지 않고 페이지 자체도 `noindex`다. 본문이 외부 서지와 겹치고 제출 URL의 대부분을 차지했다. 되돌리려면 작품 상세가 고유한 본문을 갖췄음을 먼저 보인다.
 - **분할 이유**: 종전 단일 파일은 9.21MiB로 네이버의 10MB 제한 직전이었다. 작품 제외 후에는 여유가 크지만, 인물 증가에 대비해 인덱스 구조는 유지한다. 기존 제출 주소 `/sitemap.xml`은 인덱스로 그대로다. [네이버 서치어드바이저 — RSS 및 사이트맵 제출](https://searchadvisor.naver.com/guide/request-feed)
 - **등재 기준**: 인물은 active이면서 `INDEXABLE_TIERS`에 포함된 티어만(`naver`). `celebs`는 그중 우선 명단이다(위 항목). 현행 인물 티어는 모두 고유한 상세 정보를 제공하므로 색인하며, 페이지 robots 기준과 사이트맵 기준은 같은 상수를 쓴다. 작품은 등재하지 않는다(위 항목)
-- **리다이렉트 스텁 제외**: `/explore/celebs`·`people`·`figure`·`celeb-feed`·`top-by-type`, `/agora` 미등재
+- **리다이렉트 스텁 제외**: `/explore/feed`·`/explore/celebs`·`people`·`figure`·`celeb-feed`·`top-by-type`, `/agora` 미등재
 - **페이지네이션**: PostgREST 기본 제한 1,000행 → 1,000행씩 반복 fetch
 - **hreflang**: ko, en, x-default. 페이지 HTML은 각 `generateMetadata`의 `alternates`가 같은 https 주소로 선언한다. next-intl 미들웨어의 `Link` 응답 헤더는 프록시 뒤 요청 주소로 만들어져 `http://`로 나가므로 `i18n/routing.ts`의 `alternateLinks: false`로 끈다.
 - **lastModified**: 인물은 `celebs.updated_at ?? created_at`을 사용한다. `updated_at`은 트리거 `touch_profile_updated_at`이 조회수·접속 시각·slug를 뺀 실제 열 변경에만 올린다. 정적 경로·기관 선정 화면은 정확한 수정 시각을 산출할 수 없어 기록하지 않는다. `new Date()` 폴백으로 매 재생성마다 "방금 수정됨"을 신고하지 않는다.

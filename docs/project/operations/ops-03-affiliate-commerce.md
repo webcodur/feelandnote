@@ -114,7 +114,7 @@ IGDB는 [상업 이용에도 무료라고 안내하지만 파트너십과 출처
 
 ## 7. 쿠팡
 
-[쿠팡 파트너스](https://partners.coupang.com/)는 최종 승인 상태다. 추적 ID는 `COUPANG_PARTNERS_ID`(`AF1873107`)다. 남은 비도서 상품 연결은 [`todo-02-coupang-links.md`](../../todo/todo-02-coupang-links.md)가 쥐고, 화면별 구성은 [기존 구성](ops-01-service-strategy.md#3-기존-구성과-주요-화면의-판매-방향)을 따른다.
+[쿠팡 파트너스](https://partners.coupang.com/)는 최종 승인 상태다. 추적 ID는 `COUPANG_PARTNERS_ID`(`AF1873107`)다. 비도서 상품은 운영에 연결하지 않았다. 화면별 구성은 [기존 구성](ops-01-service-strategy.md#3-기존-구성과-주요-화면의-판매-방향)을 따른다.
 
 - **도서 버튼은 그 책의 상품 페이지로 보낸다.** 구매 경유 경로(`/api/books/purchase`)가 파트너스 Open API 상품 검색(`coupangPartnersApi.ts`)으로 책을 찾아 상품 페이지(`link.coupang.com/re/AFFSDP`)로 보낸다. 쿠팡에 없는 책이면 API가 베개·과자 같은 무관한 추천 상품을 돌려주므로, 도서 분류이고 상품명에 제목이 든 낱권만 받는다(묶음·중고·원서 제외). 조회 결과는 서버 메모리에만 둔다(찾은 책 24시간, 못 찾은 책 1시간).
 - **못 찾거나 호출이 실패하면 파트너스 검색 경유지로 보낸다.** `coupangBookLink`가 `link.coupang.com/re/AFFSRP?lptag=<추적 ID>&pageKey=<검색어>`를 만든다. 경유지는 API 키 없이 24시간 추적 쿠키(`trac_lptag` 등)를 심고 검색 결과로 넘긴다. 파트너스 단축 링크(`link.coupang.com/a/…`)와는 링크 생성 때 붙는 `traceid` 유무만 다르다.

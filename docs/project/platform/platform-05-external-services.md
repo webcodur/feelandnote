@@ -24,7 +24,7 @@ Oracle VM에서 PostgreSQL·Auth·PostgREST를 직접 운영한다. 앱은 `pack
 - 진단은 `feelandnote-rest` 상태, 관리 서버 `/ready`·`/metrics`(컨테이너 네트워크의 3001), `docker logs --tail 200 feelandnote-rest`의 PGRST003·PGRST002·57014, `pg_stat_activity`의 authenticator 세션 순으로 본다. PostgreSQL이 정상이고 REST만 무응답이면 REST만 재시작한 뒤 스키마 캐시·대표 조회·실제 페이지를 확인한다.
 - 헬스체크는 관리 서버 `/ready`를 본다. REST의 `GET /`는 OpenAPI 생성이므로 반복 헬스체크에 쓰지 않는다. 로그는 반드시 `--tail`을 쓰고, 배치 SQL은 한 세션으로 묶는다.
 - 앱 REST는 `lib/db/restFetch.ts`로 응답 대기에 상한을 건다. 클라이언트는 자동 재시도·토큰 갱신 타이머를 만들지 않는다. 조회 오류를 행 없음과 분리해 캐시 함수에서 `throwOnQueryError`로 던지고, 공개 함수는 `withQueryFallback`으로 해당 요청만 대체한다. 실패를 빈 화면·404로 캐시하지 않는다. 회귀 검사는 `actions/library/curated.cache.test.ts`·`lib/db/restFetch.test.ts`다.
-- 건마다 SQL을 보내는 배치는 [`oracle-psql-session.ts`](../../../sw/web-bo/scripts/lib/oracle-psql-session.ts)로 접속 하나를 이어 쓴다. 남은 속도 작업은 [`todo-10-web-performance.md`](../../todo/todo-10-web-performance.md)가 쥔다.
+- 건마다 SQL을 보내는 배치는 [`oracle-psql-session.ts`](../../../sw/web-bo/scripts/lib/oracle-psql-session.ts)로 접속 하나를 이어 쓴다.
 
 ### 1.2 Cloudflare 앞단 캐시
 
@@ -105,7 +105,7 @@ Oracle VM에서 PostgreSQL·Auth·PostgREST를 직접 운영한다. 앱은 `pack
 | MUSIC | **Apple iTunes Search API / Apple Music** | 정상 (`itunes-music.ts`) |
 | 뉴스·블로그·이미지 | 네이버 검색 | 정상 (`naver-news.ts`·`naver-blog.ts`·`naver-image.ts`) |
 
-TMDB·IGDB의 API 키 발급과 상업 이용 절차는 별개다. feelandnote의 문의 진행 상태는 [사용자 웹 남은 작업](../../todo/todo-01-web.md#1-구현)이 쥔다.
+TMDB·IGDB의 API 키 발급과 상업 이용 절차는 별개다. feelandnote는 두 곳 모두 상업 계약을 맺지 않았다. TMDB에는 두 차례 문의했고 회신을 확인하지 못했다. IGDB는 상업 파트너 API도 무료라고 회신하며 계약에 필요한 정보(프로젝트명·이용 방식·공개 URL·개인/법인 구분·서명자·Client ID·연락 이메일)를 요청했고, 아직 답하지 않았다.
 
 - **TMDB**: [공식 FAQ](https://developer.themoviedb.org/docs/faq)는 계정 설정에서 API 키를 발급하고, 상업용 데이터·이미지 라이선스는 운영 국가를 포함해 `sales@themoviedb.org`로 문의하도록 안내한다. 키가 발급됐다는 사실만으로 상업 이용 허가를 받은 것으로 판단하지 않는다.
 - **IGDB**: [공식 Partnership 안내](https://api-docs.igdb.com/#partnership)는 상업 계약 등록을 `partner@igdb.com`으로 요청하도록 안내한다. [Business FAQ](https://api-docs.igdb.com/#business-related-faq)는 상업용 API도 무료이며 사용자에게 보이는 고정 위치에 출처를 표시하도록 한다. Twitch 개발자 포털의 앱 등록·자격증명 발급은 이 파트너 등록과 별개다.

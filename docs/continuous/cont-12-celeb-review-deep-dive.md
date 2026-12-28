@@ -1,6 +1,6 @@
 # 인물 감상배경 딥다이브
 
-인물×작품 감상경위(`review`·`review_en`)를 여유가 날 때마다 원문 수준으로 깊게 만드는 지속 과제다. 작성·감사 규칙은 [`celeb-02-03-content-review.md`](../project/celeb/celeb-02-03-content-review.md)·[`celeb-02-04-content-audit.md`](../project/celeb/celeb-02-04-content-audit.md), 영상→DB 흡수는 [`remo-db-review-backfill`](../../.agents/skills/remo-db-review-backfill/SKILL.md)이 쥔다. 이 문서는 규칙을 복제하지 않고 어디까지 갔는지만 기록한다.
+인물×작품 감상경위(`review`·`review_en`)를 여유가 날 때마다 원문 수준으로 깊게 만드는 지속 과제다. 작성·감사 규칙은 [`celeb-02-03-content-review.md`](../project/celeb/celeb-02-03-content-review.md)·[`celeb-02-04-content-audit.md`](../project/celeb/celeb-02-04-content-audit.md), 영상→DB 흡수는 [`remo-db-review-backfill`](../../.agents/skills/remo-db-review-backfill/SKILL.md)이 쥔다. 이 문서는 규칙을 복제하지 않고 어디까지 갔는지만 기록한다. 본인 말 없이 재서술로만 쓴 감상을 원문 발췌형으로 바꾸는 일도 이 과제가 맡는다.
 
 ## 1. 최초 등록 때 다 하지 않는 이유
 
