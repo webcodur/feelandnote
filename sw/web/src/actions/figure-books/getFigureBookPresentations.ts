@@ -1,6 +1,6 @@
 'use server'
 
-import { getBookIntroduction } from '@/actions/contents/fetchBookMetadata'
+import { getBookIntroductionEntry } from '@/actions/contents/fetchBookMetadata'
 import { getFigureBooksForCeleb, type FigureBookContent } from './getFigureBooks'
 import { pickDisplayFigureBooks } from '@/lib/celeb/authoredBooks'
 
@@ -18,10 +18,14 @@ export async function getFigureBookPresentationsForCeleb(
   if (!first || !edition?.bookIntroduction) return sources
   try {
     const { isbn, source, sourceUrl } = edition.bookIntroduction
-    const description = await getBookIntroduction(isbn, locale, source, sourceUrl)
+    const resolved = await getBookIntroductionEntry(isbn, locale, source, sourceUrl)
     return sources.map((source) => source.id !== first.id ? source : {
       ...source,
-      editions: source.editions.map((item) => item.id !== edition.id ? item : { ...item, description }),
+      editions: source.editions.map((item) => item.id !== edition.id ? item : {
+        ...item,
+        description: resolved?.description ?? null,
+        ...(resolved ? { introductionAttribution: resolved.attribution } : {}),
+      }),
     })
   } catch (error) {
     console.error('[getFigureBookPresentationsForCeleb]', edition.isbn, error)

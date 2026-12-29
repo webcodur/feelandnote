@@ -32,10 +32,13 @@ function fixture(description: string | null, metadata: Record<string, unknown> =
     '@/lib/cache': { cachedDetail: (_tag: string, _id: string, _keys: string[], read: () => unknown) => read(),
       throwOnQueryError: () => {}, withQueryFallback: (_label: string, read: () => unknown) => read() },
     './fetchContentMetadata': { fetchContentMetadata: async () => { externalCalls++; return { metadata: null } } },
-    './fetchBookMetadata': { getBookIntroduction: async () => {
+    './fetchBookMetadata': { getBookIntroductionEntry: async () => {
       externalCalls++
       if (introductionError) throw introductionError
-      return book ? '정상적으로 조회한 책 소개입니다.' : null
+      return book ? {
+        description: '정상적으로 조회한 책 소개입니다.',
+        attribution: { provider: 'yes24', url: 'https://www.yes24.com/product/goods/1', translated: false },
+      } : null
     } },
     './fetchMusicIntros': { fetchMusicIntros: async () => { externalCalls++; return [] } },
     '@/lib/developer-mode': { isDeveloperMode: () => false },

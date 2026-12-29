@@ -10,7 +10,7 @@ import { CACHE_TAGS } from '@feelandnote/shared/constants/cache-tags'
 import { createStaticClient } from '@/lib/db/static'
 import { cachedDetail, throwOnQueryError, withQueryFallback } from '@/lib/cache'
 import { fetchContentMetadata } from './fetchContentMetadata'
-import { getBookIntroduction } from './fetchBookMetadata'
+import { getBookIntroductionEntry } from './fetchBookMetadata'
 import { isDeveloperMode } from '@/lib/developer-mode'
 import { resolveBookIsbn, selectBookIntroduction, mediaIntroductionAttribution, type BookIntroductionReference, type BookIntroductionAttribution } from '@/lib/utils/book-description'
 import { withoutBookDescription } from '@feelandnote/shared/lib/book-metadata'
@@ -290,6 +290,10 @@ async function completeContentBrief(brief: ContentBrief | null, contentId: strin
 async function withBookIntroduction(brief: ContentBrief | null, locale: string): Promise<ContentBrief | null> {
   if (!brief?.bookIntroduction) return brief
   const { isbn, source, sourceUrl, storedText } = brief.bookIntroduction
-  const description = await getBookIntroduction(isbn, locale, source, sourceUrl, storedText)
-  return { ...brief, description }
+  const resolved = await getBookIntroductionEntry(isbn, locale, source, sourceUrl, storedText)
+  return {
+    ...brief,
+    description: resolved?.description ?? null,
+    ...(resolved ? { introductionAttribution: resolved.attribution } : {}),
+  }
 }

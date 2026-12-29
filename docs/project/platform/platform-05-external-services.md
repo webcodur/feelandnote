@@ -164,7 +164,7 @@ TMDB·IGDB의 API 키 발급과 상업 이용 절차는 별개다. feelandnote�
 | `description` | 표식 `YES24`만 저장하고 화면에서 같은 ISBN 상품의 소개를 다시 읽는다 |
 | `sources.primary` | `yes24_book` |
 
-- 기존 `KAKAO` 표식 소개는 전환 뒤 같은 ISBN의 YES24 소개로 읽고 출처도 YES24로 적는다. `DAUM` 표식은 다음 웹 상세라 그대로 둔다.
+- 기존 `DAUM` 표식과 신규 한국어 소개 선정은 다음 모바일 웹(`m.search.daum.net`)을 거치지 않고 같은 ISBN의 YES24 전문을 먼저 조회하며, YES24에 없을 때만 종료 전(`27.04.02`)까지 카카오 API로 보완하고 실제 응답 출처를 표시한다. 종료 뒤에는 기존 `KAKAO`·`DAUM` 표식 모두 YES24 단독으로 읽는다.
 - 운영 키는 `YES24_API_KEY`다(기본 키 하루 2만 회·초당 10회). 소개는 서버 캐시에 최대 7일(`STATIC_REVALIDATE`) 둔다.
 - 전환 뒤 남은 일:
   - `sw/web-bo/.env`에는 `YES24_API_KEY`가 없다. 백오피스 검색·등록을 쓰려면 넣는다.

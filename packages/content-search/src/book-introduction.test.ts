@@ -34,8 +34,19 @@ function kakaoResponse(description = '짧은 한국어 소개입니다.', isbn =
   })
 }
 
-function daumResponse(description: string) {
-  return new Response(`<div class="info_desc"><p class="desc">${description}</p></div>`)
+function yes24Response(description: string | null, isbn = ISBN) {
+  return Response.json({
+    success: true,
+    data: {
+      items: description === null ? [] : [{
+        itemId: 991122, title: '책 제목', author: '저자 저', publisher: '출판사',
+        isbn13: isbn, publishDate: '20240101', itemStatus: '판매중', goodsType: '도서',
+        link: 'https://www.yes24.com/product/goods/991122',
+        contentDetail: { bookIntroduction: description },
+      }],
+      totalCount: description === null ? 0 : 1,
+    },
+  })
 }
 
 test('브라우저 계약은 허용된 네 출처만 인식한다', () => {
@@ -44,14 +55,29 @@ test('브라우저 계약은 허용된 네 출처만 인식한다', () => {
   for (const value of ['PUBLISHER', 'kakao', '', null, {}, 1]) assert.equal(isBookIntroductionSource(value), false)
 })
 
-test('자동 한국어 선정은 같은 ISBN의 실제 소개 본문 중 긴 것을 선택한다', async (t) => {
-  t.mock.method(globalThis, 'fetch', async (url: Parameters<typeof fetch>[0]) => String(url).includes('dapi.kakao.com')
-    ? kakaoResponse()
-    : daumResponse('검색 소개보다 더 길게 이어지는 한국어 책 소개입니다. 마지막 문장까지 읽을 수 있습니다.'))
-  const result = await introductions.fetchBookIntroduction({ isbn: '8994228349', locale: 'ko' })
-  assert.equal(result.source, 'DAUM')
-  assert.equal(result.sourceUrl, DAUM)
-  assert.match(result.description!, /마지막 문장/)
+test('자동 한국어 선정은 다음 웹을 거치지 않고 YES24 전문을 우선 선택한다', async (t) => {
+  const prevYes24 = process.env.YES24_API_KEY
+  process.env.YES24_API_KEY = 'test-yes24-key'
+  const calls: string[] = []
+  try {
+    t.mock.method(globalThis, 'fetch', async (url: Parameters<typeof fetch>[0]) => {
+      const target = String(url)
+      calls.push(target)
+      assert.doesNotMatch(target, /daum\.net/)
+      if (target.includes('apis.yes24.com')) {
+        return yes24Response('예스24에서 가져온 긴 한국어 책 소개입니다. 마지막 문장까지 읽을 수 있습니다.')
+      }
+      throw new Error(`unexpected url: ${target}`)
+    })
+    const result = await introductions.fetchBookIntroduction({ isbn: '8994228349', locale: 'ko' })
+    assert.equal(result.source, 'YES24')
+    assert.equal(result.sourceUrl, 'https://www.yes24.com/product/goods/991122')
+    assert.match(result.description!, /마지막 문장/)
+    assert.equal(calls.length, 1)
+  } finally {
+    if (prevYes24 === undefined) delete process.env.YES24_API_KEY
+    else process.env.YES24_API_KEY = prevYes24
+  }
 })
 
 test('KAKAO 지정은 다음에 접속하지 않는다', async (t) => {
@@ -68,35 +94,98 @@ test('KAKAO 지정은 다음에 접속하지 않는다', async (t) => {
   assert.equal(new URL(result.sourceUrl!).searchParams.get('query'), ISBN)
 })
 
-test('DAUM 주소가 있으면 카카오와 ISBN 없이 저장한 다음 주소만 조회한다', async (t) => {
-  const calls: string[] = []
-  t.mock.method(globalThis, 'fetch', async (url: Parameters<typeof fetch>[0], options?: Parameters<typeof fetch>[1]) => {
-    calls.push(String(url))
-    assert.equal(String(url), DAUM)
-    assert.equal(options?.redirect, 'error')
-    return daumResponse('다음에서 직접 가져온 한국어 소개입니다.')
-  })
-  const result = await introductions.fetchBookIntroduction({ locale: 'ko', source: 'DAUM', sourceUrl: DAUM })
-  assert.equal(result.description, '다음에서 직접 가져온 한국어 소개입니다.')
-  assert.equal(calls.length, 1)
+test('DAUM 표식은 다음 웹을 거치지 않고 YES24 전문 → 카카오 API 순으로 조회한다', async (t) => {
+  const prevYes24 = process.env.YES24_API_KEY
+  process.env.YES24_API_KEY = 'test-yes24-key'
+  try {
+    const calls: string[] = []
+    let yes24Body: string | null = '예스24에서 가져온 전문 한국어 소개입니다.'
+    let kakaoBody = '카카오에서 보완한 한국어 소개입니다.'
+    t.mock.method(globalThis, 'fetch', async (url: Parameters<typeof fetch>[0]) => {
+      const target = String(url)
+      calls.push(target)
+      assert.doesNotMatch(target, /daum\.net/)
+      if (target.includes('apis.yes24.com')) return yes24Response(yes24Body)
+      if (target.includes('dapi.kakao.com')) return kakaoResponse(kakaoBody)
+      throw new Error(`unexpected url: ${target}`)
+    })
+
+    // 1. YES24가 있으면 다음 웹·카카오 모두 건드리지 않고 YES24 전문과 상품 링크를 돌려준다
+    const fromYes24 = await introductions.fetchBookIntroduction({ locale: 'ko', source: 'DAUM', sourceUrl: DAUM })
+    assert.deepEqual(fromYes24, {
+      source: 'YES24',
+      sourceUrl: 'https://www.yes24.com/product/goods/991122',
+      description: '예스24에서 가져온 전문 한국어 소개입니다.',
+    })
+    assert.equal(calls.length, 1)
+
+    // 2. YES24에 없으면 종료 전(27.04.02)까지 카카오 API로 보완한다
+    yes24Body = null
+    const fromKakao = await introductions.fetchBookIntroduction({ isbn: ISBN, locale: 'ko', source: 'DAUM', sourceUrl: DAUM })
+    assert.equal(fromKakao.source, 'KAKAO')
+    assert.equal(fromKakao.description, '카카오에서 보완한 한국어 소개입니다.')
+    assert.equal(new URL(fromKakao.sourceUrl!).searchParams.get('query'), ISBN)
+
+    // 3. YES24·카카오 모두 정상 응답이지만 소개가 없으면 예외 대신 빈 소개를 돌려준다
+    kakaoBody = ''
+    const emptyBoth = await introductions.fetchBookIntroduction({ isbn: ISBN, locale: 'ko', source: 'DAUM', sourceUrl: DAUM })
+    assert.equal(emptyBoth.description, null)
+
+    // 4. ISBN이 전혀 없으면 외부 호출 없이 빈 소개를 돌려준다
+    calls.length = 0
+    const noIsbnDaum = 'https://m.search.daum.net/search?w=bookpage&bookId=123&tab=introduction&q=%EC%B1%85'
+    const noIsbn = await introductions.fetchBookIntroduction({ locale: 'ko', source: 'DAUM', sourceUrl: noIsbnDaum })
+    assert.equal(noIsbn.description, null)
+    assert.equal(calls.length, 0)
+  } finally {
+    if (prevYes24 === undefined) delete process.env.YES24_API_KEY
+    else process.env.YES24_API_KEY = prevYes24
+  }
 })
 
-test('다음 장애는 자동선정에서만 검증된 카카오 소개로 대체한다', async (t) => {
-  t.mock.method(globalThis, 'fetch', async (url: Parameters<typeof fetch>[0]) => {
-    if (String(url).includes('dapi.kakao.com')) return kakaoResponse()
-    throw new Error('Daum timeout')
-  })
-  const automatic = await introductions.fetchBookIntroduction({ isbn: ISBN, locale: 'ko' })
-  assert.equal(automatic.source, 'KAKAO')
-  await assert.rejects(introductions.fetchBookIntroduction({ locale: 'ko', source: 'DAUM', sourceUrl: DAUM }), /timeout/)
+test('YES24 장애 시 카카오 API로 보완하고, 양쪽 모두 실패하면 장애를 전달한다', async (t) => {
+  const prevYes24 = process.env.YES24_API_KEY
+  process.env.YES24_API_KEY = 'test-yes24-key'
+  try {
+    let kakaoFails = false
+    t.mock.method(globalThis, 'fetch', async (url: Parameters<typeof fetch>[0]) => {
+      const target = String(url)
+      if (target.includes('apis.yes24.com')) return new Response('', { status: 503 })
+      if (target.includes('dapi.kakao.com')) return kakaoFails ? new Response('', { status: 502 }) : kakaoResponse()
+      throw new Error(`unexpected url: ${target}`)
+    })
+    const recovered = await introductions.fetchBookIntroduction({ isbn: ISBN, locale: 'ko', source: 'DAUM', sourceUrl: DAUM })
+    assert.equal(recovered.source, 'KAKAO')
+    assert.equal(recovered.description, '짧은 한국어 소개입니다.')
+
+    kakaoFails = true
+    await assert.rejects(
+      introductions.fetchBookIntroduction({ isbn: ISBN, locale: 'ko', source: 'DAUM', sourceUrl: DAUM }),
+      /502/,
+    )
+  } finally {
+    if (prevYes24 === undefined) delete process.env.YES24_API_KEY
+    else process.env.YES24_API_KEY = prevYes24
+  }
 })
 
-test('잘렸을 수 있는 긴 카카오 소개는 다음 장애의 대체값으로 고르지 않는다', async (t) => {
-  t.mock.method(globalThis, 'fetch', async (url: Parameters<typeof fetch>[0]) => {
-    if (String(url).includes('dapi.kakao.com')) return kakaoResponse('잘린 한국어 소개'.repeat(40))
-    throw new Error('Daum timeout')
-  })
-  await assert.rejects(introductions.fetchBookIntroduction({ isbn: ISBN, locale: 'ko' }), /timeout/)
+test('KAKAO 지정 실패 시 YES24 키가 있으면 YES24 전문으로 대체한다', async (t) => {
+  const prevYes24 = process.env.YES24_API_KEY
+  process.env.YES24_API_KEY = 'test-yes24-key'
+  try {
+    t.mock.method(globalThis, 'fetch', async (url: Parameters<typeof fetch>[0]) => {
+      const target = String(url)
+      if (target.includes('dapi.kakao.com')) return new Response('', { status: 503 })
+      if (target.includes('apis.yes24.com')) return yes24Response('예스24 자동 대체 소개입니다.')
+      throw new Error(`unexpected url: ${target}`)
+    })
+    const kakaoFallback = await introductions.fetchBookIntroduction({ isbn: ISBN, locale: 'ko', source: 'KAKAO' })
+    assert.equal(kakaoFallback.source, 'YES24')
+    assert.equal(kakaoFallback.description, '예스24 자동 대체 소개입니다.')
+  } finally {
+    if (prevYes24 === undefined) delete process.env.YES24_API_KEY
+    else process.env.YES24_API_KEY = prevYes24
+  }
 })
 
 test('잘림 길이에 닿은 카카오 소개는 마지막 문장 끝까지만 쓴다', () => {
@@ -115,27 +204,33 @@ test('카카오 출처를 고정한 조회도 잘린 꼬리를 내보내지 않�
   assert.equal(result.description, '완결된 문장입니다. '.repeat(25).trim())
 })
 
-test('자동선정도 유효한 카카오 소개 없이 다음이 실패하면 장애를 전달한다', async (t) => {
-  t.mock.method(globalThis, 'fetch', async (url: Parameters<typeof fetch>[0]) => String(url).includes('dapi.kakao.com')
-    ? kakaoResponse('') : new Response('', { status: 503 }))
-  await assert.rejects(introductions.fetchBookIntroduction({ isbn: ISBN, locale: 'ko' }), /503/)
-})
-
-test('다음의 긴 HTML과 영문 본문을 긴 한국어 소개로 선택하지 않는다', async (t) => {
-  const fetchMock = t.mock.method(globalThis, 'fetch', async (url: Parameters<typeof fetch>[0]) => String(url).includes('dapi.kakao.com')
-    ? kakaoResponse() : new Response(`<main>${'광고'.repeat(500)}</main>`))
-  assert.equal((await introductions.fetchBookIntroduction({ isbn: ISBN, locale: 'ko' })).source, 'KAKAO')
-  fetchMock.mock.mockImplementation(async (url: Parameters<typeof fetch>[0]) => String(url).includes('dapi.kakao.com')
-    ? kakaoResponse() : daumResponse('This is a very long English introduction that must not replace the Korean description.'))
-  assert.equal((await introductions.fetchBookIntroduction({ isbn: ISBN, locale: 'ko' })).source, 'KAKAO')
+test('YES24 영문 본문과 비소개는 한국어 소개로 채택하지 않고 카카오로 보완한다', async (t) => {
+  const prevYes24 = process.env.YES24_API_KEY
+  process.env.YES24_API_KEY = 'test-yes24-key'
+  try {
+    t.mock.method(globalThis, 'fetch', async (url: Parameters<typeof fetch>[0]) => String(url).includes('apis.yes24.com')
+      ? yes24Response('This is a very long English introduction that must not replace the Korean description.')
+      : kakaoResponse())
+    assert.equal((await introductions.fetchBookIntroduction({ isbn: ISBN, locale: 'ko' })).source, 'KAKAO')
+  } finally {
+    if (prevYes24 === undefined) delete process.env.YES24_API_KEY
+    else process.env.YES24_API_KEY = prevYes24
+  }
 })
 
 test('동일 ISBN 결과가 없으면 다른 책의 소개를 조회하거나 선택하지 않는다', async (t) => {
-  const fetchMock = t.mock.method(globalThis, 'fetch', async () => kakaoResponse('다른 책의 소개', '9788970446653'))
-  assert.deepEqual(await introductions.fetchBookIntroduction({ isbn: ISBN, locale: 'ko' }), {
-    source: null, sourceUrl: null, description: null,
-  })
-  assert.equal(fetchMock.mock.callCount(), 1)
+  const prevYes24 = process.env.YES24_API_KEY
+  delete process.env.YES24_API_KEY
+  try {
+    const fetchMock = t.mock.method(globalThis, 'fetch', async () => kakaoResponse('다른 책의 소개', '9788970446653'))
+    assert.deepEqual(await introductions.fetchBookIntroduction({ isbn: ISBN, locale: 'ko' }), {
+      source: null, sourceUrl: null, description: null,
+    })
+    assert.equal(fetchMock.mock.callCount(), 1)
+  } finally {
+    if (prevYes24 === undefined) delete process.env.YES24_API_KEY
+    else process.env.YES24_API_KEY = prevYes24
+  }
 })
 
 test('자동 영문 선정은 OpenLibrary의 실제 작품 소개 주소를 반환하고 재조회에 재사용한다', async (t) => {
@@ -226,15 +321,22 @@ test('OpenLibrary 리다이렉트는 동일 호스트의 책 경로만 따라간
 })
 
 test('고정 출처의 404는 소개 누락이며 HTTP 장애와 구별한다', async (t) => {
-  const fetchMock = t.mock.method(globalThis, 'fetch', async () => new Response('', { status: 404 }))
-  assert.deepEqual(await introductions.fetchBookIntroduction({ locale: 'ko', source: 'DAUM', sourceUrl: DAUM }), {
-    source: 'DAUM', sourceUrl: DAUM, description: null,
-  })
-  assert.equal((await introductions.fetchBookIntroduction({ locale: 'en', source: 'OPEN', sourceUrl: 'https://openlibrary.org/works/OL1W' })).description, null)
-  fetchMock.mock.mockImplementation(async () => Response.json({}))
-  assert.equal((await introductions.fetchBookIntroduction({ locale: 'en', source: 'OPEN', sourceUrl: 'https://openlibrary.org/works/OL1W' })).description, null)
-  fetchMock.mock.mockImplementation(async () => new Response('', { status: 429 }))
-  await assert.rejects(introductions.fetchBookIntroduction({ locale: 'en', source: 'OPEN', sourceUrl: 'https://openlibrary.org/works/OL1W' }), /429/)
+  const prevYes24 = process.env.YES24_API_KEY
+  process.env.YES24_API_KEY = 'test-yes24-key'
+  try {
+    const fetchMock = t.mock.method(globalThis, 'fetch', async () => new Response('', { status: 404 }))
+    assert.deepEqual(await introductions.fetchBookIntroduction({ isbn: ISBN, locale: 'ko', source: 'YES24' }), {
+      source: 'YES24', sourceUrl: null, description: null,
+    })
+    assert.equal((await introductions.fetchBookIntroduction({ locale: 'en', source: 'OPEN', sourceUrl: 'https://openlibrary.org/works/OL1W' })).description, null)
+    fetchMock.mock.mockImplementation(async () => Response.json({}))
+    assert.equal((await introductions.fetchBookIntroduction({ locale: 'en', source: 'OPEN', sourceUrl: 'https://openlibrary.org/works/OL1W' })).description, null)
+    fetchMock.mock.mockImplementation(async () => new Response('', { status: 429 }))
+    await assert.rejects(introductions.fetchBookIntroduction({ locale: 'en', source: 'OPEN', sourceUrl: 'https://openlibrary.org/works/OL1W' }), /429/)
+  } finally {
+    if (prevYes24 === undefined) delete process.env.YES24_API_KEY
+    else process.env.YES24_API_KEY = prevYes24
+  }
 })
 
 test('비소개 SSoT 규칙은 복각본·발췌·서지규격·형식문구·제목반복을 걸러내고 정상 소개는 통과시킨다', () => {

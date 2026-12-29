@@ -110,16 +110,33 @@ function introductionDisplayUrl(url: string | null): string | null {
   return page.toString()
 }
 
+export function bookIntroductionAttributionForSource(
+  source: BookIntroductionSource,
+  sourceUrl: string | null | undefined,
+  isbn?: string | null,
+): BookIntroductionAttribution {
+  const safeUrl = introductionDisplayUrl(safeSourceUrl(sourceUrl))
+  const normalizedIsbn = normalizeBookIsbn(isbn)
+  if ((source === 'KAKAO' || source === 'DAUM') && koBookSource() === 'yes24_book') {
+    return { provider: 'yes24', url: normalizedIsbn ? `https://www.yes24.com/Product/Search?query=${normalizedIsbn}` : null, translated: false }
+  }
+  if (source === 'YES24') {
+    return {
+      provider: 'yes24',
+      url: safeUrl ?? (normalizedIsbn ? `https://www.yes24.com/Product/Search?query=${normalizedIsbn}` : null),
+      translated: false,
+    }
+  }
+  return { provider: MARKER_PROVIDER[source], url: safeUrl, translated: false }
+}
+
 function introductionAttribution(row: StoredBookIntroduction): BookIntroductionAttribution {
   const source = fields(row.sources), description = fields(source.description)
   const originalUrl = originalIntroductionUrl(source)
   const url = introductionDisplayUrl(originalUrl)
   // 예약값은 조회할 원천 자체다. 이전 본문에 남았던 번역 표식으로 바꾸지 않는다.
   if (isBookIntroductionSource(row.description)) {
-    // 카카오 API가 끝나면 KAKAO 표식 소개는 같은 ISBN의 YES24 소개로 읽는다(book-introduction.ts). 출처도 YES24로 적는다.
-    const isbn = normalizeBookIsbn(row.isbn)
-    if (row.description === 'KAKAO' && koBookSource() === 'yes24_book') return { provider: 'yes24', url: isbn ? `https://www.yes24.com/Product/Search?query=${isbn}` : null, translated: false }
-    return { provider: MARKER_PROVIDER[row.description], url, translated: false }
+    return bookIntroductionAttributionForSource(row.description, originalUrl, row.isbn)
   }
   const translationValues = [source.description_translation, source.descriptionTranslation]
   const methods = [source.description_method, description.type, description.method]

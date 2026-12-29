@@ -1,5 +1,4 @@
 import {
-  fetchDaumBookDescription,
   getDaumMobileDetailUrl,
   KAKAO_CONTENTS_CUT_LENGTH,
   getKakaoBookByIsbn,
@@ -72,6 +71,53 @@ async function yes24Introduction(isbn: string | null, locale: 'ko'): Promise<Boo
   return { source: 'YES24', sourceUrl: book?.metadata.link ?? null, description: forLocale(book?.metadata.description, locale) }
 }
 
+async function kakaoIntroduction(isbn: string, locale: 'ko'): Promise<BookIntroduction | null> {
+  const book = await getKakaoBookByIsbn(isbn)
+  if (!book) return null
+  const description = trimKakaoContents(forLocale(book.metadata.description, locale))
+  return { source: 'KAKAO', sourceUrl: kakaoSourceUrl(isbn), description }
+}
+
+/** YES24 전문을 먼저 조회하고, 없거나 실패하면 종료 전(27.04.02)까지 카카오 API로 보완한다. */
+async function yes24ThenKakaoIntroduction(
+  isbn: string | null,
+  locale: 'ko',
+  requestedSource: BookIntroductionSource | null,
+): Promise<BookIntroduction> {
+  if (!isbn) return { ...EMPTY, source: requestedSource }
+  let attempted = false
+  let lastError: unknown = null
+
+  if (process.env.YES24_API_KEY?.trim()) {
+    attempted = true
+    try {
+      const yes24 = await yes24Introduction(isbn, locale)
+      if (yes24.description) return yes24
+    } catch (error) {
+      lastError = error
+    }
+  }
+
+  if (koBookSource() === 'kakao_book') {
+    try {
+      const kakao = await kakaoIntroduction(isbn, locale)
+      attempted = true
+      if (kakao?.description) return kakao
+      lastError = null
+    } catch (error) {
+      const missingKakaoKey = error instanceof Error && error.message.includes('KAKAO_REST_API_KEY')
+      if (!attempted || !missingKakaoKey) {
+        attempted = true
+        lastError = error
+      }
+    }
+  }
+
+  if (lastError) throw lastError
+  if (!requestedSource) return { ...EMPTY }
+  return { source: process.env.YES24_API_KEY?.trim() ? 'YES24' : requestedSource, sourceUrl: null, description: null }
+}
+
 /** 최초에는 유효한 소개를 골라 출처를 반환하고, 출처가 있으면 그곳만 다시 조회한다. */
 export async function fetchBookIntroduction(input: {
   isbn?: string | null
@@ -109,39 +155,31 @@ export async function fetchBookIntroduction(input: {
     isbn = isbn ?? sourceIsbn
   }
   if (source === 'DAUM' && input.sourceUrl) {
-    const sourceUrl = getDaumMobileDetailUrl(input.sourceUrl)
-    if (!sourceUrl) throw new Error('Invalid Daum book URL')
-    const urlIsbn = toIsbn13(new URL(sourceUrl).searchParams.get('q') ?? '')
+    const validatedDaumUrl = getDaumMobileDetailUrl(input.sourceUrl)
+    if (!validatedDaumUrl) throw new Error('Invalid Daum book URL')
+    const urlIsbn = toIsbn13(new URL(validatedDaumUrl).searchParams.get('q') ?? '')
     if (isbn && urlIsbn && isbn !== urlIsbn) throw new Error('Daum source ISBN does not match the selected book')
-    return { source, sourceUrl, description: forLocale(await fetchDaumBookDescription(sourceUrl), locale) }
+    isbn = isbn ?? urlIsbn
   }
-  // 카카오 API가 끝나면 새 등록과 KAKAO 표식 소개는 같은 ISBN의 YES24 소개로 답한다. DAUM 표식은 다음 웹 상세라 그대로 둔다.
-  if (source === 'YES24' || ((source === 'KAKAO' || !source) && koBookSource() === 'yes24_book')) {
+  // 카카오 API가 끝나면 새 등록과 기존 KAKAO·DAUM 표식 소개는 모두 같은 ISBN의 YES24 소개로 답한다.
+  if (source === 'YES24' || koBookSource() === 'yes24_book') {
     const result = await yes24Introduction(isbn, locale)
     return result.description || source ? result : { ...EMPTY }
   }
-  if (!isbn) return { ...EMPTY, source: source ?? null }
+  // 다음 모바일 웹(m.search.daum.net)은 상시 403 차단이라 거치지 않고 YES24 전문 → 카카오 API 순으로 읽는다.
+  if (source === 'DAUM' || !source) {
+    return yes24ThenKakaoIntroduction(isbn, locale, source ?? null)
+  }
+  if (!isbn) return { ...EMPTY, source }
 
-  const book = await getKakaoBookByIsbn(isbn)
-  if (!book) return { source: source ?? null, sourceUrl: source === 'KAKAO' ? kakaoSourceUrl(isbn) : null, description: null }
-  const kakaoContents = forLocale(book.metadata.description, locale)
-  const kakaoDescription = trimKakaoContents(kakaoContents)
-  const kakao: BookIntroduction = { source: 'KAKAO', sourceUrl: kakaoSourceUrl(isbn), description: kakaoDescription }
-  if (source === 'KAKAO') return kakao
-
-  const sourceUrl = getDaumMobileDetailUrl(book.metadata.link)
-  let daumDescription: string | null = null
-  if (sourceUrl) {
-    try {
-      daumDescription = forLocale(await fetchDaumBookDescription(sourceUrl), locale)
-    } catch (error) {
-      // 잘렸을 수 있는 카카오 소개를 대체값으로 고르면 일시 장애가 잘린 소개를 출처로 굳힌다.
-      if (source === 'DAUM' || !kakaoContents || kakaoContents.length >= KAKAO_CONTENTS_CUT_LENGTH) throw error
+  try {
+    const kakao = await kakaoIntroduction(isbn, locale)
+    if (!kakao) return { source: 'KAKAO', sourceUrl: kakaoSourceUrl(isbn), description: null }
+    return kakao
+  } catch (error) {
+    if (process.env.YES24_API_KEY?.trim()) {
+      return yes24Introduction(isbn, locale)
     }
+    throw error
   }
-  if (source === 'DAUM') return { source, sourceUrl, description: daumDescription }
-  if (daumDescription && daumDescription.length > (kakaoDescription?.length ?? 0)) {
-    return { source: 'DAUM', sourceUrl, description: daumDescription }
-  }
-  return kakaoDescription ? kakao : { ...EMPTY }
 }

@@ -29,7 +29,7 @@ import {
   pickIntroForLocale,
   stripLocalizedMeta,
 } from '@/lib/utils/content-locale-text'
-import { getBookIntroduction } from './fetchBookMetadata'
+import { getBookIntroductionEntry } from './fetchBookMetadata'
 import { isDeveloperMode } from '@/lib/developer-mode'
 import { resolveBookIsbn, selectBookIntroduction, type BookIntroductionReference, type BookIntroductionAttribution } from '@/lib/utils/book-description'
 import { withoutBookDescription } from '@feelandnote/shared/lib/book-metadata'
@@ -388,10 +388,11 @@ async function withBookIntroduction(
   const { isbn, source, sourceUrl, storedText } = content.bookIntroduction
   try {
     const introLocale = source === 'OPEN' ? 'en' : 'ko'
-    const description = await getBookIntroduction(isbn, introLocale, source, sourceUrl, storedText)
+    const resolved = await getBookIntroductionEntry(isbn, introLocale, source, sourceUrl, storedText)
     return {
       ...content,
-      description: description ?? undefined,
+      description: resolved?.description ?? undefined,
+      ...(resolved ? { introductionAttribution: resolved.attribution } : {}),
     }
   } catch (error) {
     console.error('[withBookIntroduction]', isbn, error)

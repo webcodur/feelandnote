@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { bookIntroductionDisplay, mediaIntroductionAttribution, resolveBookIsbn, selectBookIntroduction } from './book-description'
+import { bookIntroductionAttributionForSource, bookIntroductionDisplay, mediaIntroductionAttribution, resolveBookIsbn, selectBookIntroduction } from './book-description'
 
 test('development routes stored external introductions through layout restoration while keeping the original text', () => {
   const previous = process.env.NODE_ENV
@@ -261,4 +261,19 @@ test('unsafe URLs cannot become badge links or masquerade as known sources', () 
   assert.deepEqual(attribution({ description: { type: 'locale-translation', sourceUrl: 'javascript:alert(1)' } }), {
     provider: 'unknown', url: null, translated: true,
   })
+})
+
+test('bookIntroductionAttributionForSource reflects resolved YES24 product links and public Kakao links', () => {
+  assert.deepEqual(
+    bookIntroductionAttributionForSource('YES24', 'https://www.yes24.com/product/goods/991122', '9788994228341'),
+    { provider: 'yes24', url: 'https://www.yes24.com/product/goods/991122', translated: false },
+  )
+  assert.deepEqual(
+    bookIntroductionAttributionForSource('YES24', null, '9788994228341'),
+    { provider: 'yes24', url: 'https://www.yes24.com/Product/Search?query=9788994228341', translated: false },
+  )
+  assert.deepEqual(
+    bookIntroductionAttributionForSource('KAKAO', 'https://dapi.kakao.com/v3/search/book?target=isbn&query=9788994228341', '9788994228341'),
+    { provider: 'kakao', url: 'https://search.daum.net/search?w=book&q=9788994228341', translated: false },
+  )
 })

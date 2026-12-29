@@ -98,7 +98,7 @@ export default function BookShelfEditionDetail({ source, edition: selectedEditio
         {showIntroduction && !introduction.failed && <div className={slab.introduction}>
           <ContentIntro key={edition.id ?? source.id} category="book" isLoading={busy}
             brief={{ contentId: source.id, category: "book", description: introduction.description,
-              bookIntroduction: edition.bookIntroduction, introductionAttribution: edition.introductionAttribution,
+              bookIntroduction: edition.bookIntroduction, introductionAttribution: introduction.attribution ?? edition.introductionAttribution,
               releaseDate: edition.releaseDate ?? null, metadata: null }} />
         </div>}
       {meta.length > 0 && <BookShelfArrival name="metadata" ready={!loading} className="min-w-0">

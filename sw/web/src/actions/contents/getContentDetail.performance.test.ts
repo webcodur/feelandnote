@@ -47,7 +47,15 @@ test('book detail selects an available edition when the requested language has n
     '@/lib/utils/content-locale-text': localeText,
     '@/lib/utils/book-description': { resolveBookIsbn: (_locale: string, edition: string) => edition },
     '@/lib/books/contentEdition': { applyContentBookEdition }, '@/lib/books/amazonBookSearch': {},
-    './fetchBookMetadata': { getBookIntroduction: async (...args: unknown[]) => { introCalls.push(args); return 'Fetched English introduction' } },
+    './fetchBookMetadata': {
+      getBookIntroductionEntry: async (...args: unknown[]) => {
+        introCalls.push(args)
+        return {
+          description: 'Fetched English introduction',
+          attribution: { provider: 'openlibrary', url: 'https://openlibrary.org/works/OL1W', translated: false },
+        }
+      },
+    },
   })
   const fallback = await api.getPublicContentInfo(id, 'ko')
   assert.equal(fallback.purchaseEditionId, english.id)
@@ -97,7 +105,7 @@ test('타 언어 판본으로 폴백해도 요청 언어 카드에 저장된 소
     '@/lib/utils/content-locale-text': localeText,
     '@/lib/utils/book-description': bookDescription,
     '@/lib/books/contentEdition': { applyContentBookEdition }, '@/lib/books/amazonBookSearch': {},
-    './fetchBookMetadata': { getBookIntroduction: async () => null },
+    './fetchBookMetadata': { getBookIntroductionEntry: async () => null },
   })
   const detail = await api.getPublicContentInfo(id, 'ko')
   assert.equal(detail.purchaseEditionId, english.id)
@@ -177,7 +185,7 @@ test('first content information returns without external enrichment, reviews, ch
     '@/lib/cache': { cachedDetail: (_tag: string, _id: string, _keys: string[], read: () => unknown) => read(), throwOnQueryError: () => {} },
     '@/lib/utils/content-locale': { CL_SELECT: '*', flattenLocales: () => ({ title: '말하는 대로', creator: '처진 달팽이' }) },
     '@/lib/utils/content-locale-text': localeText,
-    './fetchBookMetadata': { getBookIntroduction: unexpected },
+    './fetchBookMetadata': { getBookIntroductionEntry: unexpected },
     '@/lib/utils/book-description': {}, '@/lib/books/contentEdition': {}, '@/lib/books/amazonBookSearch': {},
     '@/constants/categories': {}, '@/constants/affiliatePlatforms': {},
   })

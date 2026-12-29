@@ -18,13 +18,14 @@ function loadFunction(path: string, name: string, modules: Record<string, unknow
 
 test('browser retries empty and rejected introductions, while sharing pending and successful reads', async () => {
   let calls = 0
+  const entry = { description: 'Recovered introduction', attribution: { provider: 'yes24', url: 'https://www.yes24.com/product/goods/1', translated: false } }
   const read = loadFunction('../../hooks/useBookIntroduction.ts', 'requestIntroduction', {
     react: {},
-    '@/actions/contents/fetchBookMetadata': { getBookIntroduction: async () => {
+    '@/actions/contents/fetchBookMetadata': { getBookIntroductionEntry: async () => {
       calls++
       if (calls === 1) return null
       if (calls === 2) throw new Error('Provider temporarily unavailable')
-      return 'Recovered introduction'
+      return entry
     } },
     '@feelandnote/content-search/book-introduction-contract': {},
   })
@@ -33,8 +34,8 @@ test('browser retries empty and rejected introductions, while sharing pending an
   assert.equal(first, read(reference, 'ko'))
   assert.equal(await first, null)
   await assert.rejects(read(reference, 'ko'), /temporarily unavailable/)
-  assert.equal(await read(reference, 'ko'), 'Recovered introduction')
-  assert.equal(await read(reference, 'ko'), 'Recovered introduction')
+  assert.deepEqual(await read(reference, 'ko'), entry)
+  assert.deepEqual(await read(reference, 'ko'), entry)
   assert.equal(calls, 3)
 })
 
@@ -54,11 +55,17 @@ test('server cache does not retain empty or failed provider reads and separates 
       calls++
       if (calls === 1) return { description: null }
       if (calls === 2) throw new Error('Provider temporarily unavailable')
-      return { description: 'Recovered introduction' }
+      return { source: 'YES24', sourceUrl: 'https://www.yes24.com/product/goods/1', description: 'Recovered introduction' }
     } },
     '@feelandnote/content-search/book-introduction-contract': {},
     '@/lib/cache': { STATIC_REVALIDATE: 604800, LIST_REVALIDATE: 3600 },
-    '@/lib/utils/book-description': {},
+    '@/lib/utils/book-description': {
+      bookIntroductionAttributionForSource: (source: string, sourceUrl: string | null) => ({
+        provider: source === 'YES24' ? 'yes24' : 'daum',
+        url: sourceUrl,
+        translated: false,
+      }),
+    },
     '@/lib/utils/content-locale-text': { pickIntroForLocale: (_: unknown, values: unknown[]) => values[0] },
     '@/lib/developer-mode': {},
     '@/lib/books/developerBookIntroductionLayout': {},
@@ -69,8 +76,12 @@ test('server cache does not retain empty or failed provider reads and separates 
   assert.equal(saved.size, 0)
   await assert.rejects(read(...args), /temporarily unavailable/)
   assert.equal(saved.size, 0)
-  assert.equal(await read(...args), 'Recovered introduction')
-  assert.equal(await read(...args), 'Recovered introduction')
+  const expected = {
+    description: 'Recovered introduction',
+    attribution: { provider: 'yes24', url: 'https://www.yes24.com/product/goods/1', translated: false },
+  }
+  assert.deepEqual(structuredClone(await read(...args)), expected)
+  assert.deepEqual(structuredClone(await read(...args)), expected)
   assert.equal(calls, 3)
   await read(args[0], args[1], 'KAKAO', 'https://example.test/other')
   assert.equal(calls, 4)
@@ -92,11 +103,17 @@ test('server remembers an empty introduction in the short window but never a fai
     '@feelandnote/content-search/book-introduction': { fetchBookIntroduction: async () => {
       calls++
       if (next === 'fail') throw new Error('Provider temporarily unavailable')
-      return { description: next === 'text' ? 'Introduction' : null }
+      return { source: 'OPEN', sourceUrl: 'https://openlibrary.org/works/OL1W', description: next === 'text' ? 'Introduction' : null }
     } },
     '@feelandnote/content-search/book-introduction-contract': {},
     '@/lib/cache': { STATIC_REVALIDATE: 604800, LIST_REVALIDATE: 3600 },
-    '@/lib/utils/book-description': {},
+    '@/lib/utils/book-description': {
+      bookIntroductionAttributionForSource: (_source: string, sourceUrl: string | null) => ({
+        provider: 'openlibrary',
+        url: sourceUrl,
+        translated: false,
+      }),
+    },
     '@/lib/utils/content-locale-text': { pickIntroForLocale: (_: unknown, values: unknown[]) => values[0] },
     '@/lib/developer-mode': {},
     '@/lib/books/developerBookIntroductionLayout': {},
@@ -117,6 +134,9 @@ test('server remembers an empty introduction in the short window but never a fai
   assert.equal(saved.size, 1)
 
   next = 'text'
-  assert.equal(await read('9780000000019', 'en', 'OPEN', null), 'Introduction')
+  assert.deepEqual(structuredClone(await read('9780000000019', 'en', 'OPEN', null)), {
+    description: 'Introduction',
+    attribution: { provider: 'openlibrary', url: 'https://openlibrary.org/works/OL1W', translated: false },
+  })
   assert.equal(calls, 4)
 })

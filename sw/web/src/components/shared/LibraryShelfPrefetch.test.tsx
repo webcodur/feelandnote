@@ -100,7 +100,7 @@ test('reference shelf prefetches next book and its preferred edition introductio
     createRoot(document.getElementById('root')).render(<Selection selectionKey="appearance" intro="Books" books={books} listOpen={false} onListOpenChange={()=>{}}/>);
   `, {...sharedMocks,
     'getBookShelfBook': `export function getBookShelfBook(id,locale){return window.request('book:'+locale+':'+id)}`,
-    'fetchBookMetadata': `export function getBookIntroduction(isbn,locale){return window.request('intro:'+locale+':'+isbn)}`,
+    'fetchBookMetadata': `export function getBookIntroductionEntry(isbn,locale){return window.request('intro:'+locale+':'+isbn).then(d=>d?{description:d,attribution:{provider:'openlibrary',url:null,translated:false}}:null)}`,
     'BookShelfFeature': `import {useBookIntroduction} from '@/hooks/useBookIntroduction';export default function Feature({source}){const e=source.editions.find(e=>e.id===source.preferredEditionId)||source.editions[0];const intro=useBookIntroduction(e?.bookIntroduction,e?.locale||'ko',e?.description);return <article data-reference={source.id} data-intro={intro.description}/>}`,
     'BookShelfRelations': `export function prefetchBookShelfPeople(){};export default function Relations(){return null}`,
     'BookShelfBookList': `export default function List(){return null}`,

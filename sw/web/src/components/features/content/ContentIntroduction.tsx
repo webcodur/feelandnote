@@ -30,7 +30,7 @@ export default function ContentIntroduction({ content }: { content: ContentDetai
         contentType={content.type}
         description={description}
         label={tCeleb("sourceWorkIntroduction")}
-        attribution={content.type === "BOOK" ? content.introductionAttribution : undefined}
+        attribution={content.type === "BOOK" ? (bookIntroduction.attribution ?? content.introductionAttribution) : undefined}
         showSource={content.type === "BOOK"}
         sourceTitle={content.title}
         sourceTitleBadge={content.titleBadge}
