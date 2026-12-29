@@ -62,7 +62,14 @@ export function strongCelebDuplicates(
   return findCelebDuplicates(candidate, rows).filter((match) => match.strong)
 }
 
+function matchNames(matches: readonly CelebDuplicateMatch<CelebIdentityRowWithMeta>[]): string {
+  return matches.map((match) => `${match.row.nickname}(${match.row.slug ?? match.row.id})`).join(', ')
+}
+
 export function duplicateMessage(matches: readonly CelebDuplicateMatch<CelebIdentityRowWithMeta>[]): string {
-  const names = matches.map((match) => `${match.row.nickname}(${match.row.slug ?? match.row.id})`).join(', ')
-  return `같은 사람으로 보이는 인물이 이미 있다: ${names} — 새로 만들지 말고 기존 프로필을 보강한다`
+  return `같은 사람으로 보이는 인물이 이미 있다: ${matchNames(matches)} — 새로 만들지 말고 기존 프로필을 보강한다`
+}
+
+export function unconfirmedNameMessage(matches: readonly CelebDuplicateMatch<CelebIdentityRowWithMeta>[]): string {
+  return `이름이 겹치는 인물이 있다: ${matchNames(matches)} — 다른 사람인지 확인한 뒤 등록한다`
 }

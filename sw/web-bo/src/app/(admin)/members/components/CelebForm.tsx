@@ -3,7 +3,7 @@
 import { useProfessions } from "@feelandnote/shared/hooks/use-professions";
 import { useState, useRef, useEffect, useCallback, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
-import { createCeleb, updateCeleb, deleteCeleb, setCelebMonologueLock } from '@/actions/admin/celebs'
+import { checkCelebIdentity, createCeleb, updateCeleb, deleteCeleb, setCelebMonologueLock } from '@/actions/admin/celebs'
 import { uploadCelebImage } from '@/actions/admin/storage'
 import { calculateInfluenceRank, type GeneratedInfluence } from '@feelandnote/ai-services/celeb-profile'
 import { CELEB_HERO_PHOTO_SPEC } from '@feelandnote/shared/constants/celeb-hero-photo'
@@ -497,17 +497,30 @@ export default function CelebForm({ mode, celeb, children, lead }: Props) {
 
       if (mode === 'create') {
         const hasInfluence = influence.totalScore > 0
+        const aliases = parseAliasLines(formData.aliases)
+        // 이름만 겹치는 동명이인은 다른 사람임을 확인받고 만든다. 같은 사람 의심은 서버가 막는다
+        const { candidates } = await checkCelebIdentity({ ...formData, aliases })
+        const homonyms = candidates.filter((candidate) => !candidate.strong)
+        if (homonyms.length && homonyms.length === candidates.length) {
+          const list = homonyms.map((row) => `- ${[row.nickname, row.title, row.lifespan].filter(Boolean).join(' · ')}`).join('\n')
+          if (!confirm(`이름이 겹치는 인물이 있습니다.\n${list}\n\n모두 다른 사람이 맞습니까? 확인을 누르면 새 인물로 등록합니다.`)) return
+        }
         const result = await createCeleb({
           nickname: formData.nickname.trim(),
           nickname_en: formData.nickname_en || undefined,
-          aliases: parseAliasLines(formData.aliases),
+          aliases,
+          distinct_from: homonyms.map((row) => row.id),
           profession: formData.profession || undefined,
           title: formData.title || undefined,
+          title_en: formData.title_en || undefined,
+          headline: formData.headline || undefined,
+          headline_en: formData.headline_en || undefined,
           nationality: formData.nationality || undefined,
           gender: formData.gender,
           birth_date: formData.birth_date || undefined,
           death_date: formData.death_date || undefined,
           bio: formData.bio || undefined,
+          bio_en: formData.bio_en || undefined,
           avatar_url: avatarUrl,
           is_verified: formData.is_verified,
           status: formData.status,

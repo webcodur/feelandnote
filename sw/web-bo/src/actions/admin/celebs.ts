@@ -28,6 +28,7 @@ import {
   duplicateMessage,
   loadCelebIdentityRows,
   strongCelebDuplicates,
+  unconfirmedNameMessage,
 } from '@/lib/celeb-identity-guard'
 import {
   CELEB_LIST_BLOCK_SIZE,
@@ -97,13 +98,19 @@ interface CreateCelebInput {
   nickname_en?: string
   /** 다른 이름(검색 전용). 기준은 celeb-01-01-profile-facts.md 「다른 이름」 */
   aliases?: string[]
+  /** 이름이 겹치지만 다른 사람으로 확인한 기존 인물 id. 일괄 등록 원장의 distinct_from과 같은 뜻이다 */
+  distinct_from?: string[]
   profession?: string
   title?: string
+  title_en?: string
+  headline?: string
+  headline_en?: string
   nationality?: string
   gender?: boolean | null
   birth_date?: string
   death_date?: string
   bio?: string
+  bio_en?: string
   avatar_url?: string
   is_verified?: boolean
   status?: CelebManagedPublicationStatus
@@ -840,34 +847,24 @@ export async function createCeleb(input: CreateCelebInput): Promise<{ id: string
   const baseSlug = previewGeneratedCelebSlug(nicknameEn)
   if (!baseSlug) throw new Error('영문 이름으로 slug를 생성할 수 없습니다.')
 
-  // 이름 중복을 막고, generated slug 충돌은 slug_suffix로 해소한다.
-  const [
-    { data: existingName, error: nameError },
-    { data: existingNameEn, error: nameEnError },
-    { data: slugRows, error: slugError },
-  ] = await Promise.all([
-    adminClient.from('celebs').select('id')
-      .eq('nickname', nickname).limit(1),
-    adminClient.from('celebs').select('id')
-      .eq('nickname_en', nicknameEn).limit(1),
-    adminClient.from('celebs').select('slug').like('slug', `${baseSlug}%`),
-  ])
-  if (nameError) throw nameError
-  if (nameEnError) throw nameEnError
+  // generated slug 충돌은 slug_suffix로 해소한다.
+  const { data: slugRows, error: slugError } = await adminClient
+    .from('celebs').select('slug').like('slug', `${baseSlug}%`)
   if (slugError) throw slugError
 
-  if (existingName?.length || existingNameEn?.length) {
-    throw new Error('이미 동일한 이름의 셀럽이 존재합니다.')
-  }
-
   // 이름·수식어 규칙과 같은 사람(위키데이터 번호·생몰일·이름·다른 이름) 확인 — celeb-00-01-pipeline.md 「중복 확인」
-  assertCelebIdentityRules({ nickname, nickname_en: nicknameEn, title: input.title ?? null })
+  assertCelebIdentityRules({ nickname, nickname_en: nicknameEn, title: input.title ?? null, title_en: input.title_en ?? null })
   const aliases = cleanCelebAliases(input.aliases, { nickname, nickname_en: nicknameEn })
-  const sameProfiles = strongCelebDuplicates(
+  const matches = findCelebDuplicates(
     { nickname, nickname_en: nicknameEn, aliases, birth_date: input.birth_date, death_date: input.death_date },
     await loadCelebIdentityRows(adminClient),
   )
+  const sameProfiles = matches.filter((match) => match.strong)
   if (sameProfiles.length) throw new Error(duplicateMessage(sameProfiles))
+  // 이름만 겹치면 대개 동명이인이다. 다른 사람으로 확인하지 않은 채로는 만들지 않는다
+  const distinct = new Set(input.distinct_from ?? [])
+  const unconfirmed = matches.filter((match) => !distinct.has(match.row.id))
+  if (unconfirmed.length) throw new Error(unconfirmedNameMessage(unconfirmed))
   const occupied = new Set((slugRows ?? []).flatMap(row => row.slug ? [row.slug as string] : []))
   let slugSuffix: string | null = null
   if (occupied.has(baseSlug)) {
@@ -895,11 +892,15 @@ export async function createCeleb(input: CreateCelebInput): Promise<{ id: string
         aliases,
         profession: input.profession || null,
         title: input.title || null,
+        title_en: input.title_en || null,
+        headline: input.headline || null,
+        headline_en: input.headline_en || null,
         nationality: input.nationality || null,
         gender: input.gender ?? null,
         birth_date: input.birth_date || null,
         death_date: input.death_date || null,
         bio: input.bio || null,
+        bio_en: input.bio_en || null,
         avatar_url: input.avatar_url || null,
         is_verified: input.is_verified || false,
         publication_status: input.status || DEFAULT_CELEB_PUBLICATION_STATUS,
@@ -980,8 +981,6 @@ export interface CelebIdentityCheck {
   issues: CelebIdentityIssue[]
 }
 
-const CHECK_CANDIDATE_LIMIT = 8
-
 export async function checkCelebIdentity(input: {
   id?: string
   nickname: string
@@ -1002,7 +1001,7 @@ export async function checkCelebIdentity(input: {
     rows,
   )
   return {
-    candidates: matches.slice(0, CHECK_CANDIDATE_LIMIT).map(({ row, reasons, strong }) => ({
+    candidates: matches.map(({ row, reasons, strong }) => ({
       id: row.id,
       slug: row.slug,
       nickname: row.nickname,
