@@ -35,7 +35,8 @@ const escape = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<'
 // SmartEditor turns pasted <br> into separate paragraphs as well.
 const split = value => clean(value).split(/\n+/).map(clean).filter(Boolean);
 const materialHash = input => {const stable=structuredClone(input);for(const book of stable.books??[]){if(book.yes24)delete book.yes24.resolvedAt;if(book.coupang)delete book.coupang.resolvedAt;}return digest(stable);};
-export function textPresentation(op){return{size:UNIFIED_ARTICLE.font[op.role],align:op.align,bold:op.bold??(op.kind==='text'&&['heading','label'].includes(op.role)),color:op.color??'#222222',background:op.background??null,gapBefore:op.gapBefore??(op.kind==='text'&&['heading','label'].includes(op.role))};}
+// op.size는 역할 기본 크기를 덮는 글자 크기다(SMARTEDITOR_FONT_SIZES 안의 값).
+export function textPresentation(op){return{size:op.size??UNIFIED_ARTICLE.font[op.role],align:op.align,bold:op.bold??(op.kind==='text'&&['heading','label'].includes(op.role)),color:op.color??'#222222',background:op.background??null,gapBefore:op.gapBefore??(op.kind==='text'&&['heading','label'].includes(op.role))};}
 
 export const SMARTEDITOR_IMAGE_MIN_HEIGHT=50;
 export function coverDisplayWidth(book) {

@@ -92,8 +92,8 @@ async function replaceOne(browser,db,post,dir,apply){
    return style;
   };
   await check();
-  // 화면 검수용: 넣은 구획으로 옮겨 찍고, 새 문단과 첫 책 소개 문단의 글꼴을 함께 남긴다(대조 검사는 글꼴을 보지 않는다).
-  const fonts=await page.evaluate(({selector,first})=>{const ps=[...document.querySelectorAll(selector)],find=t=>ps.find(p=>p.textContent.replace(/​/g,'').trim()===t),font=p=>p&&getComputedStyle([...p.querySelectorAll('span')].find(s=>s.textContent.trim())??p).fontFamily;const added=find(first);added?.scrollIntoView({block:'center',behavior:'instant'});const intro=ps[ps.findIndex(p=>p.textContent.trim()==='책 소개')+1];return{added:font(added),body:font(intro)};},{selector:EDITOR_SELECTOR,first:plan[0].next[0]});
+  // 화면 검수용: 넣은 구획으로 옮겨 찍고, 새 문단과 첫 책 소개 문단의 글꼴을 함께 남긴다(대조 검사는 글꼴을 보지 않는다). 인용부호 안은 명조로 넣으므로 문단에서 가장 긴 조각의 글꼴을 본다.
+  const fonts=await page.evaluate(({selector,first})=>{const ps=[...document.querySelectorAll(selector)],find=t=>ps.find(p=>p.textContent.replace(/​/g,'').trim()===t),font=p=>p&&getComputedStyle([...p.querySelectorAll('span')].filter(s=>!s.querySelector('span')).sort((a,b)=>b.textContent.length-a.textContent.length)[0]??p).fontFamily;const added=find(first);added?.scrollIntoView({block:'center',behavior:'instant'});const intro=ps[ps.findIndex(p=>p.textContent.trim()==='책 소개')+1];return{added:font(added),body:font(intro)};},{selector:EDITOR_SELECTOR,first:plan[0].next[0]});
   if(fonts.added!==fonts.body)throw Error('독서 방식 글꼴이 본문과 다르다: '+JSON.stringify(fonts));
   await page.screenshot({path:path.join(dir,'editor-ready.png')});
   if(!apply)return{changed:false,dryRun:true,sections:plan.length};

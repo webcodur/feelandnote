@@ -19,7 +19,7 @@ const norm = (s) => String(s ?? '').replace(/\s+/g, '');
 const ymd = (when) => { const m = String(when).match(/(\d{4})\.\s*(\d{2})\.\s*(\d{2})/); return m ? `${m[1]}-${m[2]}-${m[3]}` : null; };
 const DOW = ['일', '월', '화', '수', '목', '금', '토'];
 
-const { browser, launched } = await getBrowser({ protocolTimeout: 120000 });
+const { browser, launched } = await getBrowser({ protocolTimeout: 120000, background: true });
 const page = await getNaverPage(browser);
 page.on('dialog', (d) => { d.accept().catch(() => {}); });
 const editor = createExistingEditor(page);

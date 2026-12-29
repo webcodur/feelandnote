@@ -76,7 +76,8 @@ async function insertCoverCaption(page,op){
  await page.waitForFunction(text=>[...document.querySelectorAll('.se-component.se-image')].at(-1)?.querySelector('.se-caption .se-text-paragraph')?.textContent.replace(/\u200b/g,'').trim()===text,{timeout:5000},op.text);
 }
 async function normalizeTypography(page,article){
- const native=createEditorialEditor(page),first=article.operations.find(o=>o.kind==='text');if(!first)throw Error('First body text operation missing');
+ // 전체 선택은 인용 상자 밖 문단에서 시작한다. 인용 상자 안에서 누르면 그 상자만 잡힌다.
+ const native=createEditorialEditor(page),first=article.operations.find(o=>o.kind==='text'&&!o.quote);if(!first)throw Error('First body text operation missing');
  try{await native.selectParagraph(first.text);}catch{const paragraph=await page.$('.se-component.se-text:not(.se-documentTitle) .se-text-paragraph');if(!paragraph)throw Error('First body paragraph missing');await paragraph.evaluate(p=>p.scrollIntoView({block:'center',behavior:'instant'}));await paragraph.click();await paragraph.dispose();}
  await sleep(250);await page.keyboard.down('Control');await page.keyboard.press('KeyA');await page.keyboard.up('Control');await sleep(500);
  const selected=await selectedText(page);
@@ -84,7 +85,7 @@ async function normalizeTypography(page,article){
  await native.fontSize(UNIFIED_ARTICLE.font.body);await native.clickControl('.se-toolbar-item-align .se-property-toolbar-drop-down-button');await sleep(100);
  const left=await page.evaluate(()=>{const e=[...document.querySelectorAll('button')].find(e=>e.offsetParent&&e.textContent.trim().startsWith('왼쪽 정렬'));if(!e)throw Error('Left alignment control missing');const r=e.getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2};});await page.mouse.click(left.x,left.y);await sleep(150);
  const occurrences=new Map();for(const op of article.operations.filter(o=>['text','link'].includes(o.kind))){const occurrence=occurrences.get(op.text)??0;occurrences.set(op.text,occurrence+1);if(op.quote){await native.selectParagraph(op.text,{occurrence});if(await selectedText(page)!==op.text)throw Error('Contents quote selection differs: '+op.text);await native.fontSize(UNIFIED_ARTICLE.font.body);}
-  if(op.role!=='body'&&op.placement!=='cover-caption'){await native.selectParagraph(op.text,{occurrence});if(await selectedText(page)!==op.text)throw Error('Typography selection differs: '+op.text);await native.fontSize(UNIFIED_ARTICLE.font[op.role]);}
+  if(op.role!=='body'&&op.placement!=='cover-caption'){await native.selectParagraph(op.text,{occurrence});if(await selectedText(page)!==op.text)throw Error('Typography selection differs: '+op.text);await native.fontSize(textPresentation(op).size);}
   const s=textPresentation(op),actual=await page.evaluate(readParagraphPresentation,'.se-component.se-text:not(.se-documentTitle) .se-text-paragraph, .se-component.se-quotation .se-text-paragraph, .se-component.se-image .se-caption .se-text-paragraph'),p=actual.filter(p=>p.text===op.text)[occurrence];
   if(!p||p.weights.some(w=>(w>=600)!==s.bold)){await native.selectParagraph(op.text,{occurrence});if(await selectedText(page)!==op.text)throw Error('Bold selection differs');await page.keyboard.down('Control');await page.keyboard.press('KeyB');await page.keyboard.up('Control');await sleep(100);}
   if(op.align!=='left'&&op.placement!=='cover-caption')await native.alignParagraph(op.text,op.align,{occurrence});}
