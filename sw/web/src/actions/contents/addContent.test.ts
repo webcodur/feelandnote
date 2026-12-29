@@ -44,10 +44,12 @@ function fixture(englishBook?: Awaited<ReturnType<typeof getOpenLibraryBookMetad
       if (method === 'GET') {
         if (state.failRead) return error('database lookup failed')
         const rows = tables[table].filter(row => [...url.searchParams].every(([key, condition]) => {
-          if (!condition.startsWith('eq.')) return true
+          const values = condition.startsWith('eq.') ? [condition.slice(3)]
+            : condition.startsWith('in.(') ? condition.slice(4, -1).split(',') : null
+          if (!values) return true
           const field = key === 'content.type' ? tables.contents.find(work => work.id === row.content_id)?.type
             : key.split(/->>?/u).reduce<unknown>((value, part) => (value as Row | undefined)?.[part], row)
-          return String(field) === condition.slice(3)
+          return values.includes(String(field))
         }))
         return Response.json(new Headers(init?.headers).get('Accept')?.includes('vnd.pgrst.object') ? rows[0] ?? null : rows)
       }

@@ -14,14 +14,15 @@ function fixture(rows:Record<string,Record<string,unknown>[]>) {
   const url=new URL(String(value)),table=url.pathname.split('/').at(-1)!,method=init?.method??'GET'
   if(method!=='GET'){writes.push({table,method});throw Error('unexpected write')}
   const selected=(rows[table]??[]).filter(row=>[...url.searchParams].every(([key,value])=>{
-   if(!value.startsWith('eq.'))return true
+   const values=value.startsWith('eq.')?[value.slice(3)]:value.startsWith('in.(')?value.slice(4,-1).split(','):null
+   if(!values)return true
    const actual=key.split(/->>?/u).reduce<unknown>((value,part)=>(value as Record<string,unknown>|undefined)?.[part],row)
-   return String(actual)===value.slice(3)
+   return values.includes(String(actual))
   }))
   return Response.json(new Headers(init?.headers).get('Accept')?.includes('vnd.pgrst.object')?selected[0]??null:selected)
  }}})
  const mocks:Record<string,unknown>={
-  '@feelandnote/content-search/unified-search':{},'@/lib/db/server':{createClient:async()=>db},'@/lib/revalidate-web':{},
+  '@feelandnote/content-search/unified-search':{},'@feelandnote/content-search/book-search-language':{},'@/lib/db/server':{createClient:async()=>db},'@/lib/revalidate-web':{},
   '@feelandnote/shared/constants/cache-tags':{},'@feelandnote/shared/lib/book-metadata':{},'@feelandnote/content-search/book-introduction':{},
   '@/lib/admin-auth':{requireAdmin:async()=>{}},'@/lib/external-book-input':{resolveExternalBookInput:async()=>book,sameBookIdentity},
   '@feelandnote/content-search/external-book-input':{externalBookWorkKey},

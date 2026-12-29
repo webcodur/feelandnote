@@ -3,6 +3,8 @@
  * ISBN과 원작 키의 대조 기준은 이 파일 하나가 쥐고, 등록 경로는 결과에 따른 처리만 맡는다.
  */
 
+import { equivalentIsbns } from './book-isbn'
+
 interface LookupResult {
   data: unknown[] | null
   error: unknown
@@ -16,12 +18,16 @@ export interface BookWorkLookupDb {
 
 const firstError = (results: LookupResult[]) => results.find(result => result.error)?.error ?? null
 
-/** 대표 ID·언어 카드·판본 어디에 있든 이 ISBN을 가진 작품 ID를 모은다. 여러 개면 귀속 확인이 필요한 상태다. */
+/**
+ * 대표 ID·언어 카드·판본 어디에 있든 이 ISBN을 가진 작품 ID를 모은다. 여러 개면 귀속 확인이 필요한 상태다.
+ * 978 번호는 10자리·13자리 표기를 함께 찾는다. 979 번호는 10자리로 바꿀 수 없어 받은 값만 찾는다.
+ */
 export async function findBookIsbnOwners(db: BookWorkLookupDb, isbn: string): Promise<{ ids: string[]; error: unknown }> {
+  const isbns = [...new Set([isbn, ...equivalentIsbns(isbn)])]
   const [works, locales, editions]: LookupResult[] = await Promise.all([
-    db.from('contents').select('id').eq('type', 'BOOK').eq('external_id', isbn),
-    db.from('content_locales').select('content_id').eq('isbn', isbn),
-    db.from('figure_book_editions').select('content_id').eq('isbn', isbn),
+    db.from('contents').select('id').eq('type', 'BOOK').in('external_id', isbns),
+    db.from('content_locales').select('content_id').in('isbn', isbns),
+    db.from('figure_book_editions').select('content_id').in('isbn', isbns),
   ])
   const error = firstError([works, locales, editions])
   if (error) return { ids: [], error }

@@ -17,6 +17,7 @@ import { join } from 'path'
 import { REPO_ROOT, scriptsPath } from '../lib/paths'
 import { creatorMatches, titleMatches } from './lib/match'
 import { findBookIsbnOwners } from '@feelandnote/content-search/book-work-lookup'
+import { pickKakaoBookIsbn } from '@feelandnote/content-search/kakao-books'
 
 const ROOT = REPO_ROOT
 const WORK = scriptsPath('curated', '.tmp', 'korean-titles')
@@ -61,7 +62,7 @@ async function searchKakao(query: string, target?: 'isbn' | 'title'): Promise<Bo
     creator: (d.authors ?? []).join('^'),
     thumbnail: fullSizeCover(d.thumbnail),
     publisher: d.publisher || null,
-    isbn: (d.isbn || '').split(' ').pop() || null,
+    isbn: pickKakaoBookIsbn(d.isbn) || null,
   }))
 }
 

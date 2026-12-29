@@ -20,6 +20,7 @@ import { createClient, type DatabaseClient } from '@feelandnote/db'
 import { mkdirSync, readFileSync, writeFileSync } from 'fs'
 import { boPath, scriptsPath } from '../lib/paths'
 import { findBookIsbnOwners } from '@feelandnote/content-search/book-work-lookup'
+import { pickKakaoBookIsbn } from '@feelandnote/content-search/kakao-books'
 
 
 function loadEnv(p: string) {
@@ -206,7 +207,7 @@ async function searchKakao(query: string): Promise<Found[]> {
     description: stripTags(b.contents ?? '') || null,
     publisher: b.publisher || null,
     // isbn 필드는 "10자리 13자리"가 공백으로 붙어 온다. 13자리를 정본으로 쓴다
-    isbn: (b.isbn ?? '').split(' ').filter(Boolean).pop() || null,
+    isbn: pickKakaoBookIsbn(b.isbn ?? '') || null,
     releaseDate: b.datetime ? b.datetime.slice(0, 10) : null,
   }))
 }

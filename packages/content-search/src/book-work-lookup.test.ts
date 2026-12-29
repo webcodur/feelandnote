@@ -7,15 +7,16 @@ type Row = Record<string, unknown>
 function fakeDb(tables: Record<string, Row[]>, failTable?: string): BookWorkLookupDb {
   return {
     from(table: string) {
-      const filters: [string, unknown][] = []
+      const filters: [string, unknown[]][] = []
       const query = {
         select: () => query,
         limit: () => query,
-        eq(field: string, value: unknown) { filters.push([field, value]); return query },
+        eq(field: string, value: unknown) { filters.push([field, [value]]); return query },
+        in(field: string, values: unknown[]) { filters.push([field, values]); return query },
         then(resolve: (value: { data: Row[] | null; error: unknown }) => unknown) {
           if (table === failTable) return Promise.resolve(resolve({ data: null, error: new Error('lookup failed') }))
           const read = (row: Row, field: string) => field.split(/->>?/u).reduce<unknown>((value, key) => (value as Row | undefined)?.[key], row)
-          return Promise.resolve(resolve({ data: (tables[table] ?? []).filter(row => filters.every(([field, value]) => read(row, field) === value)), error: null }))
+          return Promise.resolve(resolve({ data: (tables[table] ?? []).filter(row => filters.every(([field, values]) => values.includes(read(row, field)))), error: null }))
         },
       }
       return query
@@ -33,6 +34,17 @@ test('대표 ID·언어 카드·판본에 나뉜 같은 ISBN을 한 작품으로
 test('판본에만 있는 ISBN도 원래 작품을 찾는다', async () => {
   const db = fakeDb({ figure_book_editions: [{ content_id: 'b', isbn }] })
   assert.deepEqual((await findBookIsbnOwners(db, isbn)).ids, ['b'])
+})
+
+test('10자리로 저장된 978 ISBN도 13자리로 찾는다', async () => {
+  const db = fakeDb({ contents: [{ id: 'c', type: 'BOOK', external_id: '8954655971' }] })
+  assert.deepEqual((await findBookIsbnOwners(db, isbn)).ids, ['c'])
+  assert.deepEqual((await findBookIsbnOwners(fakeDb({ content_locales: [{ content_id: 'd', isbn }] }), '8954655971')).ids, ['d'])
+})
+
+test('979 ISBN은 다른 책일 수 있는 10자리 번호와 묶지 않는다', async () => {
+  const db = fakeDb({ content_locales: [{ content_id: 'e', isbn: '1162544791' }] })
+  assert.deepEqual((await findBookIsbnOwners(db, '9791162544792')).ids, [])
 })
 
 test('같은 ISBN이 여러 작품에 있으면 모두 돌려준다', async () => {
