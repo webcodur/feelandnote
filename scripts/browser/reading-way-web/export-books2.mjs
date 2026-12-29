@@ -1,4 +1,4 @@
-// 책장 보완 요청문을 고정부(localStorage)와 가변부로 나눠 크롬 발송 JS를 만든다. 합쳐진 요청문은 러너 submit()의 books-only 요청문과 같다. Carbon 높음 선택 확인 후 전송(Ultra 계정 전용).
+// 책장 보완 요청문을 고정부(localStorage)와 가변부로 나눠 크롬 발송 JS를 만든다. 합쳐진 요청문은 러너 submit()의 books-only 요청문과 같다. Neon 높음(RW_MODEL=helium이면 Helium 높음) 선택 확인 후 전송(Pro·Ultra 계정).
 // 사용(저장소 루트): node --import tsx <이 파일> init  |  node --import tsx <이 파일> <slug> [추가 참조 URL...]
 import { R, W } from './paths.mjs'
 import fs from 'node:fs/promises'

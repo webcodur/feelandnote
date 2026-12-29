@@ -1,5 +1,5 @@
 // 웹챗 책장 보완 결과 + CLI 검수본 → books-step 결정 파일. 사용: node scripts/browser/reading-way-web/mkdec-web.mjs <slug> <매핑 JSON 파일>
-// 매핑: {"route":"chrome-web ... (u/0 프로)","webModel":"Argon 높음","map":{"<title_ko>":{content_id?|new?,addLocale?}}}
+// 매핑: {"route":"chrome-web ... (u/0 프로)","webModel":"Neon 높음","map":{"<title_ko>":{content_id?|new?,addLocale?}}}
 // 검수에서 drop:true인 책과 매핑이 없는 책은 넣지 않는다.
 import fs from 'node:fs'
 import { R, W } from './paths.mjs'
@@ -10,8 +10,9 @@ const keep = src.books.map(b => ({ b, v: ver.books.find(x => x.title_ko === b.ti
 const final = { slug, books: keep.map(({ b, v }) => ({ ...b, review_ko: v.review_ko.trim(), ...(/^https?:\/\//.test(v.source_url ?? '') ? { source_url: v.source_url } : {}) })) }
 const finalPath = `${D}/${slug}.books.final.json`
 fs.writeFileSync(finalPath, JSON.stringify(final, null, 1))
-// 검수 모델·계정: 매핑의 verifyModel·verifyRoute(기본 Ultra Carbon). Ultra 한도 소진 때는 Pro 계정 Argon으로 검수한다(26.11.15).
-const VM = M.verifyModel ?? 'gemini-4-neon-high', fam = /argon/.test(VM) ? 'Argon' : /neon/.test(VM) ? 'Neon' : 'Carbon'
+// 검수 모델·계정: 매핑의 verifyModel·verifyRoute. 기본은 Neon이며 Neon 원고는 Helium으로 검수한다.
+const VM = M.verifyModel ?? 'gemini-4-neon-high', fam = /neon/.test(VM) ? 'Neon' : /helium/.test(VM) ? 'Helium' : null
+if (!fam) throw Error('Neon·Helium만 쓴다: ' + VM)
 const mode = l => ({ mode: fam + 'High', family: fam, version: null, label: l }), lbl = `agy --model ${VM} (CLI 명시 선택)`
 const dec = {
   slug, original: finalPath.replace(/\\/g, '/'),

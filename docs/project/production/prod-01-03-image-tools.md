@@ -19,7 +19,7 @@
 
 ## 3. Gemini 웹(ego 브라우저)
 
-- ego 프로필마다 다른 구글 계정이 붙어 있다. 프로필을 바꿔 가며 뽑는다. 독서 방식 작업이 쓰는 프로필(26·10·11·7)과 알림 권한 창이 뜨는 프로필은 피한다.
+- 제미니는 피한다. 사용자가 제미니로 하라고 했을 때만, [gemini-accounts.mjs](../../../scripts/browser/gemini-accounts.mjs)가 허용한 두 계정으로 뽑는다. 다른 프로필로 바꾸지 않는다.
 - 발주·회수는 `D:\feelandnote\blog-assets\naver-econ\tools\gemini-image\gen.mjs`가 한다. `work/job.json`(`{ profileId, items: [{ key, prompt }] }`)을 읽어 프롬프트를 넣고 「원본 크기 이미지 다운로드」로 받은 파일을 `work/raw-<key>.png`로 옮긴다. 실행은 `ego-browser nodejs < gen.mjs`.
 - 「이미지 만들기」 도구를 켜지 않으면 Flash가 거절할 수 있다. 프롬프트 첫머리에 `Generate an image.`를 쓰면 16:9로 나온다.
 - 생성 이미지는 재접속 뒤 canvas로 꺼낼 수 없다. 페이지의 원본 크기 다운로드 버튼으로 받고, 다운로드 이벤트가 없으면 `Downloads`의 최신 파일을 가져온다.

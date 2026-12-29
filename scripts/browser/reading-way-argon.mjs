@@ -10,6 +10,7 @@ import {removeVerifiedDownloadCopy} from '../../.agents/skills/aside-browser/scr
 import {CACHE_TAGS, itemRevalidationTags, revalidationApiPathForTags, isCompleteCacheRevalidationResponse} from '../../packages/shared/src/constants/cache-tags.ts';
 import {stripMarkdownEmphasis} from './reading-way-text.mjs';
 import {lintBody} from './reading-way-web/lint.mjs';
+import {assertGoogleAccount} from './gemini-accounts.mjs';
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..');
 const rulebook=path.join(root,'docs/project/celeb/celeb-05-02-reading-way.md');
@@ -50,22 +51,26 @@ async function restartWaiting(l,assignProfile,start){
 }
 const hasNewMessageReceipt=(before,after)=>after.matched&&after.count>before.count;
 const hasPendingGeneration=(state,reply)=>state.tree.includes('대답 생성 중지')||reply.pendingSearch===true||reply.busy===true;
-// 심층 모델 계열. 26.11.11부터 메뉴에 Carbon이 있으면(Ultra 계정) Carbon 높음, 없으면(Pro 계정) Argon 높음을 쓴다.
-const DEEP_FAMILIES=['Carbon','Argon'];
-let requiredDeepModel=null;
+// 조사를 보낼 모델. Neon 높음을 먼저 쓰고 막히면 Helium 높음으로 넘긴다. RW_MODEL=helium이면 Helium만 쓴다(reading-way-web/mode.mjs와 같다).
+const SEND_FAMILIES=/helium/i.test(process.env.RW_MODEL??'')?['Helium']:['Neon','Helium'];
+// 받아 둔 원고의 모델 기록으로 인정하는 계열. Carbon·Argon은 지난 기록에만 있고 새로 고르지 않는다.
+const DEEP_FAMILIES=['Neon','Helium','Carbon','Argon'];
+// 한국어 메뉴에도 한글과 영문 표기가 섞여 있다(헬륨·Neon·카본).
+const FAMILY_LABELS={Neon:'Neon|네온',Helium:'Helium|헬륨',Carbon:'Carbon|카본',Argon:'Argon|아르곤'};
+const DEEP_LABELS=Object.values(FAMILY_LABELS).join('|');
+const familyIn=text=>DEEP_FAMILIES.find(f=>new RegExp(FAMILY_LABELS[f],'i').test(text));
 const familyOf=m=>m?.family??DEEP_FAMILIES.find(f=>String(m?.mode??'').startsWith(f));
 const ARGON_HIGH_SELECTION='현재 Argon 높음 모드 사용 중';
 const isDeepHigh=m=>DEEP_FAMILIES.some(f=>m?.mode===f+'High');
-const deepMenuPattern=()=>new RegExp(`menuitem(?:radio)? "[^"\\n]*\\b(${requiredDeepModel??DEEP_FAMILIES.join('|')})\\b`);
-function deepMenuLine(tree){const lines=tree.split('\n').filter(line=>deepMenuPattern().test(line));return lines.find(line=>/\bCarbon\b/.test(line))??lines[0];}
+const deepMenuLine=(tree,family)=>tree.split('\n').find(line=>new RegExp(`menuitem(?:radio)? "[^"\\n]*(?:${FAMILY_LABELS[family]})`).test(line));
 // These are the current picker settings, never proof of a past response's model.
 export function observedMode(state){
   const tree=state?.tree??'';
   const lines=tree.split('\n'),pickers=lines.filter(x=>/\bbutton\s+"/.test(x)&&/현재.*모드 사용 중|mode picker.*currently/i.test(x));
   const current=pickers.length?pickers.join('\n'):lines.length===1&&!/\b(?:generic|heading|textbox)\s+"/.test(tree)?tree:'';
-  const labels=[...current.matchAll(/현재\s+(?:Carbon|Argon|(?:(?:Gemini\s+)?[\d.]+\s+)?Flash)[^"\n]*?모드 사용 중|\bcurrently\s+(?:Carbon|Argon|Flash|(?:Gemini\s+)?[\d.]+\s+Flash)[^"\n]*/gi)].map(m=>m[0]);
+  const labels=[...current.matchAll(new RegExp(`현재\\s+(?:${DEEP_LABELS}|(?:(?:Gemini\\s+)?[\\d.]+\\s+)?Flash)[^"\\n]*?모드 사용 중|\\bcurrently\\s+(?:${DEEP_LABELS}|Flash|(?:Gemini\\s+)?[\\d.]+\\s+Flash)[^"\\n]*`,'gi'))].map(m=>m[0]);
   const label=[...new Set(labels)].join('; ');
-  const families=new Set(labels.map(x=>/\bCarbon\b/i.test(x)?'Carbon':/\bArgon\b/i.test(x)?'Argon':'Flash'));
+  const families=new Set(labels.map(x=>familyIn(x)??'Flash'));
   if(families.size!==1)return {mode:'unknown',family:'unknown',version:null,label};
   const family=[...families][0];
   if(family==='Flash'){
@@ -77,17 +82,17 @@ export function observedMode(state){
   const levels=label+'; '+selected,high=/높음|\bHigh\b/i.test(levels),low=/낮음|\bLow\b/i.test(levels);
   return {mode:high&&!low?family+'High':low&&!high?family+'Low':'unknown',family,version:null,label:label+(selected?'; '+selected:'')};
 }
-const isDeepModel=state=>{const family=observedMode(state).family;return requiredDeepModel?family===requiredDeepModel:DEEP_FAMILIES.includes(family);};
+const isDeepModel=(state,families=SEND_FAMILIES)=>families.includes(observedMode(state).family);
 function activeGoogleAccount(state){
   const links=(state.tree??'').split('\n').filter(line=>/^\s*- link "Google 계정:/.test(line));
   if(links.length!==1)return null;
-  const identity=links[0].match(/link "Google 계정:\s*(.*?)\(([^()\s]+@[^()\s]+)\)"/);
+  const identity=links[0].match(/link "Google 계정:\s*(.*?)\(([^()\s]+@[^()\s]+)\)(?:\s+(?:Pro|Ultra))?"/);
   return identity?{name:identity[1].trim(),email:identity[2],line:links[0]}:null;
 }
 const accountMenuOpen=state=>state.tree.includes('dialog "계정 및 설정"');
 function isProAccount(state,menuVisible=accountMenuOpen(state)){
   const account=activeGoogleAccount(state);if(!account)return false;
-  // Ultra는 Pro의 상위 요금제라 Argon을 쓸 수 있다(26.11.09 webcodur.tk001 계정에서 확인).
+  // 무료 계정은 메뉴에 Neon·Helium이 보여도 누르면 잠금 해제 창이 뜬다. Ultra는 Pro의 상위 요금제다.
   if(!menuVisible)return /: "[^"\n]*\b(?:Pro|Ultra)\b[^"\n]*"/.test(account.line);
   const expected=['Pro','Ultra'].map(plan=>`${account.name} ${account.email} AI ${plan} 계정 계정 목록 접기`);
   return accountMenuOpen(state)&&[...state.tree.matchAll(/^\s*- button "([^"\n]+)"[^\n]*$/gm)]
@@ -96,7 +101,7 @@ function isProAccount(state,menuVisible=accountMenuOpen(state)){
 
 export function assertCollectionMode(evidence){
   const generation=evidence?.generationModeObservations??[];
-  // 같은 심층 계열(Carbon 또는 지난 Argon)의 높음만 인정한다.
+  // 처음부터 끝까지 같은 계열의 높음만 인정한다.
   const family=familyOf(evidence?.preSendMode)??familyOf(evidence?.collectionStartMode),sameFamily=x=>!familyOf(x)||familyOf(x)===family;
   const generationHigh=generation.length>0&&generation.every(x=>isDeepHigh(x.mode)&&sameFamily(x.mode));
   const collection=[evidence?.collectionStartMode,evidence?.collectionMode];
@@ -135,12 +140,16 @@ function isCurrentProviderRefusal(reply){
   return explicitProviderRefusals.has(text);
 }
 
+const LOCKED_DIALOG=/dialog "(?:[^"\n]*잠금 해제|더 많은 모델 활용|Unlock [^"\n]*)"/;
 function accessReason(state){
   const text=state.tree;
   if(/google\.com\/sorry\/|비정상적인 트래픽|unusual traffic/i.test(text))return 'network_verification';
   if(/accounts\.google\.com\/[^\n]*challenge\/recaptcha|(?:region|checkbox) "(?:reCAPTCHA|로봇이 아닙니다|보안문자 입력)/.test(text))return 'human_verification';
   if(/Pro 구독 기간이 종료|subscription.*expired/i.test(text))return 'subscription_ended';
-  if(text.split('\n').some(line=>deepMenuPattern().test(line)&&line.includes('[disabled]')&&/한도|limit|reset/i.test(line)))return 'usage_limit';
+  if(LOCKED_DIALOG.test(text))return 'model_locked';
+  // 고를 수 있는 조사 모델이 하나라도 남아 있으면 계정 한도가 아니다.
+  const choices=SEND_FAMILIES.map(family=>deepMenuLine(text,family)).filter(Boolean);
+  if(choices.length&&choices.every(line=>line.includes('[disabled]')&&/한도|limit|reset/i.test(line)))return 'usage_limit';
   if(/한도에 도달|사용 한도를 모두|한도는[^\n]{0,40}초기화됩니다|usage limit reached|reached.*(?:usage|message).*limit/i.test(text))return 'usage_limit';
   if(/accounts\.google\.com\/(?:v\d+\/)?signin|비밀번호 입력|Email or phone/.test(text))return 'login_required';
   return 'access_unconfirmed';
@@ -160,7 +169,7 @@ function resetTimeFromNotice(tree,now=Date.now()){
   return at>now&&at<now+8*86400000?at:null;
 }
 
-function accessError(state,message='Carbon unavailable'){
+function accessError(state,message='Research model unavailable'){
   const e=new Error(message);e.code='ARGON_UNAVAILABLE';
   e.reason=accessReason(state);
   if(['network_verification','human_verification'].includes(e.reason)){
@@ -465,6 +474,7 @@ function ref(s,role,name){
   if(lines.length!==1)throw Error('Expected one observed '+role+' '+name+', got '+lines.length);
   return lines[0].match(/\[ref=([^\]]+)\]/)[1];
 }
+async function closeMenu(l){await repl(l,`await readingPage.keyboard.press('Escape');await sleep(200);await readingPage.keyboard.press('Escape');console.log('closed');`);}
 async function click(l,r){await repl(l,`await readingPage.locator(${quote(r)}).click();console.log('clicked');`);}
 
 async function accountMenuVisible(l,state){
@@ -542,24 +552,25 @@ export async function ensureDeepHigh(l){
     state=await snap(l);if(isDeepModel(state))break;
     if(attempt<11)await sleep(800);
   }
-  if(!isDeepModel(state))throw accessError(state,'Carbon is not selected');
-  if(accessReason(state)==='usage_limit')throw accessError(state,'Carbon High usage limit reached; no request sent');
-  // A closed picker can still show High while its Argon menu item is quota-disabled.
-  if(!deepMenuLine(state.tree)){
+  if(!isDeepModel(state))throw accessError(state,'Neon or Helium is not selected');
+  if(accessReason(state)==='usage_limit')throw accessError(state,'High thinking usage limit reached; no request sent');
+  // A closed picker can still show High while its menu item is quota-disabled.
+  const family=observedMode(state).family;
+  if(!deepMenuLine(state.tree,family)){
     await click(l,ref(state,'button',/모드 선택 도구 열기/));
     state=await snap(l);
   }
-  const argonItem=deepMenuLine(state.tree);
-  if(!argonItem||argonItem.includes('[disabled]'))throw accessError(state,'Carbon is not available in the mode menu; no request sent');
-  if(accessReason(state)==='usage_limit')throw accessError(state,'Carbon High usage limit reached; no request sent');
+  const item=deepMenuLine(state.tree,family);
+  if(!item||item.includes('[disabled]'))throw accessError(state,`${family} is not available in the mode menu; no request sent`);
+  if(accessReason(state)==='usage_limit')throw accessError(state,'High thinking usage limit reached; no request sent');
   if(!isDeepHigh(observedMode(state))){
     await click(l,ref(state,'menuitem',/menuitem(?:radio)? "사고 수준"/));
     state=await snap(l);
-    if(accessReason(state)==='usage_limit')throw accessError(state,'Carbon High usage limit reached; no request sent');
+    if(accessReason(state)==='usage_limit')throw accessError(state,'High thinking usage limit reached; no request sent');
     // A level that is already checked cannot be clicked again; confirm it from the open submenu and close the menu.
     const checked=observedMode(state);
     if(isDeepHigh(checked)&&isDeepModel(state)){
-      await repl(l,`await readingPage.keyboard.press('Escape');await sleep(200);await readingPage.keyboard.press('Escape');console.log('closed');`);
+      await closeMenu(l);
       await sleep(500);
       state=await snap(l);
       l.thinkingVerified=true;
@@ -579,9 +590,9 @@ export async function ensureDeepHigh(l){
       await sleep(500);
       const selected=await repl(l,`console.log(JSON.stringify(await readingPage.evaluate(()=>[...document.querySelectorAll('[role=menuitemradio]')].filter(e=>e.getAttribute('aria-checked')==='true').map(e=>e.innerText.replace(/\\s+/g,' ').trim()))));`);
       const checkedLevels=JSON.parse(selected);
-      await repl(l,`await readingPage.keyboard.press('Escape');await sleep(200);await readingPage.keyboard.press('Escape');console.log('closed');`);
+      await closeMenu(l);
       if(!checkedLevels.some(x=>x.startsWith('높음')))throw error;
-      const family=observedMode(state).family,confirmed={mode:family+'High',family,version:null,label:observedMode(state).label+'; '+checkedLevels.join(', ')};
+      const confirmed={mode:family+'High',family,version:null,label:observedMode(state).label+'; '+checkedLevels.join(', ')};
       await sleep(500);
       state=await snap(l);
       l.thinkingVerified=true;
@@ -597,12 +608,50 @@ export async function ensureDeepHigh(l){
     await click(l,ref(state,'button',/모드 선택 도구 열기/));
     state=await snap(l);
   }
-  if(accessReason(state)==='usage_limit')throw accessError(state,'Carbon High usage limit reached; no request sent');
+  if(accessReason(state)==='usage_limit')throw accessError(state,'High thinking usage limit reached; no request sent');
   if(!isDeepHigh(observedMode(state))||!isDeepModel(state))throw Error('Deep model High thinking was not confirmed; request not sent');
   l.thinkingVerified=true;
   l.preSendMode=observedMode(state);l.preSendObservedAt=new Date().toISOString();l.generationModeObservations=[];
   log('thinking_confirmed',{slug:l.person?.slug,profile:l.profile?.key,level:'high',preSendMode:l.preSendMode,preSendObservedAt:l.preSendObservedAt,actualModel:'unknown'});
   return state;
+}
+
+async function selectFamily(l,family){
+  let s;
+  for(let attempt=0;attempt<12;attempt++){
+    s=await snap(l);if(s.tree.includes('모드 선택 도구 열기'))break;
+    await sleep(800);
+  }
+  if(isDeepModel(s,[family]))return s;
+  await click(l,ref(s,'button',/모드 선택 도구 열기/));
+  let line;
+  for(let attempt=0;attempt<6;attempt++){
+    s=await snap(l);line=deepMenuLine(s.tree,family);if(line)break;
+    await sleep(600);
+  }
+  if(!line||line.includes('[disabled]'))throw accessError(s,`${family} is not available in the mode menu; no request sent`);
+  // Aside can lose the checked item when Gemini closes the picker on selection.
+  try{await click(l,line.match(/\[ref=([^\]]+)\]/)[1]);}
+  catch(error){if(!/Checkbox click did not change checked state/.test(String(error)))throw error;}
+  for(let attempt=0;attempt<8;attempt++){
+    s=await snap(l);
+    if(isDeepModel(s,[family]))return s;
+    if(LOCKED_DIALOG.test(s.tree))break;
+    await sleep(500);
+  }
+  throw accessError(s,`${family} was not selected; no request sent`);
+}
+
+// Neon을 먼저 고르고, 한도·잠금으로 막히면 Helium으로 넘긴다. 로봇 확인은 그대로 멈춘다.
+export async function selectResearchModel(l,{select=selectFamily,ensure=ensureDeepHigh,close=closeMenu}={}){
+  for(const [index,family]of SEND_FAMILIES.entries()){
+    try{await select(l,family);return await ensure(l);}
+    catch(error){
+      if(error.code!=='ARGON_UNAVAILABLE'||index===SEND_FAMILIES.length-1)throw error;
+      log('model_fallback',{slug:l.person?.slug,profile:l.profile?.key,from:family,to:SEND_FAMILIES[index+1],reason:error.reason,message:error.message});
+      await close(l);
+    }
+  }
 }
 
 async function submit(l,person,articles,rules,resume,warnPronouns=false){
@@ -624,53 +673,24 @@ async function submit(l,person,articles,rules,resume,warnPronouns=false){
   l.noticePending=false;
   const app=l.profile.authuser===0?'https://gemini.google.com/app?hl=ko':`https://gemini.google.com/u/${l.profile.authuser}/app?hl=ko`;
   await repl(l,`var readingPage=await openTab(${quote(app)});console.log('opened');`);l.owned=true;
-  let s,modelSelectionAttempted=false;
+  let s;
   for(let i=0;i<8;i++){
-    // Argon이 이미 골라져 있어도 메뉴를 한 번 열어 Carbon(Ultra)이 있으면 옮긴다.
-    s=await snap(l);if(isDeepModel(s)&&(observedMode(s).family==='Carbon'||modelSelectionAttempted))break;
+    s=await snap(l);
     if(s.tree.includes('dialog "Gemini Feature Information"')&&s.tree.includes('콘텐츠 앱 없이 사용')){
       await click(l,ref(s,'button',/탐색 카드 확인하고 닫기/));
       continue;
     }
+    if(s.tree.includes('모드 선택 도구 열기'))break;
     if(i<2&&s.tree.includes('ERR_CONNECTION_CLOSED'))await click(l,ref(s,'button',/새로고침/));
-    if(!modelSelectionAttempted&&s.tree.includes('모드 선택 도구 열기')){
-      modelSelectionAttempted=true;
-      await click(l,ref(s,'button',/모드 선택 도구 열기/));
-      let argon,argonChecked=false;
-      for(let attempt=0;attempt<6;attempt++){
-        s=await snap(l);
-        const line=deepMenuLine(s.tree);
-        if(line?.includes('[disabled]'))throw accessError(s);
-        argon=line?.match(/\[ref=([^\]]+)\]/)?.[1];
-        argonChecked=!!line?.includes('[checked]');
-        if(argon)break;
-        await sleep(600);
-      }
-      if(!argon)throw accessError(s);
-      // An already checked Argon item cannot be clicked again; close the menu and re-read the picker.
-      if(argonChecked)await repl(l,`await readingPage.keyboard.press('Escape');console.log('closed');`);
-      else {
-        try{await click(l,argon);}
-        catch(error){
-          // Aside can lose the checked item when Gemini closes the picker on selection.
-          if(!/Checkbox click did not change checked state/.test(String(error)))throw error;
-          for(let attempt=0;attempt<4;attempt++){
-            s=await snap(l);
-            if(isDeepModel(s))break;
-            await sleep(500);
-          }
-          if(!isDeepModel(s))throw error;
-        }
-      }
-    }
     await sleep(800);
   }
+  if(!s.tree.includes('모드 선택 도구 열기'))throw accessError(s,'Mode picker not observed; no request sent');
   // A collapsed sidebar can omit Pro. Verify the active account's badge or
-  // its own AI Pro account menu, then close the menu before checking the chat.
-  if(!isDeepModel(s))throw accessError(s,'Ultra Carbon is not selected');
-  const subscription=await verifyProAccount(l,s);s=subscription.state;
-  if(!isDeepModel(s)||!subscription.verified)throw accessError(s,'Ultra Carbon is not selected');
-  s=await ensureDeepHigh(l);
+  // its own AI Pro account menu, then close the menu before choosing the model.
+  const subscription=await verifyProAccount(l,s);
+  assertGoogleAccount(activeGoogleAccount(subscription.state)?.email);
+  if(!subscription.verified)throw accessError(subscription.state,'Google AI Pro or Ultra subscription not observed; no request sent');
+  s=await selectResearchModel(l);
   // A fresh conversation has no response headings or prior user messages.
   if(s.tree.includes('heading "Gemini의 응답"')||s.tree.includes('말씀하신 내용'))throw Error('Not a fresh conversation');
   const civic=matchingArticle(person,articles);
@@ -786,7 +806,7 @@ async function collect(l){
     checkCollectionMode(l,modelObservation(l,s,collectionStartMode),{url:currentUrl});
   }
   if(highAtCollection&&isRetryableResponseError(s)){
-    if((l.responseRetries??0)>=2)throw accessError(s,'Repeated Carbon response error');
+    if((l.responseRetries??0)>=2)throw accessError(s,'Repeated response error');
     s=await ensureDeepHigh(l);
     await click(l,ref(s,'button',/button "다시 시도"/));
     l.responseRetries=(l.responseRetries??0)+1;l.started=Date.now();l.progressLen=undefined;l.progressAt=undefined;l.stallReloaded=false;
@@ -883,11 +903,29 @@ async function cleanupWork(work,retained=false){
 
 async function selfTest(){
   const {strict:assert}=await import('node:assert');
-  // 메뉴 표기는 26.11.11 Ultra 계정 실측이다. Carbon이 있으면 Carbon을, 없으면 Argon을 고른다.
+  // 메뉴 표기는 26.12.24 Ultra 계정의 한국어 화면 실측이다. Neon을 먼저 고르고 Carbon은 고르지 않는다.
+  const liveMenu='button "모드 선택 도구 열기, 현재 Neon 모드 사용 중" [ref=m]\nmenuitemradio "자동 모드 사용자의 요구에 맞게 조정" [ref=a]\nmenuitemradio "일상생활 지원 헬륨 신규" [ref=h]\nmenuitemradio "선택됨 심층 분석 Neon" [ref=n] [checked]\nmenuitemradio "코드 및 복잡한 작업 카본" [ref=c]\nmenuitem "사고 수준" [ref=t]';
+  assert.deepEqual(SEND_FAMILIES,/helium/i.test(process.env.RW_MODEL??'')?['Helium']:['Neon','Helium']);
+  assert.match(deepMenuLine(liveMenu,'Neon'),/ref=n\]/);assert.match(deepMenuLine(liveMenu,'Helium'),/ref=h\]/);
+  assert.equal(isDeepModel({tree:liveMenu},['Neon']),true);assert.equal(isDeepModel({tree:liveMenu},['Helium']),false);
+  assert.equal(observedMode({tree:liveMenu+'\nmenuitemradio "선택됨 낮음 속도 및 효율성" [checked]\nmenuitemradio "높음 매우 철저함"'}).mode,'NeonLow');
+  assert.equal(observedMode({tree:liveMenu+'\nmenuitemradio "낮음 속도 및 효율성"\nmenuitemradio "선택됨 높음 매우 철저함" [checked]'}).mode,'NeonHigh');
+  assert.equal(observedMode({tree:'현재 헬륨 높음 모드 사용 중'}).mode,'HeliumHigh');
+  for(const name of ['Carbon','카본','Argon','자동 모드'])assert.equal(isDeepModel({tree:`button "모드 선택 도구 열기, 현재 ${name} 모드 사용 중"`}),false,name);
+  assert.equal(accessReason({tree:'dialog "Neon 잠금 해제" [focused]'}),'model_locked');
+  assert.equal(accessReason({tree:'dialog "더 많은 모델 활용" [focused]'}),'model_locked');
+  const cappedNeon='menuitemradio "심층 분석 Neon 한도가 12월 24일 오후 6:28에 초기화됩니다" [ref=n] [disabled]';
+  assert.equal(accessReason({tree:cappedNeon+'\nmenuitemradio "일상생활 지원 헬륨" [ref=h]'}),'access_unconfirmed');
+  if(SEND_FAMILIES.length>1){
+    const tried=[];let closed=0;const capped=()=>accessError({tree:cappedNeon});
+    const done=await selectResearchModel({},{select:async(_,f)=>{tried.push(f);if(f==='Neon')throw capped();},ensure:async()=>'ready',close:async()=>{closed++;}});
+    assert.deepEqual([done,tried,closed],['ready',['Neon','Helium'],1]);
+    await assert.rejects(selectResearchModel({},{select:async()=>{throw capped();},close:async()=>{}}),{code:'ARGON_UNAVAILABLE'});
+    const robot=[];
+    await assert.rejects(selectResearchModel({},{select:async(_,f)=>{robot.push(f);throw accessError({tree:'비정상적인 트래픽'});},close:async()=>{}}),{code:'GOOGLE_VERIFICATION_REQUIRED'});
+    assert.deepEqual(robot,['Neon']);
+  }
   assert.equal(observedMode({tree:'현재 Carbon 높음 모드 사용 중'}).mode,'CarbonHigh');
-  assert.equal(isDeepModel({tree:'button "Open mode picker, currently Carbon"'}),true);
-  assert.match(deepMenuLine('menuitemradio "Code & analysis 4 Argon" [ref=a]\nmenuitemradio "Most complex work 4 Carbon" [ref=c]'),/Carbon/);
-  assert.match(deepMenuLine('menuitemradio "Code & analysis 4 Argon" [ref=a]'),/Argon/);
   assert.doesNotThrow(()=>assertCollectionMode({preSendMode:{mode:'CarbonHigh',family:'Carbon'},generationModeObservations:[{mode:{mode:'CarbonHigh',family:'Carbon'}}],collectionStartMode:{mode:'CarbonHigh',family:'Carbon'},collectionMode:{mode:'CarbonHigh',family:'Carbon'}}));
   assert.throws(()=>assertCollectionMode({preSendMode:{mode:'CarbonHigh',family:'Carbon'},generationModeObservations:[{mode:{mode:'ArgonHigh',family:'Argon'}}],collectionStartMode:{mode:'CarbonHigh',family:'Carbon'},collectionMode:{mode:'CarbonHigh',family:'Carbon'}}),{code:'MODEL_VERIFICATION_PENDING'});
   // Older response controls remain in AX while the latest code is streaming.
@@ -922,8 +960,8 @@ async function selfTest(){
   await assert.rejects(collect(unloadedFeedback.lane),{code:'ARGON_UNAVAILABLE'});
   assert.equal(unloadedFeedback.calls.some(s=>s.includes('ownDownloadPromise')),false,'an old result must not be downloaded before pending feedback has been sent');
   const hiddenFeedback=mockCodeDownloadLane(true,true);
-  hiddenFeedback.state.tree='button \"모드 선택 도구 열기, 현재 Argon 모드 사용 중\" [ref=mode]\n한도는 12:28 오후에 초기화됩니다.\nheading \"Gemini의 응답\"';
-  Object.assign(hiddenFeedback.lane,{noticePending:true,preSendMode:observedMode({tree:ARGON_HIGH_SELECTION}),generationModeObservations:[{mode:observedMode({tree:ARGON_HIGH_SELECTION})}]});
+  hiddenFeedback.state.tree='button \"모드 선택 도구 열기, 현재 Helium 모드 사용 중\" [ref=mode]\n한도는 12:28 오후에 초기화됩니다.\nheading \"Gemini의 응답\"';
+  Object.assign(hiddenFeedback.lane,{noticePending:true,preSendMode:observedMode({tree:'현재 Helium 높음 모드 사용 중'}),generationModeObservations:[{mode:observedMode({tree:'현재 Helium 높음 모드 사용 중'})}]});
   await assert.rejects(collect(hiddenFeedback.lane),{code:'ARGON_UNAVAILABLE',reason:'usage_limit'});
   assert.equal(hiddenFeedback.calls.some(s=>s.includes('ownDownloadPromise')),false,'generation evidence must not turn an unsent review into a collected revision');
   const clickedResponse=readyDownload.calls.find(s=>s.includes('ownDownloadPromise'));
@@ -997,12 +1035,13 @@ async function selfTest(){
   assert.equal(localServerAbsent('http://localhost:3000',{cause:{code:'ECONNREFUSED'}}),true);
   assert.equal(localServerAbsent('https://feelandnote.com',{cause:{code:'ECONNREFUSED'}}),false);
   assert.equal(localServerAbsent('http://localhost:3000',{cause:{code:'ETIMEDOUT'}}),false);
-  assert.equal(isDeepModel({tree:'현재 Argon 모드 사용 중'}),true);
-  assert.equal(isDeepModel({tree:ARGON_HIGH_SELECTION}),true);
-  assert.equal(isDeepModel({tree:'현재 Argon 낮음 모드 사용 중'}),true);
-  assert.equal(isDeepModel({tree:'현재 Argon 보통 모드 사용 중'}),true);
+  assert.equal(isDeepModel({tree:'현재 Helium 모드 사용 중'}),true);
+  assert.equal(isDeepModel({tree:'현재 Helium 낮음 모드 사용 중'}),true);
+  assert.equal(isDeepModel({tree:'현재 Helium 보통 모드 사용 중'}),true);
   assert.equal(isDeepModel({tree:'현재 Flash-Lite 모드 사용 중'}),false);
   assert.equal(isProAccount({tree:'- link "Google 계정: t2(t2@example.com)" [ref=e1]: "t2   Pro"'}),true);
+  assert.equal(isProAccount({tree:'- link "Google 계정: t2(t2@example.com) Ultra" [ref=e1]: "Ultra"'}),true);
+  assert.equal(isProAccount({tree:'- link "Google 계정: t2(t2@example.com)" [ref=e1]: "t2"'}),false);
   const accountState={tree:'- title: "Google Gemini" [url=https://gemini.google.com/u/6/app?hl=ko]\n- button "사이드바 열기" [ref=sidebar]\n- link "Google 계정: t4(t4@example.com)" [ref=account]\n- button "모드 선택 도구 열기, 현재 Argon 높음 모드 사용 중" [ref=mode]\n- textbox "Gemini 프롬프트 입력" [ref=input]'};
   const accountPanel=label=>({tree:accountState.tree+'\n- iframe:\n  - dialog "계정 및 설정":\n    - button "닫기" [ref=close]\n    - generic:\n      - button "'+label+'" [ref=active]\n      - link "other AI Pro 계정" [ref=other]\n      - button "닫기" [ref=recoveryTip]'});
   assert.equal(isProAccount(accountPanel('t4 t4@example.com AI Pro 계정 계정 목록 접기')),true);
@@ -1104,13 +1143,13 @@ async function selfTest(){
   const highQuotaLane={client:{callRepl:async script=>{
     assert.ok(script.includes('snapshot(readingPage'),'quota must be reported before attempting a disabled High selector');
     highQuotaSnapshots++;
-    return {content:[{type:'text',text:JSON.stringify({tree:'button "모드 선택 도구 열기, 현재 Argon 모드 사용 중"\n한도는 12:28 오후에 초기화됩니다.'})}]};
+    return {content:[{type:'text',text:JSON.stringify({tree:'button "모드 선택 도구 열기, 현재 Helium 모드 사용 중"\n한도는 12:28 오후에 초기화됩니다.'})}]};
   }}};
   await assert.rejects(ensureDeepHigh(highQuotaLane),{code:'ARGON_UNAVAILABLE',reason:'usage_limit'});
   assert.equal(highQuotaSnapshots,1);
   {
-    const closed='button "모드 선택 도구 열기, 현재 Argon 모드 사용 중" [ref=eMode]';
-    const available=closed+'\nmenuitem "4 Argon 복잡한 작업" [ref=eArgon]\nmenuitem "사고 수준" [ref=eThinking]';
+    const closed='button "모드 선택 도구 열기, 현재 Helium 모드 사용 중" [ref=eMode]';
+    const available=closed+'\nmenuitem "4 Helium 복잡한 작업" [ref=eModel]\nmenuitem "사고 수준" [ref=eThinking]';
     const states=[closed,available,available+'\n한도는 6:28 오후에 초기화됩니다.\nmenuitem "높음 한도가 11월 4일 오후 6:28에 초기화됩니다" [ref=eHigh] [disabled]'];
     const clicks=[];
     const lane={client:{callRepl:async script=>{
@@ -1121,12 +1160,12 @@ async function selfTest(){
     await assert.rejects(ensureDeepHigh(lane),{code:'ARGON_UNAVAILABLE',reason:'usage_limit'});
     assert.equal(states.length,0);assert.equal(clicks.length,2);
   }
-  const cappedArgon='menuitem "4 Argon 한도가 11월 4일 오전 8:47에 초기화됩니다" [ref=eArgon] [disabled]';
-  assert.equal(accessReason({tree:cappedArgon}),'usage_limit');
-  assert.equal(accessReason({tree:'menuitem "3.8 Flash 한도가 11월 4일 오전 8:47에 초기화됩니다" [disabled]\nmenuitem "4 Argon 복잡한 작업" [ref=eArgon]'}),'access_unconfirmed');
-  for(const label of ['현재 Argon 높음 모드 사용 중','현재 Argon 모드 사용 중']){
+  const cappedHelium='menuitem "4 Helium 한도가 11월 4일 오전 8:47에 초기화됩니다" [ref=eModel] [disabled]';
+  assert.equal(accessReason({tree:cappedHelium}),'usage_limit');
+  assert.equal(accessReason({tree:'menuitem "3.8 Flash 한도가 11월 4일 오전 8:47에 초기화됩니다" [disabled]\nmenuitem "4 Helium 복잡한 작업" [ref=eModel]'}),'access_unconfirmed');
+  for(const label of ['현재 Helium 높음 모드 사용 중','현재 Helium 모드 사용 중']){
     const closed=`button "모드 선택 도구 열기, ${label}" [ref=eMode]`;
-    const states=[closed,closed+'\n'+cappedArgon+'\nmenuitem "사고 수준" [ref=eThinking]'];
+    const states=[closed,closed+'\n'+cappedHelium+'\nmenuitem "사고 수준" [ref=eThinking]'];
     let clicks=0;
     const lane={client:{callRepl:async script=>{
       if(script.includes('snapshot(readingPage'))return {content:[{type:'text',text:JSON.stringify({tree:states.shift()})}]};
@@ -1137,17 +1176,17 @@ async function selfTest(){
     assert.equal(states.length,0);assert.equal(clicks,1);
   }
   {
-    const closed='button "모드 선택 도구 열기, 현재 Argon 높음 모드 사용 중" [ref=eMode]';
-    const states=[closed,closed+'\nmenuitem "4 Argon 복잡한 작업" [ref=eArgon]',closed];
+    const closed='button "모드 선택 도구 열기, 현재 Helium 높음 모드 사용 중" [ref=eMode]';
+    const states=[closed,closed+'\nmenuitem "4 Helium 복잡한 작업" [ref=eModel]',closed];
     let clicks=0;
     const lane={client:{callRepl:async script=>{
       if(script.includes('snapshot(readingPage'))return {content:[{type:'text',text:JSON.stringify({tree:states.shift()})}]};
       assert.ok(script.includes('locator("eMode")'));clicks++;return {content:[{type:'text',text:'clicked'}]};
     }}};
-    await ensureDeepHigh(lane);assert.equal(lane.preSendMode.mode,'ArgonHigh');
+    await ensureDeepHigh(lane);assert.equal(lane.preSendMode.mode,'HeliumHigh');
     assert.equal(states.length,0);assert.equal(clicks,2);
   }
-  assert.equal(accessError({tree:'Ultra Carbon is not selected'}).resetAt,undefined);
+  assert.equal(accessError({tree:'Neon is not selected'}).resetAt,undefined);
   assert.equal(resetTimeFromNotice('한도는 6:08 오후에 초기화됩니다.',Date.parse('2026-10-28T09:00:00Z')),Date.parse('2026-10-28T09:08:00Z'));
   assert.equal(resetTimeFromNotice('한도는 6:08 오후에 초기화됩니다.',Date.parse('2026-10-28T09:09:00Z')),null);
   assert.equal(resetTimeFromNotice('10월 29일 오전 12:08',Date.parse('2026-10-28T09:00:00Z')),Date.parse('2026-10-28T15:08:00Z'));

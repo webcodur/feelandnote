@@ -16,8 +16,8 @@ const http=value=>{try{return ['http:','https:'].includes(new URL(value).protoco
 const fields=['locale','title','creator','isbn','publisher','thumbnail_url','description','sources'];
 
 export function validatePlan(p){
-  // 실제 slug에 작은따옴표·쉼표·비ASCII 소문자(sha'carri-richardson, daron-acemoğlu, almina-herbert,-countess-of-carnarvon)가 있다. SQL 값은 s()가 이스케이프한다.
-  if(!/^[\p{Ll}0-9][\p{Ll}0-9.,'-]*$/u.test(p.slug??''))throw Error('Invalid slug');
+  // 실제 slug에 작은따옴표·쉼표·비ASCII 소문자(sha'carri-richardson, daron-acemoğlu, almina-herbert,-countess-of-carnarvon, dimitri-vegas-&-like-mike)가 있다. SQL 값은 s()가 이스케이프한다.
+  if(!/^[\p{Ll}0-9][\p{Ll}0-9.,'&-]*$/u.test(p.slug??''))throw Error('Invalid slug');
   if(!Array.isArray(p.originals)||!p.originals.length||!Array.isArray(p.relations)||!p.relations.length)throw Error('Missing originals/relations');
   for(const o of p.originals){
     if(!path.isAbsolute(o.path)||!/^[a-f0-9]{64}$/.test(o.sha256??''))throw Error('Invalid original reference');

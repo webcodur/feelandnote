@@ -5,6 +5,7 @@ import {pathToFileURL} from 'node:url';
 import {randomUUID} from 'node:crypto';
 import {AsideClient} from '../../.agents/skills/aside-browser/scripts/aside-client.mjs';
 import {sessionDirectory,textOf} from '../../.agents/skills/aside-browser/scripts/browser-helpers.mjs';
+import {assertGoogleAccount} from './gemini-accounts.mjs';
 import {paragraphBlocks,partitionChecked,applyPacket} from './review-en-chatgpt.mjs';
 
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -72,6 +73,7 @@ export function parseTranslation(packet,text,{restoreParagraphLayout=false,isola
 
 export async function translateGemini(packet,work,{index=0,email,profile='u1',resumeURL,promptOverride,expectedWindowId,anchorTargetId,pollMs=15000,allowExistingSubscription=false}={}){
   if(!Number.isInteger(index)||index<0||!email)throw Error('Explicit account index and expected identity required');
+  assertGoogleAccount(email);
   if(typeof allowExistingSubscription!=='boolean')throw Error('Invalid web subscription option');
   if(!Number.isInteger(pollMs)||pollMs<5000||pollMs>15000)throw Error('Invalid response polling interval');
   if(expectedWindowId!==undefined&&(!Number.isInteger(expectedWindowId)||!anchorTargetId))throw Error('Owned window and anchor required');

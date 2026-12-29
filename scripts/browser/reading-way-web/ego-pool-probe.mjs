@@ -1,7 +1,8 @@
-// ego-browser 프로필의 Gemini(Carbon/Neon High)·ChatGPT·Grok 가용 상태를 저토큰 요약으로 점검한다.
+// ego-browser 프로필의 Gemini(Neon/Helium High)·ChatGPT·Grok 가용 상태를 저토큰 요약으로 점검한다.
 // 실행: ego-browser nodejs -e "await import('file:///C:/project/feelandnote/scripts/browser/reading-way-web/ego-pool-probe.mjs')"
 // 전체 프로필 점검: ...?all=1
 const fs = await import('node:fs/promises')
+const { GEMINI_PROFILES } = await import('../gemini-accounts.mjs')
 const q = new URL(import.meta.url).searchParams
 const scanAll = q.get('all') === '1'
 const OUT = 'C:/Users/webco/AppData/Local/Temp/feelandnote/rw-chrome/ego-pool-status.json'
@@ -27,7 +28,7 @@ let grokReady = 0
 let sorryHit = false
 
 for (const pid of order) {
-  if (!scanAll && geminiReady >= 5 && gptReady >= 1 && grokReady >= 1) break
+  if (!scanAll && geminiReady >= 1 && gptReady >= 1 && grokReady >= 1) break
   const pinfo = byId.get(pid)
   let task
   const entry = { pid, name: pinfo?.name || pid, gem: null, gpt: null, grok: null }
@@ -35,7 +36,7 @@ for (const pid of order) {
     task = await taskSpace(`rw-probe-${tag}-${pid.replace(/\s+/g, '')}`, { profileId: pid })
     const page = (await task.pages())[0] ?? (await task.newPage())
 
-    if (!sorryHit) {
+    if (!sorryHit && GEMINI_PROFILES.includes(pid)) { // 보류한 구글 계정의 Gemini는 열지 않는다
       try {
         await page.goto('https://gemini.google.com/app?hl=ko', { timeout: 30000 })
         await page.waitForTimeout(2500)
@@ -55,80 +56,55 @@ for (const pid of order) {
           const esc = () => document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
           const upsell = () => [...document.querySelectorAll('[role=dialog]')].some((d) => /잠금 해제|Unlock|업그레이드|Upgrade/.test(d.innerText))
 
-          let carbonOk = false
-          let carbonWhy = ''
-          let neonOk = false
-          let neonWhy = ''
-
-          if (!sorry && !signIn && btn()) {
-            tap(btn())
-            await w(800)
-            const carb = items().find((e) => /Carbon|카본|Most complex work|가장 복잡한 작업/.test(e.innerText))
-            if (!carb) carbonWhy = 'no_carbon'
-            else if (carb.getAttribute('aria-disabled') === 'true') carbonWhy = 'disabled:' + carb.innerText.replace(/\s+/g, ' ').trim()
-            else {
-              tap(carb)
-              await w(1000)
-              if (upsell()) {
-                carbonWhy = 'upgrade_dialog'
-                ;[...document.querySelectorAll('button')].find((b) => b.offsetParent && /^(나중에|Not now|Maybe later|Later)$/.test(b.innerText.trim()))?.click()
-                await w(400)
-              } else {
-                if (!items().length) { tap(btn()); await w(800) }
-                let hi = items().find((e) => e.getAttribute('role') === 'menuitemradio' && /^(높음|High)(\s|$)/.test(e.innerText.trim()))
-                if (!hi) {
-                  const lvl = items().find((e) => /사고 수준|Thinking level/.test(e.innerText))
-                  if (lvl) { tap(lvl); await w(700) }
-                  hi = items().find((e) => e.getAttribute('role') === 'menuitemradio' && /^(높음|High)(\s|$)/.test(e.innerText.trim()))
-                }
-                if (hi && hi.getAttribute('aria-disabled') === 'true') carbonWhy = 'high_disabled:' + hi.innerText.replace(/\s+/g, ' ').trim()
-                else {
-                  if (hi) { tap(hi); await w(700) }
-                  carbonOk = /(Carbon|카본)\s*(높음|High)/.test(btn()?.getAttribute('aria-label') || '')
-                  if (!carbonOk) carbonWhy = 'label:' + (btn()?.getAttribute('aria-label') || 'none')
-                }
-              }
-            }
-            esc()
-            await w(300)
-
-            tap(btn())
-            await w(800)
-            const neon = items().find((e) => /Neon|네온|Deeper analysis|심층 분석/.test(e.innerText))
-            if (!neon) neonWhy = 'no_neon'
-            else if (neon.getAttribute('aria-disabled') === 'true') neonWhy = 'disabled:' + neon.innerText.replace(/\s+/g, ' ').trim()
-            else {
-              if (neon.getAttribute('aria-checked') !== 'true') { tap(neon); await w(800) }
+          // 한 모델을 높음까지 골라 본다. 막히면 이유를 돌려준다.
+          const tryHigh = async (label) => {
+            const why = await (async () => {
               if (!items().length) { tap(btn()); await w(800) }
-              let hi = items().find((e) => e.getAttribute('role') === 'menuitemradio' && /^(높음|High)(\s|$)/.test(e.innerText.trim()))
-              if (!hi) {
+              const m = items().find((e) => new RegExp(label).test(e.innerText))
+              if (!m) return 'not_in_menu'
+              if (m.getAttribute('aria-disabled') === 'true') return 'disabled:' + m.innerText.replace(/\s+/g, ' ').trim()
+              if (m.getAttribute('aria-checked') !== 'true') { tap(m); await w(1000) }
+              if (upsell()) {
+                ;[...document.querySelectorAll('button')].find((b) => b.offsetParent && /^(나중에|Not now|Maybe later|Later)$/.test(b.innerText.trim()))?.click()
+                return 'upgrade_dialog'
+              }
+              if (!items().length) { tap(btn()); await w(800) }
+              const high = () => items().find((e) => e.getAttribute('role') === 'menuitemradio' && /^(높음|High)(\s|$)/.test(e.innerText.trim()))
+              if (!high()) {
                 const lvl = items().find((e) => /사고 수준|Thinking level/.test(e.innerText))
                 if (lvl) { tap(lvl); await w(700) }
-                hi = items().find((e) => e.getAttribute('role') === 'menuitemradio' && /^(높음|High)(\s|$)/.test(e.innerText.trim()))
               }
-              if (!hi) neonWhy = 'no_high'
-              else if (hi.getAttribute('aria-disabled') === 'true') neonWhy = 'high_disabled:' + hi.innerText.replace(/\s+/g, ' ').trim()
-              else {
-                tap(hi)
-                await w(700)
-                neonOk = /(Neon|네온)\s*(높음|High)/.test(btn()?.getAttribute('aria-label') || '')
-                if (!neonOk) neonWhy = 'label:' + (btn()?.getAttribute('aria-label') || 'none')
-              }
-            }
+              const hi = high()
+              if (!hi) return 'no_high'
+              if (hi.getAttribute('aria-disabled') === 'true') return 'high_disabled:' + hi.innerText.replace(/\s+/g, ' ').trim()
+              tap(hi)
+              await w(700)
+              const now = btn()?.getAttribute('aria-label') || ''
+              return new RegExp(`(${label})\\s*(높음|High)`).test(now) ? '' : 'label:' + (now || 'none')
+            })()
             esc()
-            await w(200)
+            await w(400)
+            return why
           }
+          let neonWhy = 'no_picker'
+          let heliumWhy = 'no_picker'
+          if (!sorry && !signIn && btn()) {
+            heliumWhy = await tryHigh('Helium|헬륨')
+            neonWhy = await tryHigh('Neon|네온') // 먼저 쓸 모델이 골라진 채로 끝낸다
+          }
+          const neonOk = !neonWhy
+          const heliumOk = !heliumWhy
 
           return {
             sorry,
             signIn,
             acct,
             hasBox,
-            carbonOk,
-            carbonWhy,
             neonOk,
             neonWhy,
-            ready: !sorry && !signIn && hasBox && (carbonOk || neonOk),
+            heliumOk,
+            heliumWhy,
+            ready: !sorry && !signIn && hasBox && (neonOk || heliumOk),
           }
         })
         if (entry.gem?.sorry) sorryHit = true
@@ -180,7 +156,7 @@ for (const pid of order) {
       ? 'SORRY'
       : g.signIn
         ? 'SIGNED_OUT'
-        : `ready=${g.ready}(C=${g.carbonOk}${g.carbonWhy ? ':' + g.carbonWhy : ''},N=${g.neonOk}${g.neonWhy ? ':' + g.neonWhy : ''})`
+        : `ready=${g.ready}(N=${g.neonOk}${g.neonWhy ? ':' + g.neonWhy : ''},H=${g.heliumOk}${g.heliumWhy ? ':' + g.heliumWhy : ''})`
   const gptStr = entry.gpt ? `gpt=${entry.gpt.ok ? entry.gpt.plan || 'ok' : 'no'}` : ''
   const grokStr = entry.grok ? `grok=${entry.grok.ok}` : ''
   console.log(`${pid} (${entry.name}) | gem:${gemStr} ${gptStr} ${grokStr} | ${g?.acct || ''}`.trim())

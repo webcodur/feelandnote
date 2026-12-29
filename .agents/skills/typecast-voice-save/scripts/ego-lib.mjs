@@ -304,6 +304,6 @@ export async function applyLine(page, L) {
   await setNumber(page, "피치", L.pitch);
   const ui = await page.evaluate(() => Object.fromEntries(["감정", "강도", "속도"].map((l) => [l, document.querySelector(`button[aria-label="${l}"]`)?.innerText.replace(/\s+/g, "")])));
   const want = { 감정: L.emotion, 강도: L.intensity, 속도: L.speed };
-  const off = Object.keys(want).filter((k) => ui[k] !== undefined && (k === "감정" ? ui[k] !== want[k] : parseFloat(ui[k]) !== Number(want[k])));
+  const off = Object.keys(want).filter((k) => ui[k] !== undefined && (k === "감정" ? ui[k] !== String(want[k]).replace(/\s+/g, "") : parseFloat(ui[k]) !== Number(want[k])));
   if (off.length) throw new Error(`화면 값이 다르다: ${off.map((k) => `${k} ${ui[k]}≠${want[k]}`).join(", ")}`);
 }

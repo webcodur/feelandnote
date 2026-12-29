@@ -1,19 +1,16 @@
 // Gemini 웹의 「설정 > 사용량 한도」(/usage) 화면을 프로필별로 읽어 요금제·현재 사용량·주간 한도와 초기화 시각을 기록한다.
 // 실행: ego-browser nodejs -e "await import('file:///C:/project/feelandnote/scripts/browser/reading-way-web/ego-gemini-usage.mjs')"
-// 프로필 지정: ...?profiles=Profile%2026,Profile%2010  (없으면 ego-pool-probe.mjs 결과에서 Gemini 사용 가능(ready) 프로필)
+// 프로필 지정: ...?profiles=Profile%2026,Profile%2010  (없으면 허용한 프로필 전부)
 // 높음 메뉴 가용(ego-pool-probe)과 남은 사용량(이 파일)은 다른 정보다. 계정을 고를 때 둘을 함께 본다.
 const fs = await import('node:fs/promises')
 const W = 'C:/Users/webco/AppData/Local/Temp/feelandnote/rw-chrome'
 const OUT = `${W}/ego-gemini-usage.json`
-const EXCLUDED = new Set(['Profile 3']) // 사용자 지시로 쓰지 않는 프로필
+const { allowedProfiles, GEMINI_PROFILES } = await import('../gemini-accounts.mjs')
 
 const q = new URL(import.meta.url).searchParams
 let ids = (q.get('profiles') || '').split(',').map((s) => s.trim()).filter(Boolean)
-if (!ids.length) {
-  const pool = JSON.parse(await fs.readFile(`${W}/ego-pool-status.json`, 'utf8'))
-  ids = pool.results.filter((r) => r.gem?.ready).map((r) => r.pid)
-}
-ids = ids.filter((id) => !EXCLUDED.has(id))
+if (!ids.length) ids = GEMINI_PROFILES
+ids = allowedProfiles(ids)
 
 export function parseUsage(text) {
   const t = String(text || '')

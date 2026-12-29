@@ -1,4 +1,4 @@
-// packets/<slug>.txt를 [머리]+룰북A+[꼬리]로 나눠 크롬 발송 JS를 만든다. 룰북 A가 localStorage의 rwBookA와 같아야 한다. Carbon 높음 선택 확인 후 전송(Ultra 계정 전용).
+// packets/<slug>.txt를 [머리]+룰북A+[꼬리]로 나눠 크롬 발송 JS를 만든다. 룰북 A가 localStorage의 rwBookA와 같아야 한다. Neon 높음(RW_MODEL=helium이면 Helium 높음) 선택 확인 후 전송(Pro·Ultra 계정).
 import { W } from './paths.mjs'
 import fs from 'node:fs'
 import { PICK, SEND } from './mode.mjs'

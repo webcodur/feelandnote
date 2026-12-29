@@ -36,7 +36,7 @@ ego 브라우저에서는 `ego-pool-probe.mjs`로 프로필별 Gemini 높음 메
 1. **호출 관리:** 모든 호출은 [agy-slot.mjs](../../../scripts/browser/reading-way-web/agy-slot.mjs)를 거친다. 동시 호출 상한(`AGYQ_MAX`)·여유 메모리 하한(`AGYQ_MIN_FREE_MB`)·기본 모델(`RW_AGY_MODEL`, `RW_MODEL`로 바꾼다)은 이 파일이 쥔다. 계정 순환(`AGY_ALLOW_SWITCH=1`)은 Hydrogen High로 고정되므로 이 파일이 거부한다. 전역 MCP 조치는 [agy-antigravity 스킬](../../../.agents/skills/agy-antigravity/SKILL.md#전역-mcp는-임시-작업-폴더로-격리되지-않는다)을 따른다.
 2. **신규 본문**
    - 순서: `new-research.mjs slug,…`(웹 검색 조사, `research.json`) → `new-verify.mjs`(출처 대조, `verify.json`) → `new-apply-verify.mjs`(수정안 적용, `new.ko.txt`) → 실행자가 원고 전체를 읽고 중복 문장·끊긴 문장·주어 없는 문장을 고친다 → `new-en.mjs`(영어본, 직접 인용은 원문) → `finals/<slug>.combined.json`(`slug`·`ko`·`en`·`sources`·`model`) → `save.mjs slug --apply`.
-   - 검증 단계는 출처 원문을 다시 열어 문장마다 대조한다. Neon 원고를 Carbon으로 검증하면 인물당 6~7건의 과장·추측이 나온다. Neon끼리 검증할 때의 검출력은 미확인이므로 첫 묶음에서 건수를 비교한다.
+   - 검증 단계는 출처 원문을 다시 열어 문장마다 대조한다. Neon 원고는 Helium으로, Helium 원고는 Neon으로 검증한다(`RW_MODEL`). 이 조합의 검출력은 미확인이므로 첫 묶음에서 건수를 비교한다.
    - 본문 작성 모델에는 참조 링크를 주고 직접 조사하게 하며 조사 범위는 열어 둔다. 실행자가 고른 발췌만 넘기면 문답을 이어 붙인 토막글이 된다.
    - 짧은 본문을 다시 쓸 때는 기존 저장본을 `relist/<slug>.old.txt`에 둔다. `new-research`가 사실 단서로 함께 넘기고, 저장은 `overwrite-save.mjs`로 한다.
    - 책별 감상배경은 본문 조사에서 드러난 값을 뒤 단계에서 책장으로 백필한다.
@@ -48,6 +48,7 @@ ego 브라우저에서는 `ego-pool-probe.mjs`로 프로필별 Gemini 높음 메
 지금은 대상 집계·확인과 위 도구가 import하는 export 함수에 쓴다.
 
 1. **대상 선정·한국어 회수:** 저장소 루트에서 `node --import tsx scripts/browser/reading-way-argon.mjs --summary`로 현재값을 보고, `--limit 10`으로 다음 대상을 확인한다. 실제 확인한 계정을 `--pool`에 넣어 `--apply --collect-only`로 한국어만 회수한다. 본문 요청과 책장 조사는 따로 보낸다.
+   - 러너는 Neon 높음을 고르고, 한도나 잠금으로 막히면 같은 대화창에서 Helium 높음으로 넘긴다. `RW_MODEL=helium`이면 처음부터 Helium만 쓴다. Pro·Ultra 계정만 `--pool`에 넣는다.
 2. **회수·전체 검수:** 러너의 `submit`·`collect`를 쓴다.
    - 새 High 대화의 전체 검수는 `lane.reviewOriginal = {output, sha256}`에 회수 원본을 지정해 `submit`한다. `--resume`은 기존 요청·완료 응답의 회수용이다.
    - 완료 JSON 대신 의견만 받으면 같은 검수 대화에서 최종 JSON까지 받는다.

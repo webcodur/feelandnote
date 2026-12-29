@@ -6,9 +6,7 @@
 
 비공개 인물은 소개·헤드라인·인물 안내·한마디·가상독백·감상 조사·독서 방식 조사를 갖췄고, [공개 요건](../../project/celeb/celeb-00-02-active-requirements.md) 가운데 대표사진이 남았다. 대상은 DB에서 `publication_status='inactive'`이고 `portrait_url`이 빈 인물로 조회한다. 생성은 사용자가 지시한 뒤에 한다.
 
-- 참조 사진은 `D:/image/_재료/수집/대표사진_참조/`에 있다. `보기.html`이 전원을 한 화면에 보여 주고, `목록.json`이 출처와 1순위 여부를 쥔다. 대표사진 등록을 마치면 이 폴더를 폐기한다.
-- 신화·역사 인물은 현재 아바타의 얼굴이 기준이다. 수집한 도상은 복식·상징을 정할 때 쓴다.
-- `peter-junger`·`robert-hettinga`는 신원이 확인되는 사진을 구하지 못해 아바타도 비어 있다. `yagamihime`은 얼굴 재료와 복식 자료만 있다.
+- `peter-junger`·`robert-hettinga`는 신원이 확인되는 사진을 구하지 못해 아바타도 비어 있다.
 - `rob-sherman`·`can-celik`은 공개된 나이·졸업 연도를 찾지 못해 생년이 비어 있다. 공개 전에 다시 확인한다.
 - `kim-ildoo`(김일두)는 공개하지 않는다. 투자금 도박 의혹이 보도된 인물이므로 대표사진 제작 대상에서도 뺀다.
 
@@ -16,7 +14,6 @@
 
 문서 전체가 이미지 일은 아니라 제자리에 두고 여기서 가리키기만 한다.
 
-- [`todo-25-founding-myth.md`](../todo-25-founding-myth.md) — 집단 계정 세 곳의 초상을 여럿이 함께 있는 그림으로 바꾸는 일.
 - [`todo-23-myth-scenes-handoff.md`](../todo-23-myth-scenes-handoff.md) — 신화·팩션의 주요 장면 제작. 룰북은 [`prod-02-myth-image-captions.md`](../../project/production/prod-02-myth-image-captions.md).
 
 ## 3. 도구별 분류

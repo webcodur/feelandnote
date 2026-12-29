@@ -1,4 +1,4 @@
-// 웹챗이 낸 책별 감상 배경(review_ko)을 출처 원문과 대조해 고친다(agy Ultra Carbon, 웹 열람). 책 한 권당 호출 하나, 동시 실행은 agy-slot 슬롯이 제한한다.
+// 웹챗이 낸 책별 감상 배경(review_ko)을 출처 원문과 대조해 고친다(agy, 기본 모델 RW_AGY_MODEL, 웹 열람). 책 한 권당 호출 하나, 동시 실행은 agy-slot 슬롯이 제한한다.
 // 사용: node scripts/browser/reading-way-web/books-verify.mjs <slug,slug> [제목ko|제목ko]  결과: relist/<slug>.books.verified.json (기존 파일이 있으면 같은 제목만 갈아끼운다)
 import fs from 'node:fs'; import { pathToFileURL } from 'node:url'
 import { R, W } from './paths.mjs'

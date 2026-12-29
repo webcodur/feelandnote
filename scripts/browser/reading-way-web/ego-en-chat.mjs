@@ -51,8 +51,10 @@ try {
         const k = t.lastIndexOf(rid), tail = k >= 0 ? t.slice(k + rid.length) : ''
         // 26.11.23 화면: 코드 블록은 pre 없이 div[class*=CodeBlock] > code.block 이다. 정지 단추는 data-testid로만 본다.
         const busy = !!document.querySelector('button[data-testid="stop-button"]')
-        const codes = [...document.querySelectorAll('[class*="CodeBlock"] code, pre code')]
-        const code = codes.length ? codes.at(-1).innerText : ''
+        const codes = [...document.querySelectorAll('[data-code-block] code, [class*="CodeBlock"] code, pre code')]
+        // 첫 화면은 새 대화가 아니라 다른 작업과 함께 쓰는 한 대화다. 내 요청 번호 뒤에 나온 첫 코드 블록만 내 답이다.
+        const mine = [...document.querySelectorAll('main *')].filter(e => e.textContent.includes(rid)).at(-1)
+        const code = (mine && codes.find(c => mine.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING))?.innerText || ''
         return { busy, code, t: tail.slice(0, 400) }
       }, rid)
       if (/안정성을 위해|unusual activity|한도에 도달|limit/.test(last.t) && !last.code) break
