@@ -950,3 +950,10 @@ test('versioned web font list needs no purge, while the layout that loads it ref
   assert.deepEqual(classifyCloudflarePurgeImpact([font, 'sw/web/src/app/[locale]/layout.tsx']).scopes, ['cached-html'])
   assert.throws(() => classifyCloudflarePurgeImpact(['sw/web/public/fonts/pretendard-v1.3.9/unknown.css']), /Unclassified public asset/)
 })
+
+test('likes refresh celebrity HTML only and the maintenance frame stays uncached', () => {
+  assert.deepEqual(classifyCloudflarePurgeImpact([
+    'sw/web/src/actions/engagement/pageLikes.ts', 'sw/web/src/lib/engagement-visitor.ts',
+  ]).scopes, ['celeb'])
+  assert.deepEqual(classifyCloudflarePurgeImpact(['sw/web/src/app/maintenance/[maintenanceLocale]/layout.tsx']).scopes, ['none'])
+})

@@ -177,6 +177,9 @@ const CELEB_FILES = new Set([
   // 조회 반영은 도감에서도 쓰지만 보관 HTML의 소비자는 인물 상세의 조회수 UI다.
   'sw/web/src/actions/celebs/incrementCelebView.ts',
   'sw/web/src/lib/celeb/viewDedup.ts',
+  // 좋아요는 신화·세력 도감에서도 쓰지만 보관 HTML의 소비자는 인물 상세 머리다.
+  'sw/web/src/actions/engagement/pageLikes.ts',
+  'sw/web/src/lib/engagement-visitor.ts',
   // 인물 관계 목록과 감상배경의 게임 스크린샷이 이 갤러리를 연다.
   'sw/web/src/components/ui/ImageGalleryModal.tsx',
   'sw/web/src/lib/celeb/filmography.ts',
@@ -412,6 +415,8 @@ const NON_HTML_RUNTIME_FILES = new Set([
   'sw/web/public/images/logos/tmdb.svg',
   // 최초 추가한 본문 글꼴 목록. 주소에 글꼴 버전이 들어 있어, 고칠 때는 폴더 버전을 올린다.
   'sw/web/public/fonts/pretendard-v1.3.9/pretendard.css',
+  // 점검 안내는 앞단 HTML 보관 대상이 아니다.
+  'sw/web/src/app/maintenance/[maintenanceLocale]/layout.tsx',
   // classics·chosen·era 결과는 작품 탐색에서만 읽는다. 상세 HTML의 도서 메타 조회는 별도 경로다.
   'sw/web/src/actions/library/chosen.ts',
   'sw/web/src/actions/library/classics.ts',
