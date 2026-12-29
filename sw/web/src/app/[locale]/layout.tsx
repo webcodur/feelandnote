@@ -22,7 +22,9 @@ import DeploymentNotice from "@/components/layout/DeploymentNotice";
 import UiXray from "@/components/shared/ui-xray/UiXray";
 import { serializeJsonLd } from "@/lib/jsonLd";
 import { DEFAULT_THEME, THEME_BOOT_SCRIPT, THEME_BROWSER_COLOR } from "@/constants/theme";
+import { WEB_FONT_BOOT_SCRIPT, WEB_FONT_CSS } from "@/constants/web-font";
 import ThemeSync from "@/components/shared/ThemeSync";
+import WebFontLoader from "@/components/shared/WebFontLoader";
 import {
   getOrganizationJsonLd,
   SITE_NAME,
@@ -144,6 +146,9 @@ export default async function LocaleLayout({
       <head>
         {/* 고른 테마를 첫 그림 전에 html에 붙인다(constants/theme.ts). html의 suppressHydrationWarning이 data-theme 차이를 덮는다. */}
         <script suppressHydrationWarning dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
+        {/* 본문 글꼴을 받을 시점을 정한다(constants/web-font.ts). */}
+        <script suppressHydrationWarning dangerouslySetInnerHTML={{ __html: WEB_FONT_BOOT_SCRIPT }} />
+        <noscript><link rel="stylesheet" href={WEB_FONT_CSS} /></noscript>
         {/* ?instant=1로 들어온 첫 스크롤(해시 이동)만 즉시로 강제한다 — 사이트 전역
             스무스 스크롤(html의 scroll-behavior CSS와 data-scroll-behavior 속성 둘 다)은
             건드리지 않고 이 한 번만 잠깐 꺼서 다시 켠다. head 맨 앞에 둬 본문이 채워지기
@@ -176,6 +181,7 @@ export default async function LocaleLayout({
                 dangerouslySetInnerHTML={{ __html: serializeJsonLd(organizationJsonLd) }}
               />
               <ThemeSync />
+              <WebFontLoader />
               <ServiceWorkerRegistrar />
               <DeploymentNotice />
               <UiXray />

@@ -4,6 +4,7 @@ import test from "node:test";
 import * as React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import ts from "typescript";
+import * as avatar from "@feelandnote/shared/constants/celeb-avatar-small";
 import * as history from "../../lib/recent-history";
 
 function renderRail(items: history.RecentHistoryItem[]) {
@@ -26,7 +27,8 @@ function renderRail(items: history.RecentHistoryItem[]) {
     "@/hooks/useMouseDragScroll": { useMouseDragScroll: () => ({ ref: { current: null }, cursorClassName: "", dragProps: {} }) },
     "@/lib/recent-history": history,
     "@/hooks/useRecentHistory": { removeRecentHistory: () => {}, useRecentHistory: () => items },
-    "@/components/features/user/explore/myth/MythTitleImage": { default: Icon },
+    "@/components/features/user/explore/myth/MythTitleImage": { default: ({ src }: { src: string }) => React.createElement("img", { src }) },
+    "@feelandnote/shared/constants/celeb-avatar-small": avatar,
     "./HubSection.module.css": { default: {} },
     "./RecentHistoryRail.module.css": { default: {} },
   };
@@ -57,4 +59,15 @@ test("인물·작품 최근 카드는 기존 상세·판본 주소를 유지한�
     const markup = renderRail([{ kind, id: "xiyou", href, title: "서유기", thumbnail: null, visitedAt: 1 }]);
     assert.ok(markup.includes(`href="${href.replaceAll("&", "&amp;")}"`), markup);
   }
+});
+
+test("인물 최근 카드는 원본 대신 중간 크기 사진을 받고, 다른 그림 주소는 그대로 둔다", () => {
+  const cover = "https://image.test/book.jpg";
+  const markup = renderRail([
+    { kind: "profile", id: "a", href: "/celeb/a", title: "A", thumbnail: "https://assets.test/celebs/a/avatar.webp?v=1", visitedAt: 2 },
+    { kind: "content", id: "b", href: "/content/b", title: "B", thumbnail: cover, visitedAt: 1 },
+  ]);
+  assert.ok(markup.includes("/celebs/a/avatar-md.webp?v=1"), markup);
+  assert.ok(!markup.includes("/avatar.webp"), markup);
+  assert.ok(markup.includes(cover), markup);
 });

@@ -12,7 +12,7 @@ for(const [name,url] of [
 }
 fs.copyFileSync(path.join(root,'capture/assets/photo-display-480.webp'),path.join(dest,'iu.webp'));
 fs.cpSync('C:/project/feelandnote/sw/web/public/fonts/pretendard-v1.3.9',path.join(dest,'fonts/pretendard-v1.3.9'),{recursive:true});
-const fontCss=fs.readFileSync('C:/project/feelandnote/sw/web/src/app/pretendard.css','utf8').replaceAll('/fonts/','fonts/');
+const fontCss=fs.readFileSync('C:/project/feelandnote/sw/web/public/fonts/pretendard-v1.3.9/pretendard.css','utf8').replaceAll('/fonts/','fonts/');
 fs.writeFileSync(path.join(dest,'fonts.css'),fontCss);
 const brand={title:'Feel&Note',description:'인물의 감상 아카이브',colors:['#121110','#1a1917','#d4af37','#e8e6e1','#aaa7a0'],cssVariables:{'--color-bg-main':'#121110','--color-accent':'#d4af37','--color-text-primary':'#e8e6e1'},fonts:[{family:'Pretendard Variable',weights:[400,500,700,800,900]}]};
 fs.writeFileSync(path.join(root,'capture/extracted/brand-tokens.json'),JSON.stringify(brand,null,2));

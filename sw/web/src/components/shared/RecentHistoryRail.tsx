@@ -8,6 +8,7 @@ import { useMouseDragScroll } from "@/hooks/useMouseDragScroll";
 import { isCurrentRecentHistory, recentHistoryHref, recentHistoryKey, type RecentHistoryItem, type RecentHistoryKind } from "@/lib/recent-history";
 import { removeRecentHistory, useRecentHistory } from "@/hooks/useRecentHistory";
 import MythTitleImage from "@/components/features/user/explore/myth/MythTitleImage";
+import { celebAvatarMediumUrl } from "@feelandnote/shared/constants/celeb-avatar-small";
 import styles from "./HubSection.module.css";
 import railStyles from "./RecentHistoryRail.module.css";
 
@@ -18,15 +19,18 @@ const serverSnapshot = () => false;
 function RecentCover({ item }: { item: RecentHistoryItem }) {
   const [failedSource, setFailedSource] = useState<string | null>(null);
   const [readySource, setReadySource] = useState<string | null>(null);
+  // 68~80px 칸이라 인물 사진은 중간 판을 받고, 그 판이 없을 때만 원본으로 되돌린다.
+  const medium = celebAvatarMediumUrl(item.thumbnail);
+  const source = medium && medium !== failedSource && failedSource !== item.thumbnail ? medium : item.thumbnail;
   const Icon = item.kind === "profile" ? UserRound : item.kind === "faction" ? Users : item.kind === "content" ? BookOpen : History;
   return (
     <span aria-hidden className={railStyles.cover}>
-      {(!item.thumbnail || failedSource === item.thumbnail || readySource !== item.thumbnail) && <Icon size={24} />}
-      {item.thumbnail && failedSource !== item.thumbnail && <MythTitleImage src={item.thumbnail} alt="" priority={false} sizes="80px"
+      {(!source || failedSource === source || readySource !== source) && <Icon size={24} />}
+      {source && failedSource !== source && <MythTitleImage src={source} alt="" priority={false} sizes="80px"
         fit={item.kind === "content" ? "contain" : "cover"}
         className={item.kind === "faction" ? "object-left" : item.kind === "content" ? "object-center p-1" : "object-center"}
-        onReady={() => setReadySource(item.thumbnail)}
-        onUnavailable={() => setFailedSource(item.thumbnail)} />}
+        onReady={() => setReadySource(source)}
+        onUnavailable={() => setFailedSource(source)} />}
     </span>
   );
 }

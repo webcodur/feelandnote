@@ -1,4 +1,3 @@
-@import "./pretendard.css";
 @import "tailwindcss";
 @source "../../../../packages/influence-constants/src";
 @plugin "@tailwindcss/typography";

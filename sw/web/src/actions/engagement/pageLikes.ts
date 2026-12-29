@@ -13,7 +13,7 @@ interface LikesRow {
 async function requestLikes(kind: EngagementKind, targetId: string, like: boolean): Promise<PageLikes | null> {
   if (!isEngagementTarget(kind, targetId)) return null
   try {
-    const visitor = await getEngagementVisitor()
+    const visitor = await getEngagementVisitor(like)
     const { data, error } = await createAdminClient().rpc('page_likes', {
       p_kind: kind, p_target_id: targetId, p_visitor_hash: visitor,
       p_like: like, p_cooldown_seconds: LIKE_COOLDOWN_MS / 1000,

@@ -5,7 +5,11 @@ import { cookies } from 'next/headers'
 
 const COOKIE_NAME = 'fn_engagement_visitor'
 
-export async function getEngagementVisitor(): Promise<string> {
+/**
+ * @param persist 처음 온 방문자에게 쿠키를 심을지 여부. 서버 액션에서 쿠키를 쓰면 Next가 화면 전체를 다시 내려보내므로
+ * 읽기만 하는 요청은 false로 부른다. 이때 돌려주는 값은 아무 기록과도 맞지 않는 임시 값이다.
+ */
+export async function getEngagementVisitor(persist: boolean): Promise<string> {
   const secret = process.env.DB_SECRET_KEY
   if (!secret) throw new Error('Participation server key is missing')
   const store = await cookies()
@@ -17,7 +21,7 @@ export async function getEngagementVisitor(): Promise<string> {
   const valid = validId && /^[0-9a-f]{64}$/.test(savedSignature ?? '')
     && timingSafeEqual(Buffer.from(savedSignature, 'hex'), Buffer.from(expected, 'hex'))
   const id = valid ? savedId : randomUUID()
-  if (!valid) {
+  if (!valid && persist) {
     store.set(COOKIE_NAME, `${id}.${sign(id)}`, {
       httpOnly: true, secure: process.env.NODE_ENV === 'production',
       sameSite: 'lax', path: '/', maxAge: 365 * 24 * 60 * 60,

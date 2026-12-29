@@ -11,7 +11,8 @@ import type { HomeGraphPerson, HomePersonNavigation } from './types'
 import slab from '@/components/shared/BookShelf/BookShelfSlab.module.css'
 import styles from './HomeGraph.module.css'
 
-const personSizes = '(min-width: 860px) 480px, 160px'
+// 좁은 화면의 인물 칸은 64px이다(HomeGraph.module.css의 max-width: 519px 컨테이너).
+const personSizes = '(min-width: 860px) 480px, (min-width: 560px) 160px, 64px'
 const loadedPersonImages = new Set<string>()
 
 export function HomeGraphRoot({ person, onNavigate }: { person: HomeGraphPerson; onNavigate?: HomePersonNavigation }) {

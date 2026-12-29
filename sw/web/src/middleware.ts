@@ -248,12 +248,12 @@ export const config = {
      * 다음으로 시작하는 경로를 제외한 모든 요청:
      * - _next/static, _next/image (빌드 에셋)
      * - favicon.ico
-     * - assets/ (게임 오디오 등 정적 에셋)
+     * - assets/, fonts/ (게임 오디오·글꼴 등 정적 에셋)
      * - seo-image/, sitemaps/, opengraph-image (locale·세션 처리가 없는 SEO 응답)
      * - 미디어/폰트/데이터 확장자 (svg, png, mp3, woff2, json 등)
      * - auth/callback (OAuth 콜백)
      * - api/ (API 라우트)
      */
-    '/((?!_next/static|_next/image|favicon.ico|auth/callback|api/|assets/|seo-image/|sitemaps/|opengraph-image|.*\\.(?:svg|png|jpg|jpeg|gif|webp|mp3|mp4|ogg|wav|woff2?|ttf|eot|ico|json|xml|txt|webmanifest|glb|gltf|bin)$).*)'
+    '/((?!_next/static|_next/image|favicon.ico|auth/callback|api/|assets/|fonts/|seo-image/|sitemaps/|opengraph-image|.*\\.(?:svg|png|jpg|jpeg|gif|webp|mp3|mp4|ogg|wav|woff2?|ttf|eot|ico|json|xml|txt|webmanifest|glb|gltf|bin)$).*)'
   ]
 };

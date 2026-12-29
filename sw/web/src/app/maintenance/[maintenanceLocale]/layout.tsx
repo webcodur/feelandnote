@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import '../../globals.css'
+import { WEB_FONT_CSS } from '@/constants/web-font'
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://feelandnote.com'),
@@ -19,6 +20,7 @@ export default async function MaintenanceLayout({
 
   return (
     <html lang={maintenanceLocale === 'en' ? 'en' : 'ko'}>
+      <head><link rel="stylesheet" href={WEB_FONT_CSS} /></head>
       <body>{children}</body>
     </html>
   )
