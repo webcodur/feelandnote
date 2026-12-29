@@ -943,3 +943,10 @@ test('rest games stay uncached while the explore layout and streaming lane refre
     assert.deepEqual(classifyCloudflarePurgeImpact([file]).scopes, ['cached-html'])
   }
 })
+
+test('versioned web font list needs no purge, while the layout that loads it refreshes cached HTML', () => {
+  const font = 'sw/web/public/fonts/pretendard-v1.3.9/pretendard.css'
+  assert.deepEqual(classifyCloudflarePurgeImpact([font]).scopes, ['none'])
+  assert.deepEqual(classifyCloudflarePurgeImpact([font, 'sw/web/src/app/[locale]/layout.tsx']).scopes, ['cached-html'])
+  assert.throws(() => classifyCloudflarePurgeImpact(['sw/web/public/fonts/pretendard-v1.3.9/unknown.css']), /Unclassified public asset/)
+})

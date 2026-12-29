@@ -410,6 +410,8 @@ const NON_HTML_RUNTIME_FILES = new Set([
   'sw/web/src/components/features/home/CelebGridImageViewer.tsx',
   // 최초 추가한 공식 로고. 원본을 교체할 때는 참조 URL도 버전 변경한다.
   'sw/web/public/images/logos/tmdb.svg',
+  // 최초 추가한 본문 글꼴 목록. 주소에 글꼴 버전이 들어 있어, 고칠 때는 폴더 버전을 올린다.
+  'sw/web/public/fonts/pretendard-v1.3.9/pretendard.css',
   // classics·chosen·era 결과는 작품 탐색에서만 읽는다. 상세 HTML의 도서 메타 조회는 별도 경로다.
   'sw/web/src/actions/library/chosen.ts',
   'sw/web/src/actions/library/classics.ts',
