@@ -8,13 +8,15 @@
 import { useEffect, useEffectEvent, useMemo, useState, useRef, useCallback } from "react";
 import { Shuffle, Zap, X } from "lucide-react";
 import { useLocale } from "next-intl";
-import type { DraftState } from "@/lib/game/types";
+import type { Difficulty, DraftState } from "@/lib/game/types";
+import { DRAFT_BATCH_SIZE, firstPicker } from "@/lib/game/openInfo";
 import type { SpeechTone, DialogueType } from "@/lib/game/voice/types";
 import BattleCard from "./BattleCard";
 import { getBattleText } from "./i18n";
 
 interface Props {
   draft: DraftState;
+  difficulty: Difficulty;
   onPlayerPick: (cardId: string) => void;
   onAiPick: () => void;
   onReshuffle?: () => void;
@@ -28,9 +30,8 @@ interface Props {
 const STEP_DELAY = 1000;             // 모든 단계 간 1초 간격
 const DRAFT_COMPLETE_DELAY = 2000;   // 드래프트 완료 후 대전 전환
 const TOTAL_BATCHES = 5;
-const BATCH_SIZE = 3;
 
-export default function DraftPhase({ draft, onPlayerPick, onAiPick, onReshuffle, onAutoDraft, onConfirmDraft, onCardInfo, playSfx, showDialogue }: Props) {
+export default function DraftPhase({ draft, difficulty, onPlayerPick, onAiPick, onReshuffle, onAutoDraft, onConfirmDraft, onCardInfo, playSfx, showDialogue }: Props) {
   const locale = useLocale();
   const text = getBattleText(locale);
   const { pool, playerPicks, aiPicks, currentPicker, round } = draft;
@@ -70,6 +71,7 @@ export default function DraftPhase({ draft, onPlayerPick, onAiPick, onReshuffle,
     chainRef.current.forEach(clearTimeout);
     chainRef.current = [];
     chainActiveRef.current = false;
+    lastHandledRoundRef.current = 0; // 취소한 AI 차례를 다시 시작할 수 있게 한다
   }, []);
 
   // 언마운트 시 정리
@@ -185,8 +187,8 @@ export default function DraftPhase({ draft, onPlayerPick, onAiPick, onReshuffle,
     const set = new Set<string>();
     const upTo = pendingDiscardBatch >= 0 ? Math.max(displayBatch, pendingDiscardBatch + 1) : displayBatch;
     for (let b = 0; b < upTo; b++) {
-      const start = b * BATCH_SIZE;
-      pool.slice(start, start + BATCH_SIZE).forEach((c) => {
+      const start = b * DRAFT_BATCH_SIZE;
+      pool.slice(start, start + DRAFT_BATCH_SIZE).forEach((c) => {
         if (!pickedIds.has(c.id)) set.add(c.id);
       });
     }
@@ -241,14 +243,16 @@ export default function DraftPhase({ draft, onPlayerPick, onAiPick, onReshuffle,
       {/* ── 15장 그리드 (모바일 3열 5행 / PC 5열 3행) ── */}
       <div className="grid grid-cols-3 md:grid-cols-5 md:grid-rows-3 md:grid-flow-col gap-3 md:gap-4 px-2 w-full max-w-sm md:max-w-4xl justify-items-center">
         {pool.map((card, idx) => {
-          const cardBatch = Math.floor(idx / BATCH_SIZE);
+          const cardBatch = Math.floor(idx / DRAFT_BATCH_SIZE);
           const isActive = cardBatch === displayBatch;
           const isFuture = cardBatch > displayBatch;
           const isPlayerPick = playerPickIds.has(card.id);
-          const isAiPick = aiPickIds.has(card.id);
-          const isDiscarded = discardedIds.has(card.id);
-          const isPicked = pickedIds.has(card.id);
-          const canPick = isActive && isPlayerTurn && !isPicked;
+          // AI가 나중에 뽑은 묶음은 남은 둘 중 누구를 데려갔는지 숨긴다
+          const isSecret = !isPlayerPick && firstPicker(cardBatch, difficulty) === "player" && aiPicks.length > cardBatch;
+          const isAiPick = !isSecret && aiPickIds.has(card.id);
+          const isDiscarded = !isSecret && discardedIds.has(card.id);
+          const isPicked = isPlayerPick || isAiPick;
+          const canPick = isActive && isPlayerTurn && !isPicked && !isSecret;
 
           return (
             <div
@@ -256,8 +260,8 @@ export default function DraftPhase({ draft, onPlayerPick, onAiPick, onReshuffle,
               className={`@container relative w-[90px] min-[380px]:w-[105px] sm:w-[120px] lg:w-[164px] transition-all duration-300 ${
                 isFuture ? "opacity-20 scale-[0.92] saturate-0" : ""
               } ${isDiscarded ? "opacity-15 scale-[0.9]" : ""
-              } ${isPicked && !isActive ? "opacity-50 scale-[0.95]" : ""
-              } ${isActive && !isPicked ? "ring-1 ring-accent/30 rounded-lg" : ""}`}
+              } ${(isPicked || isSecret) && !isActive ? "opacity-50 scale-[0.95]" : ""
+              } ${isActive && !isPicked && !isSecret ? "ring-1 ring-accent/30 rounded-lg" : ""}`}
             >
               <BattleCard
                 card={card}
@@ -283,6 +287,12 @@ export default function DraftPhase({ draft, onPlayerPick, onAiPick, onReshuffle,
                 <span className="absolute -top-1.5 -right-1.5 text-[10px] sm:text-xs font-cinzel font-bold w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-red-400 text-black flex items-center justify-center z-10 shadow-[0_0_6px_rgba(248,113,113,0.4)]">
                   AI
                 </span>
+              )}
+              {/* 정체를 숨긴 AI 픽 */}
+              {isSecret && (
+                <div className="absolute inset-0 flex items-center justify-center z-10 rounded-lg bg-black/55 pointer-events-none">
+                  <span className="rounded border border-red-400/40 bg-black/80 px-1.5 py-0.5 text-center text-[10px] sm:text-xs font-bold text-red-300">{text.draft.secret}</span>
+                </div>
               )}
               {/* 폐기 오버레이 */}
               {isDiscarded && (

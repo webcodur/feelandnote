@@ -10,11 +10,11 @@ import type { BattleCard, GameState, Command, DraftState, Mandate, RoundAction, 
 import { INITIAL_POWER, INITIAL_MORALE, MANDATE_POOL, MANDATE_BONUS, COMMANDS } from "@/lib/game/types";
 import { executeRound, calcAptitudeWithCaptain, calcDuelChance, applyCounter, getCounterResult } from "@/lib/game/gameEngine";
 import { planAiRound, aiSelectCaptain } from "@/lib/game/aiPlayer";
+import { DRAFT_BATCH_SIZE, firstPicker, openSideOf, pastMovesOf } from "@/lib/game/openInfo";
 import { buildDraftPool, aiDraftPick } from "@/lib/game/deckBuilder";
 import { getCelebCards, loadCardDialogues } from "@/actions/game/getCelebCards";
 
 const DRAFT_ROUNDS = 10; // 5장씩 = 10 픽 (5장 폐기)
-const DRAFT_REVEAL = 3;  // 드래프트에서 한 번에 공개되는 카드 수
 
 /** 천명 순서 셔플 (중복 허용하되 연속 동일 방지) */
 function shuffleMandates(): Mandate[] {
@@ -66,7 +66,8 @@ const getCurrentMandate = (s: GameState) =>
 function openRound(s: GameState): GameState {
   const plan = planAiRound({
     ai: { hand: s.aiHand, discard: s.aiDiscard, nation: s.aiNation, captainId: s.aiCaptainId },
-    player: { hand: s.playerHand, discard: s.playerDiscard, nation: s.playerNation, captainId: s.playerCaptainId },
+    player: openSideOf(s, "player"),
+    playerMoves: pastMovesOf(s, "player"),
     round: s.currentRound,
     mandateCommand: getCurrentMandate(s)?.command,
     difficulty: s.difficulty,
@@ -116,18 +117,16 @@ function clash(s: GameState, card: BattleCard, command: Command, recoverId?: str
 function getPickerForRound(round: number, difficulty: Difficulty = "normal"): "player" | "ai" {
   const batchIndex = Math.floor((round - 1) / 2);
   const isFirstInBatch = round % 2 === 1;
-  const playerFirst = difficulty === "hard"
-    ? batchIndex % 2 !== 0   // hard: AI가 첫 배치 선공
-    : batchIndex % 2 === 0;  // normal: 플레이어 첫 배치 선공
-  if (playerFirst) return isFirstInBatch ? "player" : "ai";
-  return isFirstInBatch ? "ai" : "player";
+  const first = firstPicker(batchIndex, difficulty);
+  if (isFirstInBatch) return first;
+  return first === "ai" ? "player" : "ai";
 }
 
 /** 현재 배치(3장 묶음)의 시작/끝 인덱스. 배치마다 2픽 + 1폐기. */
 function getDraftBatch(round: number, poolSize: number): { start: number; end: number } {
   const batchIndex = Math.floor((round - 1) / 2);
-  const start = batchIndex * DRAFT_REVEAL;
-  const end = Math.min(start + DRAFT_REVEAL, poolSize);
+  const start = batchIndex * DRAFT_BATCH_SIZE;
+  const end = Math.min(start + DRAFT_BATCH_SIZE, poolSize);
   return { start, end };
 }
 

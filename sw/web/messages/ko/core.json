@@ -781,9 +781,9 @@
         "aiMatch": "AI 대전",
         "selectDifficulty": "난이도를 선택하세요",
         "diffNormal": "보통",
-        "diffNormalDesc": "플레이어가 먼저 픽. 상대 카드 적성 공개.",
+        "diffNormalDesc": "내가 먼저 선발. AI가 가끔 실수합니다.",
         "diffHard": "어려움",
-        "diffHardDesc": "AI가 먼저 픽. 상대 카드 적성 비공개."
+        "diffHardDesc": "AI가 먼저 선발. 실수가 없고 내 버릇을 읽습니다."
       },
       "ui": {
         "back": "돌아가기",

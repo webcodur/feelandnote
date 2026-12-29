@@ -781,9 +781,9 @@
         "aiMatch": "AI Match",
         "selectDifficulty": "Select difficulty",
         "diffNormal": "Normal",
-        "diffNormalDesc": "Player picks first. Opponent aptitudes visible.",
+        "diffNormalDesc": "You pick first. The AI sometimes slips.",
         "diffHard": "Hard",
-        "diffHardDesc": "AI picks first. Opponent aptitudes hidden."
+        "diffHardDesc": "AI picks first. It never slips and reads your habits."
       },
       "ui": {
         "back": "Back",

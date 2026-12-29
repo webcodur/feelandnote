@@ -38,6 +38,7 @@ interface BattleText {
     done: string;
     aiThinking: string;
     aiPicked: string;
+    secret: string;
     discarding: string;
     revealing: string;
     playerTurn: string;
@@ -111,6 +112,7 @@ interface BattleText {
     randomRecover: string;
     escalateTitle: string;
     escalateSubtitlePrefix: string;
+    hiddenCard: string;
     scoutLabel: string;
     scoutDeploy: string;
     scoutUnknown: string;
@@ -137,6 +139,7 @@ const TEXT: Record<Locale, BattleText> = {
       done: "드래프트 완료",
       aiThinking: "AI 선택 중",
       aiPicked: "AI 선택 완료",
+      secret: "둘 중 하나",
       discarding: "카드 폐기",
       revealing: "다음 개봉",
       playerTurn: "내 차례",
@@ -210,6 +213,7 @@ const TEXT: Record<Locale, BattleText> = {
       randomRecover: "버린패에서 랜덤 징집",
       escalateTitle: "전세 격화",
       escalateSubtitlePrefix: "공격 피해 +",
+      hiddenCard: "둘 중 하나",
       scoutLabel: "첩보",
       scoutDeploy: "출전 예정",
       scoutUnknown: "어떤 군령을 내릴지는 알 수 없습니다",
@@ -234,6 +238,7 @@ const TEXT: Record<Locale, BattleText> = {
       done: "Draft Complete",
       aiThinking: "AI Picking",
       aiPicked: "AI Picked",
+      secret: "One of two",
       discarding: "Discarding",
       revealing: "Revealing Next",
       playerTurn: "Your Turn",
@@ -307,6 +312,7 @@ const TEXT: Record<Locale, BattleText> = {
       randomRecover: "Randomly recover from discard",
       escalateTitle: "Battle Intensifies",
       escalateSubtitlePrefix: "Attack damage +",
+      hiddenCard: "One of two",
       scoutLabel: "Scout Report",
       scoutDeploy: "Deploying",
       scoutUnknown: "Their order remains unknown",

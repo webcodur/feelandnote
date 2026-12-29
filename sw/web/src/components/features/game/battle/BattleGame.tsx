@@ -9,6 +9,7 @@ import { useState, useEffect, useEffectEvent, useCallback, useRef, useMemo, type
 import { Swords } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import GameGate from "@/components/features/game/shared/GameGate";
+import { openSideOf } from "@/lib/game/openInfo";
 import { useBattleGame } from "./hooks/useBattleGame";
 import DraftPhase from "./DraftPhase";
 import PlayPhase from "./PlayPhase";
@@ -255,6 +256,7 @@ export default function BattleGame({ onEnterFullScreen, onExitFullScreen, onHome
     content = (
       <DraftPhase
         draft={state.draft}
+        difficulty={state.difficulty}
         onPlayerPick={draftPick}
         onAiPick={draftAiTurn}
         onReshuffle={reshuffleDraft}
@@ -285,11 +287,9 @@ export default function BattleGame({ onEnterFullScreen, onExitFullScreen, onHome
     content = (
       <PlayPhase
         playerHand={state.playerHand}
-        aiHand={state.aiHand}
+        enemy={openSideOf(state, "ai", state.aiPlan?.cardId)}
         playerNation={state.playerNation}
-        aiNation={state.aiNation}
         playerDiscard={state.playerDiscard}
-        aiDiscard={state.aiDiscard}
         currentRound={state.currentRound}
         battleSubPhase={state.battleSubPhase}
         roundRecords={state.roundRecords}
@@ -298,8 +298,6 @@ export default function BattleGame({ onEnterFullScreen, onExitFullScreen, onHome
         mandate={curMandate}
         nextMandate={nxtMandate}
         playerCaptainId={state.playerCaptainId}
-        aiCaptainId={state.aiCaptainId}
-        difficulty={state.difficulty}
         onSubmit={submitRound}
         onSubmitRest={submitRestRound}
         onAdvanceBattle={advanceBattle}

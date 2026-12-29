@@ -804,6 +804,7 @@ const NON_HTML_RUNTIME_PREFIXES = [
   // 패권의 규칙·AI·상태 타입은 대전 화면에서만 쓴다.
   'sw/web/src/lib/game/aiPlayer.ts',
   'sw/web/src/lib/game/gameEngine.ts',
+  'sw/web/src/lib/game/openInfo.ts',
   'sw/web/src/lib/game/types.ts',
 
   // 약관·개인정보처리방침은 앞단 HTML 보관 대상이 아니다.

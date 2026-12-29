@@ -40,8 +40,6 @@ interface Props {
   targetable?: boolean;
   /** 모략 타겟으로 지목된 상태 */
   targeted?: boolean;
-  /** 적성 수치를 ? 로 마스킹 (상대 미공개 카드) */
-  masked?: boolean;
   /** 주장 카드 표시 */
   isCaptain?: boolean;
   /** 주장 배지 클릭 시 설명 모달 */
@@ -53,7 +51,7 @@ interface Props {
 export default function BattleCard({
   card, onClick, disabled, onInfo, selected, faceDown,
   pickedBy, activeCommand, compact,
-  targetable, targeted, masked, isCaptain, onCaptainInfo,
+  targetable, targeted, isCaptain, onCaptainInfo,
   footerSlot,
 }: Props) {
   if (faceDown) {
@@ -184,13 +182,6 @@ export default function BattleCard({
           {/* 수치 행 */}
           <div className="flex items-center justify-around px-1 mt-0.5">
             {COMMANDS.map((cmd) => {
-              if (masked) {
-                return (
-                  <span key={cmd} className="text-[11px] @min-[120px]:text-xs font-bold tabular-nums leading-none text-white/15">
-                    ?
-                  </span>
-                );
-              }
               const stars = aptitudeToStars(calcAptitude(card, cmd));
               const isActive = activeCommand === cmd;
               return (

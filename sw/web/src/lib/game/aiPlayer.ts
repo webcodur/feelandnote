@@ -1,15 +1,16 @@
 /*
   파일명: lib/game/aiPlayer.ts
   기능: 패권 AI
-  책임: 라운드가 열릴 때 출전 인물과 명령을 정한다. 출전 인물은 첩보로 플레이어에게 공개되므로,
-        인물이 알려져도 명령이 읽히지 않는 비율을 계산해 그 비율대로 명령을 섞는다.
+  책임: 라운드가 열릴 때 출전 인물과 명령을 정한다. 플레이어에 대해서는 openInfo가 추려 준 공개 정보만 받는다.
+        숨은 인물은 가능한 패를 모두 놓고 계산하고, 지난 군령에서 버릇을 읽고, 자기 명령은 읽히지 않게 섞는다.
 */
 
 import type { BattleCard, Command, Difficulty, NationState } from "./types";
 import { COMMANDS } from "./types";
 import { calcAptitude, calcDuelChance, executeRound, getCounterResult } from "./gameEngine";
+import type { OpenSide, PastMove } from "./openInfo";
 
-interface AiSideView {
+interface OwnSide {
   hand: BattleCard[];
   discard: BattleCard[];
   nation: NationState;
@@ -17,8 +18,9 @@ interface AiSideView {
 }
 
 interface AiRoundParams {
-  ai: AiSideView;
-  player: AiSideView;
+  ai: OwnSide;
+  player: OpenSide;
+  playerMoves: PastMove[];
   round: number;
   mandateCommand?: Command;
   difficulty: Difficulty;
@@ -39,11 +41,12 @@ interface Option {
 /**
  * 난이도별 성향.
  * cardSpread: 출전 인물 선택의 들쭉날쭉함. 0에 가까우면 늘 최선의 인물을 고른다.
+ * habitTrust: 지난 군령에서 읽은 버릇을 믿는 한도. 0이면 버릇을 보지 않는다.
  * slip: 계산을 건너뛰고 아무 명령이나 내는 확률. 특정 명령을 편애하게 하면 그 명령을 이기는 수만 내는 필승법이 생긴다.
  */
-const AI_PROFILE: Record<Difficulty, { cardSpread: number; slip: number }> = {
-  normal: { cardSpread: 1.2, slip: 0.06 },
-  hard: { cardSpread: 0.8, slip: 0 },
+const AI_PROFILE: Record<Difficulty, { cardSpread: number; habitTrust: number; slip: number }> = {
+  normal: { cardSpread: 1.2, habitTrust: 0, slip: 0.06 },
+  hard: { cardSpread: 0.8, habitTrust: 0.6, slip: 0 },
 };
 
 /** 승패가 갈린 결과의 가치. 다른 계산을 짓누르지 않으면서 결정타를 우선한다 */
@@ -54,12 +57,98 @@ const HAND_VALUE = 4.5;
 const EMPTY_HAND_LOSS = 8;
 const MIX_ITERATIONS = 240;
 
-function optionsOf(side: AiSideView): Option[] {
-  const recoverId = aiSelectRecovery(side.discard);
-  return side.hand.flatMap((card) => COMMANDS.map((command) => ({
-    card, command, recoverId: command === "govern" ? recoverId : undefined,
-  })));
+/** 버릇을 믿기 전에 「버릇이 없다」고 보는 정도 */
+const NO_HABIT_PRIOR = 0.4;
+/** 숨은 인물을 짐작할 때, 적성이 높은 후보를 뽑았을 거라고 보는 정도 */
+const PICK_BIAS = 0.15;
+
+const totalAptitude = (card: BattleCard) => COMMANDS.reduce((sum, cmd) => sum + calcAptitude(card, cmd), 0);
+const strongest = (cards: BattleCard[]): BattleCard | undefined =>
+  cards.reduce<BattleCard | undefined>((best, c) => (!best || totalAptitude(c) > totalAptitude(best) ? c : best), undefined);
+
+/** 한 인물로 낼 수 있는 수. 내정은 누구를 복귀시킬지까지 나눈다 */
+function optionsOf(card: BattleCard, recoverIds: string[]): Option[] {
+  return COMMANDS.flatMap((command): Option[] => command === "govern" && recoverIds.length > 0
+    ? recoverIds.map((recoverId) => ({ card, command, recoverId }))
+    : [{ card, command }]);
 }
+
+// ─── 숨은 패 짐작 ───
+
+/** 플레이어가 들고 있을 수 있는 패 하나 */
+interface PossibleHand {
+  hand: BattleCard[];
+  chance: number;
+}
+
+function possibleHands(player: OpenSide): PossibleHand[] {
+  let hands: PossibleHand[] = [{ hand: [], chance: 1 }];
+  for (const slot of player.slots) {
+    if (slot.resting) continue;
+    const cards = slot.card ? [slot.card] : slot.candidates;
+    const weights = cards.map((c) => Math.exp(totalAptitude(c) * PICK_BIAS));
+    const total = weights.reduce((sum, w) => sum + w, 0);
+    hands = hands.flatMap(({ hand, chance }) => cards.map((c, i) => ({
+      hand: [...hand, c], chance: chance * weights[i] / total,
+    })));
+  }
+  return hands;
+}
+
+const restingOf = (side: OpenSide) => side.slots.flatMap((s) => (s.resting && s.card ? [s.card] : []));
+
+/** 그 인물이 나왔을 때 플레이어 쪽 상황. 주장이 드러나지 않았으면 아직 출전하지 않은 인물 가운데 하나로 본다 */
+function guessPlayerSides(player: OpenSide, card: BattleCard): { side: OwnSide; chance: number }[] {
+  const active = player.slots.filter((s) => !s.resting);
+  const seats = active.map((s) => ({
+    card: s.card ?? s.candidates.find((c) => c.id === card.id) ?? s.candidates[0],
+    played: s.played,
+  }));
+  const base = { hand: seats.map((s) => s.card), discard: restingOf(player), nation: player.nation };
+  if (player.captainId) return [{ side: { ...base, captainId: player.captainId }, chance: 1 }];
+  const captains = seats.filter((s) => !s.played).map((s) => s.card.id);
+  const other = captains.find((id) => id !== card.id) ?? null;
+  if (!captains.includes(card.id)) return [{ side: { ...base, captainId: other }, chance: 1 }];
+  const own = { side: { ...base, captainId: card.id }, chance: 1 / captains.length };
+  return other ? [own, { side: { ...base, captainId: other }, chance: 1 - own.chance }] : [own];
+}
+
+// ─── 버릇 읽기 ───
+
+/** COMMANDS는 앞의 명령을 바로 뒤 명령이 이기는 순서다. 기준 명령에서 몇 칸 떨어진 수를 내는지로 버릇을 잡는다 */
+const HABIT_ANCHORS: ((move: { mandateCommand?: Command; rivalCard: BattleCard }) => Command)[] = [
+  () => COMMANDS[0],
+  (m) => m.mandateCommand ?? COMMANDS[0],
+  (m) => COMMANDS.reduce((a, b) => (calcAptitude(m.rivalCard, b) > calcAptitude(m.rivalCard, a) ? b : a)),
+];
+
+/**
+ * 「늘 같은 군령」「천명을 기준으로 고르기」「첩보 인물의 특기를 기준으로 고르기」 가운데 지난 수를 잘 맞힌 쪽을 믿는다.
+ * trust는 버릇이 있다고 볼 근거의 크기다.
+ */
+function readHabit(moves: PastMove[], mandateCommand: Command | undefined, rivalCard: BattleCard): { chances: number[]; trust: number } {
+  const n = COMMANDS.length;
+  const models = HABIT_ANCHORS.map((anchor) => {
+    const counts = new Array<number>(n).fill(1);
+    let fit = 1;
+    for (const move of moves) {
+      const step = (COMMANDS.indexOf(move.command) - COMMANDS.indexOf(anchor(move)) + n) % n;
+      fit *= n * counts[step] / counts.reduce((sum, c) => sum + c, 0);
+      counts[step] += 1;
+    }
+    const total = counts.reduce((sum, c) => sum + c, 0);
+    const base = COMMANDS.indexOf(anchor({ mandateCommand, rivalCard }));
+    return { fit, chances: COMMANDS.map((_, i) => counts[(i - base + n) % n] / total) };
+  });
+  const prior = (1 - NO_HABIT_PRIOR) / models.length;
+  const evidence = models.reduce((sum, m) => sum + m.fit * prior, 0);
+  return {
+    chances: COMMANDS.map((_, i) => models.reduce((sum, m) => sum + m.fit * prior * m.chances[i], 0) / evidence),
+    trust: evidence / (evidence + NO_HABIT_PRIOR),
+  };
+}
+
+// ─── 수 계산 ───
 
 /** 한 진영의 가치: 국력 + 민심(반란 위험 감안) + 손패 여유 + 주장 오라 */
 function sideValue(nation: NationState, hand: BattleCard[], captainId: string | null, nextRound: number): number {
@@ -71,8 +160,8 @@ function sideValue(nation: NationState, hand: BattleCard[], captainId: string | 
 }
 
 /** 양측 수가 부딪친 결과를 AI 쪽 이득으로 매긴다 */
-function payoff(params: AiRoundParams, mine: Option, theirs: Option): number {
-  const { ai, player, round, mandateCommand } = params;
+function payoff(params: AiRoundParams, player: OwnSide, mine: Option, theirs: Option): number {
+  const { ai, round, mandateCommand } = params;
   const settle = (duelWinner?: "player" | "ai") => {
     const r = executeRound({
       round, mandateCommand, duelWinner,
@@ -94,40 +183,58 @@ function payoff(params: AiRoundParams, mine: Option, theirs: Option): number {
   return (1 - duel) * settle() + duel * (settle("player") + settle("ai")) / 2;
 }
 
-/** 상대가 최선으로 맞서도 손해가 가장 작은 명령 비율 (후회 매칭) */
-function balancedMix(matrix: number[][]): { mix: number[]; value: number } {
-  const rows = matrix.length;
-  const cols = matrix[0].length;
-  const rowRegret = new Array<number>(rows).fill(0);
-  const colRegret = new Array<number>(cols).fill(0);
-  const rowSum = new Array<number>(rows).fill(0);
-  const colSum = new Array<number>(cols).fill(0);
-  const strategy = (regret: number[]) => {
-    const total = regret.reduce((sum, r) => sum + r, 0);
-    return total > 0 ? regret.map((r) => r / total) : regret.map(() => 1 / regret.length);
+/** 가능한 패 하나에서 플레이어가 낼 수 있는 수. columns는 이득표의 열 번호다 */
+interface Scenario {
+  chance: number;
+  columns: number[];
+  /** 버릇대로라면 각 수를 낼 확률 */
+  habit: number[];
+}
+
+const sum = (values: number[]) => values.reduce((total, v) => total + v, 0);
+const normalize = (values: number[]) => {
+  const total = sum(values);
+  return values.map((v) => (total > 0 ? v / total : 1 / values.length));
+};
+
+/**
+ * 플레이어가 자기 패에 맞춰 최선으로 맞서도 손해가 가장 작은 명령 비율 (후회 매칭).
+ * trust만큼은 플레이어가 버릇대로 낸다고 본다.
+ */
+function balancedMix(matrix: number[][], scenarios: Scenario[], trust: number): { mix: number[]; value: number } {
+  const rowRegret = matrix.map(() => 0);
+  const rowSum = matrix.map(() => 0);
+  const replies = scenarios.map((s) => ({ ...s, regret: s.columns.map(() => 0), sum: s.columns.map(() => 0) }));
+  /** 플레이어의 대응을 이득표 열마다의 확률로 합친다 */
+  const spread = (strategies: number[][]) => {
+    const total = matrix[0].map(() => 0);
+    replies.forEach((r, w) => r.columns.forEach((col, k) => {
+      total[col] += r.chance * (trust * r.habit[k] + (1 - trust) * strategies[w][k]);
+    }));
+    return total;
   };
-  for (let t = 0; t < MIX_ITERATIONS; t++) {
-    const p = strategy(rowRegret);
-    const q = strategy(colRegret);
-    const rowValue = matrix.map((line) => line.reduce((sum, v, j) => sum + v * q[j], 0));
-    const colValue = q.map((_, j) => matrix.reduce((sum, line, i) => sum + line[j] * p[i], 0));
-    const value = rowValue.reduce((sum, v, i) => sum + v * p[i], 0);
-    for (let i = 0; i < rows; i++) {
+  const against = (columnChances: number[]) => matrix.map((line) => line.reduce((total, v, j) => total + v * columnChances[j], 0));
+
+  for (let t = 1; t <= MIX_ITERATIONS; t++) {
+    const mix = normalize(rowRegret);
+    const strategies = replies.map((r) => normalize(r.regret));
+    const rowValue = against(spread(strategies));
+    const value = rowValue.reduce((total, v, i) => total + v * mix[i], 0);
+    const columnValue = matrix[0].map((_, j) => matrix.reduce((total, line, i) => total + line[j] * mix[i], 0));
+    matrix.forEach((_, i) => {
       rowRegret[i] = Math.max(0, rowRegret[i] + rowValue[i] - value);
-      rowSum[i] += p[i] * (t + 1);
-    }
-    for (let j = 0; j < cols; j++) {
-      colRegret[j] = Math.max(0, colRegret[j] + value - colValue[j]);
-      colSum[j] += q[j] * (t + 1);
-    }
+      rowSum[i] += mix[i] * t;
+    });
+    replies.forEach((r, w) => {
+      const expected = r.columns.reduce((total, col, k) => total + columnValue[col] * strategies[w][k], 0);
+      r.columns.forEach((col, k) => {
+        r.regret[k] = Math.max(0, r.regret[k] + expected - columnValue[col]);
+        r.sum[k] += strategies[w][k] * t;
+      });
+    });
   }
-  const normalize = (sums: number[]) => {
-    const total = sums.reduce((sum, v) => sum + v, 0);
-    return sums.map((v) => v / total);
-  };
   const mix = normalize(rowSum);
-  const answer = normalize(colSum);
-  const value = matrix.reduce((sum, line, i) => sum + mix[i] * line.reduce((s, v, j) => s + v * answer[j], 0), 0);
+  const value = against(spread(replies.map((r) => normalize(r.sum)))).reduce((total, v, i) => total + v * mix[i], 0);
   return { mix, value };
 }
 
@@ -142,14 +249,43 @@ function pickWeighted(weights: number[]): number {
 
 /** 손패에서 출전 인물과 명령을 고른다 */
 function aiSelectRound(params: AiRoundParams): AiRoundChoice {
-  const { ai, player, difficulty } = params;
+  const { ai, player, playerMoves, mandateCommand, difficulty } = params;
   const profile = AI_PROFILE[difficulty];
-  // 플레이어 손패가 비면 쉬던 인물 가운데 누가 나올지 모르므로 모두를 후보로 본다
-  const answers = optionsOf(player.hand.length > 0 ? player : { ...player, hand: player.discard, discard: [] });
+
+  // 플레이어 손패가 비면 쉬던 인물과 명령이 무작위로 정해지므로, 맞대응이 아니라 고른 확률로 본다
+  const playerResting = restingOf(player);
+  const conscripting = player.slots.every((s) => s.resting);
+  const hands = conscripting
+    ? playerResting.map((c) => ({ hand: [c], chance: 1 / playerResting.length }))
+    : possibleHands(player);
+  const comeback = strongest(playerResting)?.id;
+  const cards = [...new Map(hands.flatMap((h) => h.hand).map((c) => [c.id, c])).values()];
+  const answers = cards.flatMap((c) => optionsOf(c, comeback && !conscripting ? [comeback] : []));
+  const sides = new Map(cards.map((c) => [c.id, conscripting
+    ? [{ side: { hand: [c], discard: playerResting.filter((r) => r.id !== c.id), nation: player.nation, captainId: player.captainId }, chance: 1 }]
+    : guessPlayerSides(player, c)]));
+
+  const captainResting = ai.discard.find((c) => c.id === ai.captainId);
+  const recoverIds = [...new Set([strongest(ai.discard)?.id, captainResting?.id].filter((id) => id !== undefined))];
 
   const plans = ai.hand.map((card) => {
-    const options = optionsOf(ai).filter((o) => o.card.id === card.id);
-    return { options, ...balancedMix(options.map((o) => answers.map((a) => payoff(params, o, a)))) };
+    const options = optionsOf(card, recoverIds);
+    const matrix = options.map((mine) => answers.map((theirs) =>
+      sum((sides.get(theirs.card.id) ?? []).map((g) => g.chance * payoff(params, g.side, mine, theirs)))));
+    const habit = readHabit(playerMoves, mandateCommand, card);
+    const scenarios = hands.map(({ hand, chance }): Scenario => {
+      const columns = answers.flatMap((a, i) => (hand.some((c) => c.id === a.card.id) ? [i] : []));
+      return {
+        chance, columns,
+        habit: columns.map((i) => {
+          if (conscripting) return 1 / columns.length;
+          const { command } = answers[i];
+          const ace = hand.reduce((a, b) => (calcAptitude(b, command) > calcAptitude(a, command) ? b : a));
+          return ace.id === answers[i].card.id ? habit.chances[COMMANDS.indexOf(command)] : 0;
+        }),
+      };
+    });
+    return { options, ...balancedMix(matrix, scenarios, conscripting ? 1 : habit.trust * profile.habitTrust) };
   });
   const best = Math.max(...plans.map((p) => p.value));
   const plan = plans[pickWeighted(plans.map((p) => Math.exp((p.value - best) / profile.cardSpread)))];
@@ -190,34 +326,9 @@ export function planAiRound(params: AiRoundParams): AiPlan | null {
 export function aiSelectCaptain(hand: BattleCard[]): string {
   if (hand.length <= 1) return hand[0].id;
 
-  const scored = hand.map(card => {
-    let total = 0;
-    for (const cmd of COMMANDS) total += calcAptitude(card, cmd);
-    return { id: card.id, total };
-  }).sort((a, b) => b.total - a.total);
+  const scored = [...hand].sort((a, b) => totalAptitude(b) - totalAptitude(a));
 
   // 중간 순위 카드 선택 (2~3번째), 약간의 랜덤성
   const midIdx = Math.min(1 + Math.floor(Math.random() * 2), scored.length - 1);
   return scored[midIdx].id;
-}
-
-/** AI 내정 시 회수할 카드 선택: 종합 적성 최고 */
-function aiSelectRecovery(discard: BattleCard[]): string | undefined {
-  if (discard.length === 0) return undefined;
-
-  let bestCard = discard[0];
-  let bestScore = -Infinity;
-
-  for (const card of discard) {
-    let score = 0;
-    for (const cmd of COMMANDS) {
-      score += calcAptitude(card, cmd);
-    }
-    if (score > bestScore) {
-      bestScore = score;
-      bestCard = card;
-    }
-  }
-
-  return bestCard.id;
 }

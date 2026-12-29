@@ -155,6 +155,7 @@ function LobbyRules({ onBack }: { onBack: () => void }) {
         <div className="mt-4 px-4 py-3 rounded-xl bg-white/[0.02] border border-white/[0.06]">
           <p className="text-[11px] text-text-secondary leading-relaxed text-center">
             {r.rich("draftNote", {
+              white: (chunks) => <strong className="text-white">{chunks}</strong>,
               accent: (chunks) => <span className="text-accent/70 font-bold">{chunks}</span>,
             })}
           </p>

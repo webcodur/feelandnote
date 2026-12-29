@@ -8,7 +8,8 @@
 import { useState, useMemo, useCallback, useEffect, useEffectEvent, useRef } from "react";
 import { ScrollTextIcon } from "lucide-react";
 import { useLocale } from "next-intl";
-import type { BattleCard as BattleCardType, Command, NationState, RoundRecord, Mandate, BattleSubPhase, RoundAction, Difficulty } from "@/lib/game/types";
+import type { BattleCard as BattleCardType, Command, NationState, RoundRecord, Mandate, BattleSubPhase, RoundAction } from "@/lib/game/types";
+import type { OpenSide } from "@/lib/game/openInfo";
 import { MAX_POWER } from "@/lib/game/types";
 import { getEscalation } from "@/lib/game/gameEngine";
 import CommandInfoModal from "../CommandInfoModal";
@@ -35,11 +36,10 @@ import MobileCardChips from "./sections/MobileCardChips";
 
 interface Props {
   playerHand: BattleCardType[];
-  aiHand: BattleCardType[];
   playerNation: NationState;
-  aiNation: NationState;
+  /** 상대가 드러낸 것만 담는다. 숨은 인물은 후보만 있다 */
+  enemy: OpenSide;
   playerDiscard: BattleCardType[];
-  aiDiscard: BattleCardType[];
   currentRound: number;
   battleSubPhase: BattleSubPhase;
   roundRecords: RoundRecord[];
@@ -49,8 +49,6 @@ interface Props {
   mandate: Mandate | null;
   nextMandate: Mandate | null;
   playerCaptainId: string | null;
-  aiCaptainId: string | null;
-  difficulty?: Difficulty;
   onSubmit: (cardId: string, command: Command, recoverId?: string) => void;
   onSubmitRest?: () => void;
   onAdvanceBattle: () => "blocked" | RoundRecord | null;
@@ -65,12 +63,11 @@ interface Props {
 }
 
 export default function PlayPhase({
-  playerHand, aiHand, playerNation, aiNation,
-  playerDiscard, aiDiscard,
+  playerHand, playerNation, enemy,
+  playerDiscard,
   currentRound, battleSubPhase, roundRecords, pendingRound, scoutedCardId,
   mandate,
-  playerCaptainId, aiCaptainId,
-  difficulty = "normal",
+  playerCaptainId,
   onSubmit, onSubmitRest, onAdvanceBattle, onAdvance, onAdvanceRest, onCompleteDuel, onDuelStart, sfxMuted, playSfx, showDialogue, onCardInfo,
 }: Props) {
   const locale = useLocale();
@@ -79,7 +76,6 @@ export default function PlayPhase({
     (count: number) => (locale.startsWith("en") ? `${count} cards` : `${count}장`),
     [locale],
   );
-  const hardMode = difficulty === "hard";
   const [selectedCardId, setSelectedCardId] = useState<string | null>(null);
   const [selectedCommand, setSelectedCommand] = useState<Command | null>(null);
   const [selectedRecoverId, setSelectedRecoverId] = useState<string | null>(null);
@@ -190,7 +186,7 @@ export default function PlayPhase({
   const lastRecord = roundRecords.length > 0 ? roundRecords[roundRecords.length - 1] : null;
   const aiSelectedCardId = pendingRound?.aiAction.cardId ?? null;
   const scoutedId = isSelecting ? scoutedCardId : null;
-  const scouted = aiHand.find((c) => c.id === scoutedId);
+  const scouted = enemy.slots.find((slot) => slot.card && slot.card.id === scoutedId)?.card;
 
   const guideText = !isSelecting
     ? isClashing ? text.play.clash : text.play.resolving
@@ -239,12 +235,6 @@ export default function PlayPhase({
   const playerCaptain = playerCaptainInHand ?? playerCaptainInDiscard ?? null;
   const playerOthers = playerCaptain ? playerHand.filter(c => c.id !== playerCaptainId) : playerHand;
   const playerOthersDiscard = playerCaptain ? playerDiscard.filter(c => c.id !== playerCaptainId) : playerDiscard;
-
-  const aiCaptainInHand = aiCaptainId ? aiHand.find(c => c.id === aiCaptainId) : null;
-  const aiCaptainInDiscard = aiCaptainId && !aiCaptainInHand ? aiDiscard.find(c => c.id === aiCaptainId) : null;
-  const aiCaptain = aiCaptainInHand ?? aiCaptainInDiscard ?? null;
-  const aiOthers = aiCaptain ? aiHand.filter(c => c.id !== aiCaptainId) : aiHand;
-  const aiOthersDiscard = aiCaptain ? aiDiscard.filter(c => c.id !== aiCaptainId) : aiDiscard;
 
   return (
     <div className="w-full lg:flex-1 lg:min-h-0 select-none flex flex-col relative gap-2 sm:gap-4 pb-4">
@@ -303,7 +293,7 @@ export default function PlayPhase({
               <ScrollTextIcon size={10} />
             </button>
           </div>
-          <NationStats power={aiNation.power} maxPower={MAX_POWER} morale={aiNation.morale} accent="ai" powerDelta={isResolving && lastRecord ? lastRecord.powerDelta.ai : undefined} moraleDelta={isResolving && lastRecord ? lastRecord.moraleDelta.ai : undefined} />
+          <NationStats power={enemy.nation.power} maxPower={MAX_POWER} morale={enemy.nation.morale} accent="ai" powerDelta={isResolving && lastRecord ? lastRecord.powerDelta.ai : undefined} moraleDelta={isResolving && lastRecord ? lastRecord.moraleDelta.ai : undefined} />
         </div>
       </div>
 
@@ -360,11 +350,9 @@ export default function PlayPhase({
             />
 
             <EnemyHandPanel
-              aiHand={aiHand}
-              aiOthers={aiOthers} aiOthersDiscard={aiOthersDiscard}
-              aiCaptain={aiCaptain} aiCaptainInDiscard={aiCaptainInDiscard}
-              aiSelectedCardId={aiSelectedCardId} scoutedCardId={scoutedId} isClash={isClash} hardMode={hardMode}
-              locale={locale} text={text} formatHandCount={formatHandCount}
+              enemy={enemy}
+              aiSelectedCardId={aiSelectedCardId} scoutedCardId={scoutedId} isClash={isClash}
+              text={text} formatHandCount={formatHandCount}
               onShowCaptainInfo={() => setShowCaptainInfo(true)}
               onCardInfo={onCardInfo}
             />
@@ -375,13 +363,12 @@ export default function PlayPhase({
           playerHand={playerHand}
           playerOthers={playerOthers} playerOthersDiscard={playerOthersDiscard}
           playerCaptain={playerCaptain} playerCaptainInDiscard={playerCaptainInDiscard}
-          aiOthers={aiOthers} aiOthersDiscard={aiOthersDiscard}
-          aiCaptain={aiCaptain} aiCaptainInDiscard={aiCaptainInDiscard}
+          enemy={enemy}
           aiSelectedCardId={aiSelectedCardId} scoutedCardId={scoutedId}
           selectedCardId={selectedCardId} selectedCard={selectedCard}
           selectedCommand={selectedCommand} selectedRecoverId={selectedRecoverId}
           mandate={mandate} isSelecting={isSelecting} isClash={isClash}
-          isReady={isReady} playerExhausted={playerExhausted} hardMode={hardMode}
+          isReady={isReady} playerExhausted={playerExhausted}
           guideText={guideText} locale={locale} text={text}
           onCardClick={handleCardClick} onRecoverSelect={handleRecoverSelect}
           onCommandClick={handleCommandClick} onConfirm={handleConfirm}

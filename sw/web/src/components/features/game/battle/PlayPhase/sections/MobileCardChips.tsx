@@ -4,6 +4,7 @@
 */
 import CelebAvatarImage from "@/components/ui/CelebAvatarImage";
 import type { BattleCard as BattleCardType, Command, Mandate } from "@/lib/game/types";
+import type { OpenSide } from "@/lib/game/openInfo";
 import { COMMANDS, MANDATE_BONUS } from "@/lib/game/types";
 import { calcAptitude, aptitudeToStars } from "@/lib/game/gameEngine";
 import { getBattlePlaqueLabel, getBattleSealLabel } from "../../i18n";
@@ -17,10 +18,7 @@ interface Props {
   playerOthersDiscard: BattleCardType[];
   playerCaptain: BattleCardType | null;
   playerCaptainInDiscard: BattleCardType | null | undefined;
-  aiOthers: BattleCardType[];
-  aiOthersDiscard: BattleCardType[];
-  aiCaptain: BattleCardType | null;
-  aiCaptainInDiscard: BattleCardType | null | undefined;
+  enemy: OpenSide;
   aiSelectedCardId: string | null;
   scoutedCardId: string | null;
   selectedCardId: string | null;
@@ -32,7 +30,6 @@ interface Props {
   isClash: boolean;
   isReady: boolean;
   playerExhausted: boolean;
-  hardMode: boolean;
   guideText: string;
   locale: string;
   text: BattleText;
@@ -47,11 +44,10 @@ interface Props {
 export default function MobileCardChips({
   playerOthers, playerOthersDiscard,
   playerCaptain, playerCaptainInDiscard,
-  aiOthers, aiOthersDiscard,
-  aiCaptain, aiCaptainInDiscard,
+  enemy,
   aiSelectedCardId, scoutedCardId,
   selectedCardId, selectedCard, selectedCommand, selectedRecoverId,
-  mandate, isSelecting, isClash, isReady, playerExhausted, hardMode,
+  mandate, isSelecting, isClash, isReady, playerExhausted,
   guideText, locale, text,
   onCardClick, onRecoverSelect, onCommandClick, onConfirm, onSubmitRest, onInfoCmd,
 }: Props) {
@@ -181,15 +177,23 @@ export default function MobileCardChips({
           {/* ─ 우측: 적군 ─ */}
           <div className="flex flex-col gap-2 relative">
             {(() => {
-              const allAi = [
-                ...(aiCaptain ? [{ card: aiCaptain, isDiscard: !!aiCaptainInDiscard, isCaptain: true }] : []),
-                ...aiOthers.map(c => ({ card: c, isDiscard: false, isCaptain: false })),
-                ...aiOthersDiscard.map(c => ({ card: c, isDiscard: true, isCaptain: false })),
-              ];
               return (
                 <div className="flex flex-col gap-2">
-                  {allAi.map(({ card, isDiscard, isCaptain }) => {
-                    if (isDiscard) {
+                  {enemy.slots.map(({ card, candidates, resting }, i) => {
+                    if (!card) {
+                      return (
+                        <div key={i}
+                          className="flex flex-col items-center justify-center h-[64px] rounded-[3px] border border-red-400/20 bg-[#16100f] px-2 text-center"
+                        >
+                          <span className="text-[10px] font-bold text-red-300/80">{text.play.hiddenCard}</span>
+                          {candidates.map((c) => (
+                            <span key={c.id} className="w-full truncate text-[11px] leading-tight text-[#c0a0a0]">{c.nickname}</span>
+                          ))}
+                        </div>
+                      );
+                    }
+                    const isCaptain = card.id === enemy.captainId;
+                    if (resting) {
                       return (
                         <div key={card.id}
                           className="relative flex flex-col items-center justify-center h-[64px] rounded-[3px] overflow-hidden opacity-50 grayscale shadow-[0_1px_3px_rgba(0,0,0,0.5)]"
@@ -255,30 +259,20 @@ export default function MobileCardChips({
 
                         <div className="relative w-[80%] h-px bg-gradient-to-r from-transparent via-red-500/30 to-transparent mt-0.5 mb-1 z-10" />
 
-                        {!hardMode || isCaptain ? (
-                          <div className="flex items-center justify-center gap-2.5 z-10 mb-1">
-                            {stars.map((s, i) => (
-                              <span key={i} className={`flex items-center gap-[2px] text-[11px] font-serif font-black tabular-nums ${
-                                selectedCommand === COMMANDS[i]
-                                  ? CMD_STYLE[COMMANDS[i]].text
-                                  : s >= 4 ? "text-[#e8c050]" : "text-[#b08080]/70"
-                              }`} style={{ textShadow: "0 1px 2px rgba(0,0,0,0.8)" }}>
-                                <span className={`[&>svg]:w-[11px] [&>svg]:h-[11px] ${s >= 4 && selectedCommand !== COMMANDS[i] ? "text-red-500/90" : ""}`}>
-                                  {CMD_ICON[COMMANDS[i]]}
-                                </span>
-                                {s}
+                        <div className="flex items-center justify-center gap-2.5 z-10 mb-1">
+                          {stars.map((s, i) => (
+                            <span key={i} className={`flex items-center gap-[2px] text-[11px] font-serif font-black tabular-nums ${
+                              selectedCommand === COMMANDS[i]
+                                ? CMD_STYLE[COMMANDS[i]].text
+                                : s >= 4 ? "text-[#e8c050]" : "text-[#b08080]/70"
+                            }`} style={{ textShadow: "0 1px 2px rgba(0,0,0,0.8)" }}>
+                              <span className={`[&>svg]:w-[11px] [&>svg]:h-[11px] ${s >= 4 && selectedCommand !== COMMANDS[i] ? "text-red-500/90" : ""}`}>
+                                {CMD_ICON[COMMANDS[i]]}
                               </span>
-                            ))}
-                          </div>
-                        ) : (
-                          <div className="flex items-center justify-center gap-2.5 z-10 mb-1 text-[11px] font-serif font-bold text-[#b08080]/50" style={{ textShadow: "0 1px 2px rgba(0,0,0,0.8)" }}>
-                            {COMMANDS.map((cmd, i) => (
-                              <span key={i} className="flex items-center gap-[2px]">
-                                <span className="[&>svg]:w-[11px] [&>svg]:h-[11px]">{CMD_ICON[cmd]}</span>?
-                              </span>
-                            ))}
-                          </div>
-                        )}
+                              {s}
+                            </span>
+                          ))}
+                        </div>
                       </div>
                     );
                   })}
