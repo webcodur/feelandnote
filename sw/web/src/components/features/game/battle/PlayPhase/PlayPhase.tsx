@@ -44,6 +44,8 @@ interface Props {
   battleSubPhase: BattleSubPhase;
   roundRecords: RoundRecord[];
   pendingRound: { playerAction: RoundAction; aiAction: RoundAction } | null;
+  /** 첩보로 알아낸 이번 라운드 상대 출전 인물 */
+  scoutedCardId: string | null;
   mandate: Mandate | null;
   nextMandate: Mandate | null;
   playerCaptainId: string | null;
@@ -65,7 +67,7 @@ interface Props {
 export default function PlayPhase({
   playerHand, aiHand, playerNation, aiNation,
   playerDiscard, aiDiscard,
-  currentRound, battleSubPhase, roundRecords, pendingRound,
+  currentRound, battleSubPhase, roundRecords, pendingRound, scoutedCardId,
   mandate,
   playerCaptainId, aiCaptainId,
   difficulty = "normal",
@@ -187,6 +189,8 @@ export default function PlayPhase({
 
   const lastRecord = roundRecords.length > 0 ? roundRecords[roundRecords.length - 1] : null;
   const aiSelectedCardId = pendingRound?.aiAction.cardId ?? null;
+  const scoutedId = isSelecting ? scoutedCardId : null;
+  const scouted = aiHand.find((c) => c.id === scoutedId);
 
   const guideText = !isSelecting
     ? isClashing ? text.play.clash : text.play.resolving
@@ -303,6 +307,16 @@ export default function PlayPhase({
         </div>
       </div>
 
+      {/* ━━━━━ 첩보: 이번 라운드 상대 출전 인물 (충돌 중에는 자리만 남긴다) ━━━━━ */}
+      <p
+        aria-live="polite"
+        className={`shrink-0 mx-auto max-w-full flex flex-wrap items-center justify-center gap-x-2 rounded-lg border border-red-400/30 bg-black/80 px-4 py-1.5 text-xs sm:text-sm ${scouted ? "" : "invisible"}`}
+      >
+        <span className="font-bold text-amber-400">{text.play.scoutLabel}</span>
+        <span className="font-bold text-red-300">{scouted?.nickname} {text.play.scoutDeploy}</span>
+        <span className="text-white/60">{text.play.scoutUnknown}</span>
+      </p>
+
       {/* ━━━━━ 본문 ━━━━━ */}
       <div className="flex flex-col lg:min-w-0 lg:min-h-0 relative lg:flex-1 w-full gap-4">
 
@@ -349,7 +363,7 @@ export default function PlayPhase({
               aiHand={aiHand}
               aiOthers={aiOthers} aiOthersDiscard={aiOthersDiscard}
               aiCaptain={aiCaptain} aiCaptainInDiscard={aiCaptainInDiscard}
-              aiSelectedCardId={aiSelectedCardId} isClash={isClash} hardMode={hardMode}
+              aiSelectedCardId={aiSelectedCardId} scoutedCardId={scoutedId} isClash={isClash} hardMode={hardMode}
               locale={locale} text={text} formatHandCount={formatHandCount}
               onShowCaptainInfo={() => setShowCaptainInfo(true)}
               onCardInfo={onCardInfo}
@@ -363,7 +377,7 @@ export default function PlayPhase({
           playerCaptain={playerCaptain} playerCaptainInDiscard={playerCaptainInDiscard}
           aiOthers={aiOthers} aiOthersDiscard={aiOthersDiscard}
           aiCaptain={aiCaptain} aiCaptainInDiscard={aiCaptainInDiscard}
-          aiSelectedCardId={aiSelectedCardId}
+          aiSelectedCardId={aiSelectedCardId} scoutedCardId={scoutedId}
           selectedCardId={selectedCardId} selectedCard={selectedCard}
           selectedCommand={selectedCommand} selectedRecoverId={selectedRecoverId}
           mandate={mandate} isSelecting={isSelecting} isClash={isClash}

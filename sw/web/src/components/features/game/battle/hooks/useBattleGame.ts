@@ -7,9 +7,9 @@
 
 import { useState, useCallback, useRef, useEffect } from "react";
 import type { BattleCard, GameState, Command, DraftState, Mandate, RoundAction, Difficulty } from "@/lib/game/types";
-import { INITIAL_POWER, INITIAL_MORALE, MANDATE_POOL, COMMANDS } from "@/lib/game/types";
-import { executeRound, calcAptitudeWithCaptain, applyCounter, getCounterResult } from "@/lib/game/gameEngine";
-import { aiSelectRound, aiSelectCaptain } from "@/lib/game/aiPlayer";
+import { INITIAL_POWER, INITIAL_MORALE, MANDATE_POOL, MANDATE_BONUS, COMMANDS } from "@/lib/game/types";
+import { executeRound, calcAptitudeWithCaptain, calcDuelChance, applyCounter, getCounterResult } from "@/lib/game/gameEngine";
+import { planAiRound, aiSelectCaptain } from "@/lib/game/aiPlayer";
 import { buildDraftPool, aiDraftPick } from "@/lib/game/deckBuilder";
 import { getCelebCards, loadCardDialogues } from "@/actions/game/getCelebCards";
 
@@ -51,12 +51,62 @@ const initialState: GameState = {
   currentRound: 1,
   battleSubPhase: "selecting",
   roundRecords: [],
+  aiPlan: null,
   pendingRound: null,
   mandates: [],
   mandateIndex: 0,
   playerCaptainId: null,
   aiCaptainId: null,
 };
+
+const getCurrentMandate = (s: GameState) =>
+  s.mandates.length > 0 ? s.mandates[s.mandateIndex % s.mandates.length] : null;
+
+/** 라운드를 연다 — AI가 먼저 출전을 정하고, 플레이어는 첩보로 그 인물만 안다 */
+function openRound(s: GameState): GameState {
+  const plan = planAiRound({
+    ai: { hand: s.aiHand, discard: s.aiDiscard, nation: s.aiNation, captainId: s.aiCaptainId },
+    player: { hand: s.playerHand, discard: s.playerDiscard, nation: s.playerNation, captainId: s.playerCaptainId },
+    round: s.currentRound,
+    mandateCommand: getCurrentMandate(s)?.command,
+    difficulty: s.difficulty,
+  });
+  if (!plan) return { ...s, phase: "result" };
+  return {
+    ...s,
+    battleSubPhase: "selecting",
+    pendingRound: null,
+    aiHand: plan.hand,
+    aiDiscard: plan.discard,
+    aiPlan: { cardId: plan.cardId, command: plan.command, recoverId: plan.recoverId },
+  };
+}
+
+/** 한 진영의 출전 기록. 적성에 주장·천명 보정을 반영한다 */
+function buildAction(card: BattleCard, command: Command, recoverId: string | undefined, hand: BattleCard[], captainId: string | null, mandate: Mandate | null): RoundAction {
+  const captainInHand = !!captainId && hand.some((c) => c.id === captainId);
+  const mandateBonus = mandate?.command === command;
+  const aptitude = calcAptitudeWithCaptain(card, command, captainId, captainInHand) * (mandateBonus ? MANDATE_BONUS : 1);
+  return { cardId: card.id, command, recoverId, card, aptitude, mandateBonus, effectiveAptitude: 0 };
+}
+
+/** 양측 출전을 맞붙여 충돌 단계로 넘긴다 */
+function clash(s: GameState, card: BattleCard, command: Command, recoverId?: string): GameState {
+  const aiCard = s.aiHand.find((c) => c.id === s.aiPlan?.cardId);
+  if (!s.aiPlan || !aiCard) return { ...s, phase: "result" };
+  const mandate = getCurrentMandate(s);
+  const playerAction = buildAction(card, command, recoverId, s.playerHand, s.playerCaptainId, mandate);
+  const aiAction = buildAction(aiCard, s.aiPlan.command, s.aiPlan.recoverId, s.aiHand, s.aiCaptainId, mandate);
+  const { myMul, oppMul } = applyCounter(getCounterResult(command, aiAction.command), playerAction.aptitude, aiAction.aptitude);
+  return {
+    ...s,
+    battleSubPhase: "clashing",
+    pendingRound: {
+      playerAction: { ...playerAction, effectiveAptitude: playerAction.aptitude * myMul },
+      aiAction: { ...aiAction, effectiveAptitude: aiAction.aptitude * oppMul },
+    },
+  };
+}
 
 /**
  * 드래프트 픽 순서 결정 (배치별 선공 교대)
@@ -275,121 +325,31 @@ export function useBattleGame() {
     const aiCaptainId = aiSelectCaptain(prev.aiHand);
     const mandates = shuffleMandates();
 
-    setState((s) => ({
-      ...s,
+    setState(openRound({
+      ...prev,
       phase: "battle",
       playerCaptainId: cardId,
       aiCaptainId,
       currentRound: 1,
-      battleSubPhase: "selecting",
       mandates,
       mandateIndex: 0,
     }));
   }, []);
 
-  // ─── 현재 천명 ───
-  const getCurrentMandate = (s: GameState) =>
-    s.mandates.length > 0 ? s.mandates[s.mandateIndex % s.mandates.length] : null;
+  const phaseEnteredAt = useRef(0);
 
   // ─── 배틀: 동시 행동 라운드 제출 ───
-  const submitRound = useCallback((
-    cardId: string,
-    command: Command,
-    recoverId?: string,
-  ) => {
+  // → clashing (카드+VS 한방 표시) — 유저 클릭으로 resolving 진행
+  const submitRound = useCallback((cardId: string, command: Command, recoverId?: string) => {
     const prev = stateRef.current;
     if (prev.phase !== "battle" || prev.battleSubPhase !== "selecting") return;
-
-    const playerCard = prev.playerHand.find((c) => c.id === cardId);
-    if (!playerCard) return;
-
-    const mandate = getCurrentMandate(prev);
-
-    // AI 패 소진 시 버린패에서 랜덤 1장 징집
-    let effectiveAiHand = prev.aiHand;
-    let effectiveAiDiscard = prev.aiDiscard;
-    let aiCard: BattleCard | undefined;
-    let aiChoice: { cardId: string; command: Command; recoverId?: string };
-
-    if (effectiveAiHand.length > 0) {
-      aiChoice = aiSelectRound({
-        hand: effectiveAiHand,
-        aiNation: prev.aiNation,
-        playerNation: prev.playerNation,
-        playerHand: prev.playerHand,
-        aiDiscard: effectiveAiDiscard,
-        roundRecords: prev.roundRecords,
-        currentRound: prev.currentRound,
-        mandateCommand: mandate?.command,
-        aiCaptainId: prev.aiCaptainId,
-      });
-      aiCard = effectiveAiHand.find((c) => c.id === aiChoice.cardId);
-    } else if (effectiveAiDiscard.length > 0) {
-      // AI 손패 소진: 버린패에서 랜덤 1장 징집
-      const idx = Math.floor(Math.random() * effectiveAiDiscard.length);
-      const conscript = effectiveAiDiscard[idx];
-      aiCard = conscript;
-      aiChoice = {
-        cardId: conscript.id,
-        command: COMMANDS[Math.floor(Math.random() * COMMANDS.length)],
-      };
-      effectiveAiHand = [conscript];
-      effectiveAiDiscard = effectiveAiDiscard.filter((_, i) => i !== idx);
-    } else {
-      aiChoice = { cardId: "", command: "assault" };
-    }
-
-    if (!aiCard) {
-      setState((s) => ({ ...s, phase: "result" }));
-      return;
-    }
-
-    // 적성 + 주장 오라 + 상성 보정 계산
-    const pCaptainInHand = !!prev.playerCaptainId && prev.playerHand.some(c => c.id === prev.playerCaptainId);
-    const aCaptainInHand = !!prev.aiCaptainId && effectiveAiHand.some(c => c.id === prev.aiCaptainId);
-    const pRawApt = calcAptitudeWithCaptain(playerCard, command, prev.playerCaptainId, pCaptainInHand);
-    const aRawApt = calcAptitudeWithCaptain(aiCard, aiChoice.command, prev.aiCaptainId, aCaptainInHand);
-    const pMandateBonus = mandate?.command === command;
-    const aMandateBonus = mandate?.command === aiChoice.command;
-    const pApt = pMandateBonus ? pRawApt * 1.5 : pRawApt;
-    const aApt = aMandateBonus ? aRawApt * 1.5 : aRawApt;
-
-    const counterResult = getCounterResult(command, aiChoice.command);
-    const { myMul: pMul, oppMul: aMul } = applyCounter(counterResult, pApt, aApt);
-
-    const playerAction: RoundAction = {
-      cardId,
-      command,
-      recoverId,
-      card: playerCard,
-      aptitude: pApt,
-      mandateBonus: !!pMandateBonus,
-      effectiveAptitude: pApt * pMul,
-    };
-
-    const aiAction: RoundAction = {
-      cardId: aiChoice.cardId,
-      command: aiChoice.command,
-      recoverId: aiChoice.recoverId,
-      card: aiCard,
-      aptitude: aApt,
-      mandateBonus: !!aMandateBonus,
-      effectiveAptitude: aApt * aMul,
-    };
-
-    // → clashing (카드+VS 한방 표시) — 유저 클릭으로 resolving 진행
+    const card = prev.playerHand.find((c) => c.id === cardId);
+    if (!card) return;
     phaseEnteredAt.current = Date.now();
-    setState((s) => ({
-      ...s,
-      battleSubPhase: "clashing",
-      pendingRound: { playerAction, aiAction },
-      // AI 징집 시 손패/버린패 반영
-      aiHand: effectiveAiHand,
-      aiDiscard: effectiveAiDiscard,
-    }));
+    setState(clash(prev, card, command, recoverId));
   }, []);
 
-  // ─── 배틀: 유저 패 소진 시 "한 턴 쉬기" 제출 ───
+  // ─── 배틀: 유저 패 소진 시 "한 턴 쉬기" 제출 — 쉬던 인물과 명령을 무작위로 정한다 ───
   const submitRestRound = useCallback(() => {
     const prev = stateRef.current;
     if (prev.phase !== "battle" || prev.battleSubPhase !== "selecting") return;
@@ -398,99 +358,16 @@ export function useBattleGame() {
       setState((s) => ({ ...s, phase: "result" }));
       return;
     }
-
-    // 유저 버린패에서 랜덤 1장 징집
-    const pIdx = Math.floor(Math.random() * prev.playerDiscard.length);
-    const playerConscript = prev.playerDiscard[pIdx];
-    const playerCommand = COMMANDS[Math.floor(Math.random() * COMMANDS.length)];
-    const effectivePlayerHand = [playerConscript];
-    const effectivePlayerDiscard = prev.playerDiscard.filter((_, i) => i !== pIdx);
-
-    const mandate = getCurrentMandate(prev);
-
-    // AI 측 처리 (AI도 패 소진 가능)
-    let effectiveAiHand = prev.aiHand;
-    let effectiveAiDiscard = prev.aiDiscard;
-    let aiCard: BattleCard | undefined;
-    let aiChoice: { cardId: string; command: Command; recoverId?: string };
-
-    if (effectiveAiHand.length > 0) {
-      aiChoice = aiSelectRound({
-        hand: effectiveAiHand,
-        aiNation: prev.aiNation,
-        playerNation: prev.playerNation,
-        playerHand: effectivePlayerHand,
-        aiDiscard: effectiveAiDiscard,
-        roundRecords: prev.roundRecords,
-        currentRound: prev.currentRound,
-        mandateCommand: mandate?.command,
-        aiCaptainId: prev.aiCaptainId,
-      });
-      aiCard = effectiveAiHand.find((c) => c.id === aiChoice.cardId);
-    } else if (effectiveAiDiscard.length > 0) {
-      const idx = Math.floor(Math.random() * effectiveAiDiscard.length);
-      const conscript = effectiveAiDiscard[idx];
-      aiCard = conscript;
-      aiChoice = {
-        cardId: conscript.id,
-        command: COMMANDS[Math.floor(Math.random() * COMMANDS.length)],
-      };
-      effectiveAiHand = [conscript];
-      effectiveAiDiscard = effectiveAiDiscard.filter((_, i) => i !== idx);
-    } else {
-      aiChoice = { cardId: "", command: "assault" };
-    }
-
-    if (!aiCard) {
-      setState((s) => ({ ...s, phase: "result" }));
-      return;
-    }
-
-    // 적성 계산
-    const pCaptainInHand = !!prev.playerCaptainId && effectivePlayerHand.some(c => c.id === prev.playerCaptainId);
-    const aCaptainInHand = !!prev.aiCaptainId && effectiveAiHand.some(c => c.id === prev.aiCaptainId);
-    const pRawApt = calcAptitudeWithCaptain(playerConscript, playerCommand, prev.playerCaptainId, pCaptainInHand);
-    const aRawApt = calcAptitudeWithCaptain(aiCard, aiChoice.command, prev.aiCaptainId, aCaptainInHand);
-    const pMandateBonus = mandate?.command === playerCommand;
-    const aMandateBonus = mandate?.command === aiChoice.command;
-    const pApt = pMandateBonus ? pRawApt * 1.5 : pRawApt;
-    const aApt = aMandateBonus ? aRawApt * 1.5 : aRawApt;
-
-    const counterResult = getCounterResult(playerCommand, aiChoice.command);
-    const { myMul: pMul, oppMul: aMul } = applyCounter(counterResult, pApt, aApt);
-
-    const playerAction: RoundAction = {
-      cardId: playerConscript.id,
-      command: playerCommand,
-      card: playerConscript,
-      aptitude: pApt,
-      mandateBonus: !!pMandateBonus,
-      effectiveAptitude: pApt * pMul,
-    };
-
-    const aiAction: RoundAction = {
-      cardId: aiChoice.cardId,
-      command: aiChoice.command,
-      recoverId: aiChoice.recoverId,
-      card: aiCard,
-      aptitude: aApt,
-      mandateBonus: !!aMandateBonus,
-      effectiveAptitude: aApt * aMul,
-    };
-
+    const conscript = prev.playerDiscard[Math.floor(Math.random() * prev.playerDiscard.length)];
+    const command = COMMANDS[Math.floor(Math.random() * COMMANDS.length)];
     phaseEnteredAt.current = Date.now();
-    setState((s) => ({
-      ...s,
-      battleSubPhase: "clashing",
-      pendingRound: { playerAction, aiAction },
-      playerHand: effectivePlayerHand,
-      playerDiscard: effectivePlayerDiscard,
-      aiHand: effectiveAiHand,
-      aiDiscard: effectiveAiDiscard,
-    }));
+    setState(clash({
+      ...prev,
+      playerHand: [conscript],
+      playerDiscard: prev.playerDiscard.filter((c) => c.id !== conscript.id),
+    }, conscript, command));
   }, []);
 
-  const phaseEnteredAt = useRef(0);
   const duelWinnerRef = useRef<"player" | "ai" | "draw" | null>(null);
 
   /** 공통 라운드 결산 로직 */
@@ -554,15 +431,11 @@ export function useBattleGame() {
     const counterResult = getCounterResult(pa.command, aa.command);
 
     // ─── draw 시 일기토 여부 판정 ───
-    // 적성 차이가 작을수록 일기토 확률 ↑ (차이 0 → 80%, 차이 30+ → 10%)
     if (counterResult === "draw") {
-      const pCaptainInHand = !!cur.playerCaptainId && cur.playerHand.some(c => c.id === cur.playerCaptainId);
-      const aCaptainInHand = !!cur.aiCaptainId && cur.aiHand.some(c => c.id === cur.aiCaptainId);
-      const pApt = calcAptitudeWithCaptain(pa.card, pa.command, cur.playerCaptainId, pCaptainInHand);
-      const aApt = calcAptitudeWithCaptain(aa.card, aa.command, cur.aiCaptainId, aCaptainInHand);
-      const gap = Math.abs(pApt - aApt);
-      // 차이 0→80%, 10→60%, 20→40%, 30+→10%
-      const duelChance = Math.max(0.1, 0.8 - gap * 0.023);
+      const duelChance = calcDuelChance(
+        pa.card, pa.command, { hand: cur.playerHand, captainId: cur.playerCaptainId },
+        aa.card, aa.command, { hand: cur.aiHand, captainId: cur.aiCaptainId },
+      );
 
       if (Math.random() < duelChance) {
         setState((s) => ({ ...s, battleSubPhase: "dueling" }));
@@ -587,19 +460,10 @@ export function useBattleGame() {
 
   // ─── 결과 확인 후 다음 라운드 (유저 수동 호출) ───
   const advanceRound = useCallback(() => {
-    setState((s) => {
-      if (s.battleSubPhase !== "resolving") return s;
-      if (s.phase === "result") return s; // 게임 종료 시 무시
-
-      const nextRound = s.currentRound + 1;
-      return {
-        ...s,
-        currentRound: nextRound,
-        mandateIndex: nextRound - 1,
-        battleSubPhase: "selecting" as const,
-        pendingRound: null,
-      };
-    });
+    const prev = stateRef.current;
+    if (prev.phase !== "battle" || prev.battleSubPhase !== "resolving") return;
+    const nextRound = prev.currentRound + 1;
+    setState(openRound({ ...prev, currentRound: nextRound, mandateIndex: nextRound - 1 }));
   }, []);
 
   // ─── 휴식 턴 종료 → 버린패 전체 회수 ───

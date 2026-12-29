@@ -12,6 +12,7 @@ interface Props {
   aiCaptain: BattleCardType | null;
   aiCaptainInDiscard: BattleCardType | null | undefined;
   aiSelectedCardId: string | null;
+  scoutedCardId: string | null;
   isClash: boolean;
   hardMode: boolean;
   locale: string;
@@ -21,10 +22,18 @@ interface Props {
   onCardInfo?: (celebId: string) => void;
 }
 
+const SCOUT_RING = "ring-2 ring-red-400 rounded-md shadow-[0_0_16px_rgba(248,113,113,0.45)]";
+
+function ScoutTag({ label }: { label: string }) {
+  return (
+    <span className="absolute -top-2 left-1/2 z-10 -translate-x-1/2 whitespace-nowrap rounded bg-red-600 px-2 py-0.5 text-[11px] font-bold text-white pointer-events-none">{label}</span>
+  );
+}
+
 export default function EnemyHandPanel({
   aiHand, aiOthers, aiOthersDiscard,
   aiCaptain, aiCaptainInDiscard,
-  aiSelectedCardId, isClash, hardMode,
+  aiSelectedCardId, scoutedCardId, isClash, hardMode,
   text, formatHandCount,
   onShowCaptainInfo, onCardInfo,
 }: Props) {
@@ -55,9 +64,10 @@ export default function EnemyHandPanel({
           }
           const isAiSelected = aiSelectedCardId === aiCaptain.id;
           const showFace = isClash && isAiSelected;
+          const isScouted = scoutedCardId === aiCaptain.id;
           return (
             <div className="shrink-0 self-center">
-              <div className={`@container w-[clamp(86px,calc(18.75vw_-_106px),160px)] ${showFace ? "ring-1 ring-red-400/50 rounded-md animate-fade-in" : ""}`}>
+              <div className={`@container w-[clamp(86px,calc(18.75vw_-_106px),160px)] relative ${showFace ? "ring-1 ring-red-400/50 rounded-md animate-fade-in" : ""} ${isScouted ? SCOUT_RING : ""}`}>
                 <BattleCard
                   card={aiCaptain} mode="target" masked={false}
                   disabled
@@ -65,6 +75,7 @@ export default function EnemyHandPanel({
                   isCaptain
                   onCaptainInfo={onShowCaptainInfo}
                 />
+                {isScouted && <ScoutTag label={text.play.scoutDeploy} />}
               </div>
             </div>
           );
@@ -90,14 +101,16 @@ export default function EnemyHandPanel({
                 }
                 const isAiSelected = aiSelectedCardId === card.id;
                 const showFace = isClash && isAiSelected;
+                const isScouted = scoutedCardId === card.id;
                 return (
-                  <div key={card.id} className={`@container ${showFace ? "ring-1 ring-red-400/50 rounded-md animate-fade-in" : ""}`}>
+                  <div key={card.id} className={`@container relative ${showFace ? "ring-1 ring-red-400/50 rounded-md animate-fade-in" : ""} ${isScouted ? SCOUT_RING : ""}`}>
                     <BattleCard
                       card={card} mode="target" masked={hardMode}
                       disabled
-                      onInfo={onCardInfo ? () => onCardInfo(card.id) : undefined}
+                      onInfo={onCardInfo && !hardMode ? () => onCardInfo(card.id) : undefined}
                       isCaptain={false}
                     />
+                    {isScouted && <ScoutTag label={text.play.scoutDeploy} />}
                   </div>
                 );
               })}

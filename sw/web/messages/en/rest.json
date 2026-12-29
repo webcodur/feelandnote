@@ -268,7 +268,7 @@
           "moraleLabel": "Morale 50",
           "moraleDesc": "Reaching 0 triggers a <red>revolt</red>. Excess converts to power damage, increasing as rounds progress.",
           "ordersTitle": "3 Orders",
-          "ordersIntro": "Each round, select <white>1 card</white> from your hand and assign one of 3 orders. Both sides reveal <accent>simultaneously</accent> for matchup resolution.",
+          "ordersIntro": "Each round, select <white>1 card</white> from your hand and assign one of 3 orders. At the start of each round, a <white>scout report</white> names the figure your opponent will deploy, but not their order. Both sides reveal <accent>simultaneously</accent> for matchup resolution.",
           "cmdBattle": "Battle",
           "cmdBattleDesc": "Deal power damage (aptitude/2)",
           "cmdBattleDetail": "Always costs morale -3. Card consumed.",
@@ -309,7 +309,7 @@
           "tipGovernValue": "Value of Governance",
           "tipGovernValueDesc": "Governance doesn't consume cards and recovers from discard. But it gives the opponent a free turn, so don't overuse it. Aligning with fate makes it a powerful recovery.",
           "tipReadOpponent": "Reading the Opponent",
-          "tipReadOpponentDesc": "If opponent's morale is low, expect governance — counter with battle. If they spam battle, nullify with scheme. Predicting their choice after checking fate is key.",
+          "tipReadOpponentDesc": "Check what the scouted figure does best. Your opponent knows the figure has been exposed, so they will not always give that figure's strongest order. Weigh their power, morale, and the current fate to predict the order.",
           "tipAptitude": "Using Aptitude",
           "tipAptitudeDesc": "Each card has different aptitudes per order. Assign high battle aptitude cards to battle, high intellect cards to scheme. Check the star rating at the bottom of each card."
         }

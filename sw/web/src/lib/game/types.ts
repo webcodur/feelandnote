@@ -173,6 +173,8 @@ export interface GameState {
   currentRound: number;
   battleSubPhase: BattleSubPhase;
   roundRecords: RoundRecord[];
+  /** 라운드가 열릴 때 정해 둔 AI의 출전. 인물만 첩보로 공개한다 */
+  aiPlan: { cardId: string; command: Command; recoverId?: string } | null;
   pendingRound: { playerAction: RoundAction; aiAction: RoundAction } | null;
   // 천명
   mandates: Mandate[];       // 셔플된 천명 순서

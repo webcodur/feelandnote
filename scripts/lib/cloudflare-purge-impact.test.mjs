@@ -921,6 +921,8 @@ test('rest games stay uncached while the explore layout and streaming lane refre
   assert.deepEqual(classifyCloudflarePurgeImpact([
     'sw/web/src/components/features/game/battle/BattleGame.tsx',
     'sw/web/src/components/features/game/duel/ClashArena.tsx',
+    'sw/web/src/lib/game/aiPlayer.ts',
+    'sw/web/src/lib/game/types.ts',
     'sw/web/src/components/features/game/myth/troy/ui/TitleScreen.tsx',
     'sw/web/src/components/features/game/DawnGame/useDawnGame.ts',
     'sw/web/src/components/features/game/dawn/DawnResult.tsx',

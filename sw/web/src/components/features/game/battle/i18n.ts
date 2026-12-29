@@ -111,6 +111,9 @@ interface BattleText {
     randomRecover: string;
     escalateTitle: string;
     escalateSubtitlePrefix: string;
+    scoutLabel: string;
+    scoutDeploy: string;
+    scoutUnknown: string;
     recordTitle: string;
     noRecord: string;
   };
@@ -207,6 +210,9 @@ const TEXT: Record<Locale, BattleText> = {
       randomRecover: "버린패에서 랜덤 징집",
       escalateTitle: "전세 격화",
       escalateSubtitlePrefix: "공격 피해 +",
+      scoutLabel: "첩보",
+      scoutDeploy: "출전 예정",
+      scoutUnknown: "어떤 군령을 내릴지는 알 수 없습니다",
       recordTitle: "전황 기록",
       noRecord: "전황 기록 없음",
     },
@@ -301,6 +307,9 @@ const TEXT: Record<Locale, BattleText> = {
       randomRecover: "Randomly recover from discard",
       escalateTitle: "Battle Intensifies",
       escalateSubtitlePrefix: "Attack damage +",
+      scoutLabel: "Scout Report",
+      scoutDeploy: "Deploying",
+      scoutUnknown: "Their order remains unknown",
       recordTitle: "Battle Log",
       noRecord: "No battle log yet",
     },
@@ -386,7 +395,7 @@ const COMMAND_DETAILS: Record<Locale, Record<Command, BattleCommandInfo>> = {
         { label: "접전 (책략 vs 책략)", content: "적성이 높은 쪽만 피해 성공, 낮은 쪽은 불발. 동률 시 양쪽 ×0.5." },
       ],
       aptFormula: "(정치 + 기술) / 2 × (1 + 지력/100)",
-      tip: "민심 0 이하 시 반란(국력 -5, 민심 10 리셋)을 유발. 전투를 카운터한다. 내정에 약하다.",
+      tip: "민심이 0이 되면 반란이 일어나 라운드가 갈수록 큰 국력 피해를 준다. 전투를 카운터한다. 내정에 약하다.",
     },
     govern: {
       summary: "내정으로 국력과 민심을 회복하고 버린패를 회수한다.",

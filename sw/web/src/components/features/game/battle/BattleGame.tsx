@@ -294,6 +294,7 @@ export default function BattleGame({ onEnterFullScreen, onExitFullScreen, onHome
         battleSubPhase={state.battleSubPhase}
         roundRecords={state.roundRecords}
         pendingRound={state.pendingRound}
+        scoutedCardId={state.aiPlan?.cardId ?? null}
         mandate={curMandate}
         nextMandate={nxtMandate}
         playerCaptainId={state.playerCaptainId}

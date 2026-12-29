@@ -92,6 +92,22 @@ export function applyCounter(
   }
 }
 
+interface DuelSide {
+  hand: BattleCard[];
+  captainId: string | null;
+}
+
+/** 같은 명령끼리 붙었을 때 일기토가 벌어질 확률. 적성이 비슷할수록 높다 (차이 0 → 80%, 30 이상 → 10%) */
+export function calcDuelChance(
+  playerCard: BattleCard, playerCommand: Command, player: DuelSide,
+  aiCard: BattleCard, aiCommand: Command, ai: DuelSide,
+): number {
+  const aptitude = (card: BattleCard, command: Command, side: DuelSide) =>
+    calcAptitudeWithCaptain(card, command, side.captainId, side.hand.some((c) => c.id === side.captainId));
+  const gap = Math.abs(aptitude(playerCard, playerCommand, player) - aptitude(aiCard, aiCommand, ai));
+  return Math.max(0.1, 0.8 - gap * 0.023);
+}
+
 // ─── 라운드 결산 ───
 
 export interface ExecuteRoundParams {

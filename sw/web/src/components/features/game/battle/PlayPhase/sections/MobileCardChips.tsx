@@ -22,6 +22,7 @@ interface Props {
   aiCaptain: BattleCardType | null;
   aiCaptainInDiscard: BattleCardType | null | undefined;
   aiSelectedCardId: string | null;
+  scoutedCardId: string | null;
   selectedCardId: string | null;
   selectedCard: BattleCardType | undefined;
   selectedCommand: Command | null;
@@ -48,7 +49,7 @@ export default function MobileCardChips({
   playerCaptain, playerCaptainInDiscard,
   aiOthers, aiOthersDiscard,
   aiCaptain, aiCaptainInDiscard,
-  aiSelectedCardId,
+  aiSelectedCardId, scoutedCardId,
   selectedCardId, selectedCard, selectedCommand, selectedRecoverId,
   mandate, isSelecting, isClash, isReady, playerExhausted, hardMode,
   guideText, locale, text,
@@ -213,7 +214,7 @@ export default function MobileCardChips({
                       );
                     }
                     const isAiSelected = aiSelectedCardId === card.id;
-                    const showFace = isClash && isAiSelected;
+                    const showFace = (isClash && isAiSelected) || scoutedCardId === card.id;
                     const stars = COMMANDS.map(cmd => aptitudeToStars(calcAptitude(card, cmd)));
                     return (
                       <div key={card.id}
@@ -248,7 +249,7 @@ export default function MobileCardChips({
                           <span className={`text-[14px] leading-tight truncate font-serif font-bold ${
                             showFace ? "text-[#ffcccc] drop-shadow-[0_0_8px_rgba(248,113,113,0.6)]" : "text-[#b08080] drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]"
                           }`}>
-                            {hardMode && !isCaptain ? "???" : card.nickname}
+                            {card.nickname}
                           </span>
                         </div>
 
