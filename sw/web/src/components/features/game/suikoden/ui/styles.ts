@@ -18,6 +18,7 @@ const CHEONDO_CSS = `
 .cheondo-root .cheondo-pulse { transform-box: fill-box; transform-origin: center; animation: cheondo-pulse 1.6s ease-out infinite; }
 @keyframes cheondo-spin { to { transform: rotate(360deg); } }
 .cheondo-root .cheondo-spin { transform-box: fill-box; transform-origin: center; animation: cheondo-spin 9s linear infinite; }
+.cheondo-root .cheondo-map[data-moving] :is(.cheondo-pulse, .cheondo-spin) { animation-play-state: paused; }
 @keyframes cheondo-breathe { 0%,100% { opacity: .55; } 50% { opacity: 1; } }
 .cheondo-root .cheondo-breathe { animation: cheondo-breathe 2.4s ease-in-out infinite; }
 @keyframes cheondo-float { 0% { opacity: 0; transform: translate(-50%, 4px) scale(.9); } 15% { opacity: 1; transform: translate(-50%, -6px) scale(1.08); } 100% { opacity: 0; transform: translate(-50%, -34px) scale(1); } }

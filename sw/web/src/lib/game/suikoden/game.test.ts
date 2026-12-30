@@ -3,7 +3,7 @@ import test from 'node:test'
 import { createGame, createPlayerFaction } from './world'
 import { buildRoster } from './roster'
 import { TERRITORIES, TERRITORY_IDS, neighborsOf } from './map'
-import { createBattle, autoResolve, startDuel, autoDuel, closeDuel } from './battle'
+import { applyAction, availableActions, createBattle, autoResolve, chooseAction, forecast, nextActor, startDuel, autoDuel, closeDuel, unitById } from './battle'
 import { checkOutcome } from './mutate'
 import { adviceFor, assignIdle } from './advice'
 import { salaryOf } from './query'
@@ -93,6 +93,36 @@ test('automatic battles and duels terminate with finite, nonnegative troop state
   assert.ok(battle.result)
   for (const unit of battle.units) assert.ok(Number.isFinite(unit.troops) && unit.troops >= 0)
 })
+test('the forecast shown before a strike always contains the strike that follows', () => {
+  const { roster, state } = start(4242)
+  let seen = 0
+  for (let round = 0; round < 12; round++) {
+    const heroes = Object.values(state.heroes).filter((h) => h.troops > 100).slice(round * 2, round * 2 + 12).map((h) => h.id)
+    if (heroes.length < 4) break
+    const half = heroes.length >> 1
+    const b = createBattle(state, roster, { territory: TERRITORY_IDS[round], from: null, attacker: null, defender: null, attackerIds: heroes.slice(0, half), defenderIds: heroes.slice(half), playerSide: null, kind: 'invasion' })
+    for (let step = 0; step < 200 && !b.result; step++) {
+      const actor = nextActor(b)
+      if (!actor) break
+      const action = chooseAction(b, state, actor)
+      const target = action.target ? unitById(b, action.target) : undefined
+      const kind = action.kind === 'attack' || action.kind === 'skill' ? action.kind : null
+      const usable = !!kind && !!target && !actor.statuses.confused && availableActions(b, actor)[kind].includes(target)
+      const f = usable ? forecast(b, actor, target!, kind!) : null
+      const before = target?.troops ?? 0
+      const fx = b.fxSeq
+      applyAction(b, state, action)
+      if (b.duel) { autoDuel(b, state); if (b.duel) closeDuel(b) }
+      if (!f || b.fxSeq === fx) continue
+      seen++
+      const change = Math.abs(unitById(b, target!.heroId)!.troops - before)
+      const top = f.crit > 0 ? Math.ceil(f.max * 1.5) + 1 : f.max
+      assert.ok(change >= f.min - 1 && change <= Math.min(top, before + f.max) + 1, `${kind} ${actor.skill}: ${change} not in ${f.min}~${top}`)
+    }
+  }
+  assert.ok(seen > 30, `only ${seen} strikes checked`)
+})
+
 test('diplomatic orders spend an officer action and gifts transfer only their stated cost', () => {
   const { roster, state } = start(); raise(state, roster)
   const target = Object.values(state.factions).find(f => !f.isPlayer)!

@@ -5,6 +5,9 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 
+/** 아래로 굴릴 때 그림이 먼저 와 있도록 미리 그려 두는 줄 수 */
+const AHEAD = 6
+
 interface VirtualGridProps<T> {
   items: T[]
   /** 칸 최소 너비 */
@@ -54,7 +57,7 @@ export function VirtualGrid<T>({ items, minWidth, rowHeight, gap = 8, render, ge
   const rows = Math.ceil(items.length / columns)
   const stride = rowHeight + gap
   const first = Math.max(0, Math.floor(scrollTop / stride) - 2)
-  const last = Math.min(rows, Math.ceil((scrollTop + size.height) / stride) + 2)
+  const last = Math.min(rows, Math.ceil((scrollTop + size.height) / stride) + AHEAD)
   const visible: ReactNode[] = []
   for (let r = first; r < last; r++) {
     for (let c = 0; c < columns; c++) {

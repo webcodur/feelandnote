@@ -6,30 +6,15 @@
 import { Star, UserRound } from 'lucide-react'
 
 import { memo, useMemo, useState } from 'react'
-import { celebAvatarMediumUrl, celebAvatarSmallUrl } from '@feelandnote/shared/constants/celeb-avatar-small'
 import { cn } from '@/lib/utils'
 import { CLASSES, GRADE_INFO } from '@/lib/game/suikoden/constants'
 import { starLabel } from '@/lib/game/suikoden/stars'
 import type { AbilityKey, Grade, Hero, HeroClass } from '@/lib/game/suikoden/types'
 import { useCheondo } from '../context'
+import { portraitSrc, portraitTier, type PortraitTier } from './portraits'
 import { alpha, INK } from './theme'
 
-type Tier = 'small' | 'medium' | 'original'
-
-function tierFor(px: number): Tier {
-  const need = px * 2
-  if (need <= 96) return 'small'
-  if (need <= 384) return 'medium'
-  return 'original'
-}
-
-function srcFor(url: string, tier: Tier): string {
-  if (tier === 'small') return celebAvatarSmallUrl(url) ?? url
-  if (tier === 'medium') return celebAvatarMediumUrl(url) ?? url
-  return url
-}
-
-const NEXT_TIER: Record<Tier, Tier | null> = { small: 'medium', medium: 'original', original: null }
+const NEXT_TIER: Record<PortraitTier, PortraitTier | null> = { small: 'medium', medium: 'original', original: null }
 
 interface PortraitProps {
   hero: Pick<Hero, 'name' | 'avatar' | 'cls' | 'grade'> | null
@@ -41,16 +26,17 @@ interface PortraitProps {
   ring?: boolean
   dim?: boolean
   rounded?: 'none' | 'sm' | 'full'
+  /** 바로 받는다. 스스로 굴리는 목록 안에서는 늦은 받기가 미리 그린 칸을 건너뛰므로 켠다 */
   priority?: boolean
 }
 
 /** 초상 — 표시 크기에 맞는 판을 고르고, 없으면 한 단계 큰 판, 그래도 없으면 병과 문장으로 */
 export const Portrait = memo(function Portrait({ hero, size, fluid, className, ring, dim, rounded = 'sm', priority }: PortraitProps) {
-  const [tier, setTier] = useState<Tier | 'emblem'>(() => (hero?.avatar ? tierFor(size) : 'emblem'))
+  const [tier, setTier] = useState<PortraitTier | 'emblem'>(() => (hero?.avatar ? portraitTier(size) : 'emblem'))
   const [key, setKey] = useState(hero?.avatar ?? '')
   if ((hero?.avatar ?? '') !== key) {
     setKey(hero?.avatar ?? '')
-    setTier(hero?.avatar ? tierFor(size) : 'emblem')
+    setTier(hero?.avatar ? portraitTier(size) : 'emblem')
   }
   const radius = rounded === 'full' ? '9999px' : rounded === 'sm' ? '6px' : '0'
   const ringColor = hero && ring ? GRADE_INFO[hero.grade].color : 'transparent'
@@ -67,7 +53,9 @@ export const Portrait = memo(function Portrait({ hero, size, fluid, className, r
       {tier !== 'emblem' && hero?.avatar ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
-          src={srcFor(hero.avatar, tier)}
+          // 사람이 바뀌면 새로 그린다 — 두면 새 그림이 올 때까지 앞사람 얼굴이 남는다
+          key={hero.avatar}
+          src={portraitSrc(hero.avatar, tier)}
           alt={hero.name}
           width={size}
           height={size}
@@ -76,7 +64,8 @@ export const Portrait = memo(function Portrait({ hero, size, fluid, className, r
           draggable={false}
           onError={() => setTier(NEXT_TIER[tier] ?? 'emblem')}
           className="h-full w-full object-cover"
-          style={{ filter: dim ? 'grayscale(1) brightness(0.55)' : undefined }}
+          // 큰 판이 오는 동안 작은 판을 깔아 빈 칸으로 두지 않는다
+          style={{ background: tier === 'small' ? undefined : `center / cover url(${JSON.stringify(portraitSrc(hero.avatar, 'small'))})`, filter: dim ? 'grayscale(1) brightness(0.55)' : undefined }}
         />
       ) : (
         <span className="grid h-full w-full place-items-center font-bold" style={{ color: cls.color, fontSize: Math.max(10, size * 0.42) }}>

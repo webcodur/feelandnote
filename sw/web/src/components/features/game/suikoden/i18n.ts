@@ -152,7 +152,8 @@ export function getText(locale: Locale) {
       turnOrder: t('행동 순서', 'Turn order'), enemyTurn: t('적군 행동 중', 'Enemy turn'), firstMove: (name: string) => t(`${name} 선공`, `${name} acts first`),
       pickTarget: t('공격할 대상을 고르세요', 'Choose a target'), pickAlly: t('도울 아군을 고르세요', 'Choose an ally'), cooldown: (turns: number) => t(`${turns}회 뒤 사용`, `Wait ${turns}`),
       placement: t('부대 배치', 'Formation'), placementHint: t('두 부대를 차례로 누르면 자리를 바꿉니다.', 'Select two units to swap their positions.'), waveHint: t('적이 잃은 병력은 이달 안에 돌아오지 않습니다. 남은 부대로 바로 이어 치면 유리합니다.', 'The enemy will not recover its losses this month. Strike again with fresh troops.'),
-      conquered: (place: string) => t(`${J(place, '을/를')} 점령했습니다`, `${place}: captured`), held: (place: string) => t(`${J(place, '을/를')} 지켜냈습니다`, `${place}: defended`), lost: (place: string) => t(`${J(place, '을/를')} 잃었습니다`, `${place}: lost`), failed: (place: string) => t(`${place} 공격에 실패했습니다`, `${place}: attack repelled`), lossesOurs: t('아군 손실', 'Our losses'), lossesEnemy: t('적군 손실', 'Enemy losses'),
+      conquered: (place: string) => t(`${J(place, '을/를')} 점령했습니다`, `${place}: captured`), held: (place: string) => t(`${J(place, '을/를')} 지켜냈습니다`, `${place}: defended`), lost: (place: string) => t(`${J(place, '을/를')} 잃었습니다`, `${place}: lost`), failed: (place: string) => t(`${place} 공격에 실패했습니다`, `${place}: attack repelled`), lossesOurs: t('아군 손실', 'Our losses'), kill: t('패주', 'Rout'), ace: t('으뜸 공', 'Top honors'), aceDealt: (n: string) => t(`적 ${n}명을 무너뜨렸습니다.`, `Broke ${n} enemy troops.`),
+      forecast: { damage: t('예상 피해', 'Damage'), heal: t('회복', 'Heals'), crit: t('회심', 'Critical'), back: t('되받는 피해', 'Taken back'), notes: { guard: t('방어 자세', 'Guarding'), fortify: t('결계', 'Fortified'), walls: t('성벽에 막힘', 'Behind walls'), rear: t('뒷줄 공격', 'From the rear') } }, lossesEnemy: t('적군 손실', 'Enemy losses'),
       skills: { charge: t('돌격', 'Charge'), fire: t('화공', 'Fire attack'), confuse: t('혼란', 'Confuse'), heal: t('치유', 'Heal'), fortify: t('결계', 'Fortify'), inspire: t('고무', 'Inspire'), volley: t('일제 사격', 'Volley'), siege: t('공성', 'Siege'), snipe: t('저격', 'Snipe') },
       skillDesc: { charge: t('강하게 돌격합니다.', 'Launch a powerful charge.'), fire: t('지력으로 화공을 펼칩니다.', 'Attack with fire using intellect.'), confuse: t('적을 혼란에 빠뜨립니다.', 'Confuse an enemy.'), heal: t('아군 병력을 회복합니다.', 'Restore allied troops.'), fortify: t('아군의 방어를 높입니다.', 'Fortify allied defenses.'), inspire: t('아군 사기를 높입니다.', 'Raise allied morale.'), volley: t('적의 한 열을 공격합니다.', 'Attack an enemy row.'), siege: t('방어 진지를 공격합니다.', 'Strike enemy fortifications.'), snipe: t('적 한 부대를 겨눕니다.', 'Take aim at an enemy unit.') },
       statuses: { guard: t('방어', 'Guarding'), fortify: t('결계', 'Fortified'), confused: t('혼란', 'Confused'), inspired: t('고무', 'Inspired'), weakened: t('약화', 'Weakened') },
@@ -296,13 +297,52 @@ export function formatBattleLog(locale: Locale, entry: BattleState['log'][number
   if (!entry) return ''
   const T = getText(locale), p = entry.params
   const who = nameOf(String(p.unit ?? '')), target = nameOf(String(p.target ?? ''))
-  const labels: Record<string, string> = {
-    attack: T.battle.attack, attack_crit: locale === 'en' ? 'Critical hit' : '치명타', skill_hit: T.battle.skills[p.skill as keyof typeof T.battle.skills] ?? (locale === 'en' ? 'Skill' : '기술'), skill_row: locale === 'en' ? 'Row attack' : '열 공격',
-    rout: locale === 'en' ? 'Routed' : '패주', confused_skip: locale === 'en' ? 'Confusion prevents action' : '혼란으로 행동 불가', confuse_ok: locale === 'en' ? 'Confusion succeeds' : '혼란 성공', confuse_fail: locale === 'en' ? 'Confusion resisted' : '혼란 저항', heal: T.battle.skills.heal, fortify: T.battle.skills.fortify, inspire: T.battle.skills.inspire, guard: T.battle.guard,
-    duel_start: T.duel.title, duel_refused: T.duel.refuse, duel_draw: T.duel.draw, duel_win: locale === 'en' ? 'Duel victory' : '일기토 승리', siege_fall: locale === 'en' ? 'The defenses fall' : '방어선 붕괴', siege_hold: locale === 'en' ? 'The defenses hold' : '방어선 유지', battle_end: locale === 'en' ? 'Battle ends' : '전투 종료',
-  }
   const amount = p.dmg ?? p.amount
-  return [who, labels[entry.code] ?? (locale === 'en' ? 'Battle report' : '전황'), p.target ? target : '', typeof amount === 'number' ? num(locale, amount) : ''].filter(Boolean).join(' · ')
+  const n = typeof amount === 'number' ? num(locale, amount) : ''
+  const skill = T.battle.skills[p.skill as keyof typeof T.battle.skills] ?? ''
+  const ko: Record<string, () => string> = {
+    attack: () => `${J(who, '이/가')} ${J(target, '을/를')} 쳐 ${n}명을 무너뜨렸습니다.`,
+    attack_crit: () => `회심의 일격! ${J(who, '이/가')} ${target}의 병력 ${n}명을 무너뜨렸습니다.`,
+    skill_hit: () => `${who}의 ${skill}! ${target}의 병력 ${n}명을 무너뜨렸습니다.`,
+    skill_row: () => `${who}의 ${skill}! 적 한 줄에서 ${n}명을 무너뜨렸습니다.`,
+    rout: () => `${who} 부대가 패주합니다.`,
+    confused_skip: () => `${J(who, '이/가')} 혼란에 빠져 움직이지 못합니다.`,
+    confuse_ok: () => `${J(target, '이/가')} ${who}의 계략에 혼란에 빠졌습니다.`,
+    confuse_fail: () => `${J(target, '이/가')} ${who}의 계략을 버텨 냈습니다.`,
+    heal: () => `${J(who, '이/가')} ${target}의 병력 ${n}명을 되살렸습니다.`,
+    fortify: () => `${J(who, '이/가')} 아군의 수비를 다졌습니다.`,
+    inspire: () => `${J(who, '이/가')} 사기를 ${n} 올렸습니다. 다음 공격이 강해집니다.`,
+    guard: () => `${J(who, '이/가')} 방어 자세를 잡았습니다.`,
+    duel_start: () => `${J(who, '이/가')} ${target}에게 일기토를 걸었습니다.`,
+    duel_refused: () => `${J(target, '이/가')} ${who}의 일기토를 피했습니다.`,
+    duel_draw: () => '일기토는 승부가 나지 않았습니다.',
+    duel_win: () => `${J(who, '이/가')} 일기토에서 이겼습니다.`,
+    siege_fall: () => '방어선이 무너졌습니다.',
+    siege_hold: () => '방어선이 끝까지 버텼습니다.',
+    battle_end: () => '전투가 끝났습니다.',
+  }
+  const en: Record<string, () => string> = {
+    attack: () => `${who} strikes ${target} for ${n}.`,
+    attack_crit: () => `Critical! ${who} hits ${target} for ${n}.`,
+    skill_hit: () => `${who}: ${skill}! ${target} loses ${n}.`,
+    skill_row: () => `${who}: ${skill}! The enemy row loses ${n}.`,
+    rout: () => `${who}’s unit is routed.`,
+    confused_skip: () => `${who} is confused and cannot act.`,
+    confuse_ok: () => `${who} throws ${target} into confusion.`,
+    confuse_fail: () => `${target} resists ${who}’s ploy.`,
+    heal: () => `${who} restores ${n} troops to ${target}.`,
+    fortify: () => `${who} fortifies the line.`,
+    inspire: () => `${who} raises morale by ${n}. The next strikes hit harder.`,
+    guard: () => `${who} takes a guard stance.`,
+    duel_start: () => `${who} challenges ${target} to a duel.`,
+    duel_refused: () => `${target} declines ${who}’s duel.`,
+    duel_draw: () => 'The duel ends in a draw.',
+    duel_win: () => `${who} wins the duel.`,
+    siege_fall: () => 'The defenses fall.',
+    siege_hold: () => 'The defenses hold.',
+    battle_end: () => 'The battle is over.',
+  }
+  return (locale === 'en' ? en : ko)[entry.code]?.() ?? ''
 }
 
 export const eraOf = (birth: number | null): 'ancient' | 'medieval' | 'early' | 'modern' | 'contemporary' | 'unknown' => birth === null ? 'unknown' : birth < 500 ? 'ancient' : birth < 1500 ? 'medieval' : birth < 1800 ? 'early' : birth < 1945 ? 'modern' : 'contemporary'

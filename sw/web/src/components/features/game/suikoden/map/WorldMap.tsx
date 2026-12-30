@@ -2,12 +2,13 @@
   천도 v2 — 천하 지도. 실제 세계지도 위에 영토 46곳을 점으로 세우고,
   점마다 가까운 땅을 세력권으로 물들인다(보로노이 칸 ∩ 영토 크기만 한 원 — 먼 벌판까지 번지지 않는다).
   길은 대권 항로로 그리고, 이름표는 겹치지 않는 자리를 찾아 선다. 휠·손가락으로 확대하고 끌어서 옮긴다.
+  움직이는 동안에는 다시 그리지 않고 이미 칠한 판을 통째로 밀고, 멈추거나 여분이 다하면 그 자리에서 새로 그린다.
 */
 'use client'
 
-import { memo, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { celebAvatarSmallUrl } from '@feelandnote/shared/constants/celeb-avatar-small'
-import { Delaunay, geoCircle, geoGraticule10, geoNaturalEarth1, geoPath, select, zoom, zoomIdentity, zoomTransform, type ZoomBehavior } from 'd3'
+import { Delaunay, geoCircle, geoGraticule10, geoNaturalEarth1, geoPath, select, zoom, zoomIdentity, zoomTransform, type ZoomBehavior, type ZoomTransform } from 'd3'
 import { LocateFixed, Minus, Plus } from 'lucide-react'
 import { feature, mesh } from 'topojson-client'
 import type { Topology, GeometryCollection } from 'topojson-specification'
@@ -44,6 +45,10 @@ const NODE_R = { l: 6.5, m: 5.2, s: 4.2 } as const
 /** 세력권 반경(도) — 큰 도시일수록 넓게 물든다 */
 const REACH_DEG = { l: 11, m: 8.5, s: 7 } as const
 const TOKEN_R = 15
+/** 판 둘레에 미리 그려 두는 여분 — 판 크기에 대한 비율 */
+const SPARE = 0.3
+/** 칠한 판을 늘이고 줄여 보이는 한계. 넘으면 새로 그린다 */
+const STRETCH = { min: 0.7, max: 1.6 } as const
 
 export interface MapMarker {
   territory: TerritoryId
@@ -122,7 +127,9 @@ export const WorldMap = memo(function WorldMap({ state, selected, onSelect, targ
   const { T } = useCheondo()
   const wrapRef = useRef<HTMLDivElement>(null)
   const svgRef = useRef<SVGSVGElement>(null)
-  const zoomRef = useRef<ZoomBehavior<SVGSVGElement, unknown> | null>(null)
+  const zoomRef = useRef<ZoomBehavior<HTMLDivElement, unknown> | null>(null)
+  /** 지금 손이 가 있는 자리. transform은 판을 마지막으로 그린 자리다 */
+  const liveRef = useRef<Pick<ZoomTransform, 'k' | 'x' | 'y'>>({ k: 1, x: 0, y: 0 })
   const [size, setSize] = useState({ width: 0, height: 0 })
   const [world, setWorld] = useState<WorldTopo | null>(null)
   const [failed, setFailed] = useState(false)
@@ -185,41 +192,67 @@ export const WorldMap = memo(function WorldMap({ state, selected, onSelect, targ
     }
   }, [world, size.width, size.height])
 
+  const spareX = Math.round(size.width * SPARE)
+  const spareY = Math.round(size.height * SPARE)
+
+  // 새로 그린 판을 지금 손이 가 있는 자리에 맞춘다
+  const drawnRef = useRef(transform)
+  useLayoutEffect(() => {
+    drawnRef.current = transform
+    if (svgRef.current) svgRef.current.style.transform = slide(transform, liveRef.current)
+  }, [transform, geo])
+
   // 확대·이동
   useEffect(() => {
-    const svg = svgRef.current
-    if (!svg || !geo) return
-    const behavior = zoom<SVGSVGElement, unknown>()
+    const wrap = wrapRef.current
+    if (!wrap || !geo) return
+    const redraw = () => {
+      const { k, x, y } = liveRef.current
+      setTransform((d) => (d.k === k && d.x === x && d.y === y ? d : { k, x, y }))
+    }
+    const behavior = zoom<HTMLDivElement, unknown>()
+      .filter((event: MouseEvent) => (!event.ctrlKey || event.type === 'wheel') && !event.button && !(event.target as Element).closest('button'))
+      .extent([[0, 0], [size.width, size.height]])
       .scaleExtent([1, 12])
       .translateExtent([[-size.width * 0.15, -size.height * 0.15], [size.width * 1.15, size.height * 1.15]])
       .on('zoom', (event) => {
-        const t = event.transform
-        setTransform({ k: t.k, x: t.x, y: t.y })
+        const t: ZoomTransform = event.transform
+        liveRef.current = t
+        const drawn = drawnRef.current
+        const ratio = t.k / drawn.k
+        const left = t.x - ratio * drawn.x
+        const top = t.y - ratio * drawn.y
+        const covered = left <= ratio * spareX && top <= ratio * spareY
+          && left + ratio * (size.width + spareX) >= size.width && top + ratio * (size.height + spareY) >= size.height
+        if (svgRef.current) svgRef.current.style.transform = slide(drawn, t)
+        wrap.dataset.moving = ''
+        if (!covered || ratio < STRETCH.min || ratio > STRETCH.max) redraw()
       })
+      .on('end', () => { delete wrap.dataset.moving; redraw() })
     zoomRef.current = behavior
-    select(svg).call(behavior).on('dblclick.zoom', null)
-    return () => { select(svg).on('.zoom', null) }
-  }, [geo, size.width, size.height])
+    select(wrap).call(behavior).on('dblclick.zoom', null)
+    return () => { select(wrap).on('.zoom', null) }
+  }, [geo, size.width, size.height, spareX, spareY])
 
   const focusOn = useCallback((id: TerritoryId, k: number, animate: boolean) => {
-    const svg = svgRef.current
-    if (!svg || !geo || !zoomRef.current) return
+    const wrap = wrapRef.current
+    if (!wrap || !geo || !zoomRef.current) return
     const i = TERRITORIES.findIndex((t) => t.id === id)
     const [px, py] = geo.points[i]
     const { cx, cy } = openArea(insetRef.current, size.width, size.height)
     const t = zoomIdentity.translate(cx - px * k, cy - py * k).scale(k)
     // 앞서 걸어 둔 이동이 뒤늦게 시작해 새 초점을 덮어쓰지 않게 끊는다
-    const sel = select(svg).interrupt()
+    const sel = select(wrap).interrupt()
     if (animate) sel.transition().duration(650).call(zoomRef.current.transform, t)
     else sel.call(zoomRef.current.transform, t)
   }, [geo, size.width, size.height])
 
   // 고른 땅이 창 밑에 깔리면 배율은 두고 보이는 쪽 가운데로 옮긴다(휴대폰 아래 창, 넓은 화면 오른쪽 창)
   useEffect(() => {
-    const svg = svgRef.current
-    if (!svg || !geo || !selected || !focusedOnce.current) return
+    const wrap = wrapRef.current
+    if (!wrap || !geo || !selected || !focusedOnce.current) return
     const i = TERRITORIES.findIndex((t) => t.id === selected)
-    const cur = zoomTransform(svg)
+    const cur = zoomTransform(wrap)
     const [sx, sy] = cur.apply(geo.points[i])
     const area = openArea(insetRef.current, size.width, size.height)
     const pad = 36
@@ -237,7 +270,7 @@ export const WorldMap = memo(function WorldMap({ state, selected, onSelect, targ
   }, [geo, focus, focusOn])
 
   const zoomBy = (factor: number) => {
-    if (svgRef.current && zoomRef.current) select(svgRef.current).interrupt().transition().duration(220).call(zoomRef.current.scaleBy, factor)
+    if (wrapRef.current && zoomRef.current) select(wrapRef.current).interrupt().transition().duration(220).call(zoomRef.current.scaleBy, factor)
   }
   const recenter = () => {
     const at = focus ?? home ?? selected
@@ -289,8 +322,14 @@ export const WorldMap = memo(function WorldMap({ state, selected, onSelect, targ
   const hoverPos = hoverIndex >= 0 ? [geo.points[hoverIndex][0] * k + transform.x, geo.points[hoverIndex][1] * k + transform.y] : null
 
   return (
-    <div ref={wrapRef} className={className} style={{ background: `radial-gradient(ellipse at 50% 40%, #10222a 0%, ${INK.ocean} 72%)`, position: 'relative', overflow: 'hidden' }}>
-      <svg ref={svgRef} width={size.width} height={size.height} className="block cursor-grab touch-none select-none active:cursor-grabbing">
+    <div ref={wrapRef} className={`cheondo-map group/map cursor-grab touch-none select-none active:cursor-grabbing ${className ?? ''}`} style={{ background: `radial-gradient(ellipse at 50% 40%, #10222a 0%, ${INK.ocean} 72%)`, overflow: 'hidden' }}>
+      <svg
+        ref={svgRef}
+        width={size.width + spareX * 2}
+        height={size.height + spareY * 2}
+        className="absolute max-w-none will-change-transform"
+        style={{ left: -spareX, top: -spareY, transformOrigin: `${spareX}px ${spareY}px` }}
+      >
         <defs>
           <clipPath id="cheondo-land-clip"><path d={geo.land} /></clipPath>
           <clipPath id="cheondo-token-clip"><circle r={TOKEN_R - 2} /></clipPath>
@@ -302,7 +341,7 @@ export const WorldMap = memo(function WorldMap({ state, selected, onSelect, targ
             <line x1="0" y1="0" x2="0" y2="6" stroke="rgba(236,230,214,0.035)" strokeWidth="1" />
           </pattern>
         </defs>
-        <g transform={`translate(${transform.x},${transform.y}) scale(${k})`}>
+        <g transform={`translate(${transform.x + spareX},${transform.y + spareY}) scale(${k})`}>
           <path d={geo.sphere} fill="none" stroke="rgba(236,230,214,0.07)" strokeWidth={1 / k} />
           <path d={geo.graticule} fill="none" stroke="rgba(236,230,214,0.035)" strokeWidth={0.6 / k} />
           <path d={geo.land} fill={INK.land} />
@@ -378,15 +417,15 @@ export const WorldMap = memo(function WorldMap({ state, selected, onSelect, targ
                 {ts.threat && <circle cx={r * 1.1} cy={-r * 1.1} r={r * 0.55} fill={INK.seal} stroke={INK.bg} strokeWidth={0.6 / k} />}
                 {label && (
                   <text
-                    x={label.x - x}
-                    y={label.y - y}
+                    // 작은 글자를 확대해 그리면 획이 뭉개진다 — 배율을 되돌려 제 크기로 그린다
+                    transform={`translate(${label.x - x},${label.y - y}) scale(${1 / k})`}
                     textAnchor={label.anchor}
                     dominantBaseline="central"
-                    fontSize={LABEL_PX / k}
+                    fontSize={LABEL_PX}
                     fontWeight={isSel || isPlayer ? 700 : 500}
                     fill={isSel || hover === t.id ? INK.goldBright : isPlayer || isTarget ? INK.text : INK.sub}
                     stroke={HALO}
-                    strokeWidth={3 / k}
+                    strokeWidth={3}
                     paintOrder="stroke"
                     pointerEvents="none"
                   >
@@ -453,7 +492,7 @@ export const WorldMap = memo(function WorldMap({ state, selected, onSelect, targ
       </svg>
       {hovered && hoverPos && (
         <div
-          className="pointer-events-none absolute whitespace-nowrap rounded-control border border-cd-line bg-cd-raised px-3 py-1.5 text-sm text-cd-text"
+          className="pointer-events-none absolute whitespace-nowrap rounded-control border border-cd-line bg-cd-raised group-data-moving/map:hidden px-3 py-1.5 text-sm text-cd-text"
           style={{
             left: Math.min(size.width - 160, Math.max(8, hoverPos[0] + 16)),
             top: Math.max(8, hoverPos[1] - 46),
@@ -473,6 +512,12 @@ export const WorldMap = memo(function WorldMap({ state, selected, onSelect, targ
     </div>
   )
 })
+
+/** 그려 둔 판(drawn)을 지금 자리(live)로 옮기는 CSS 변환 */
+function slide(drawn: { k: number; x: number; y: number }, live: { k: number; x: number; y: number }): string {
+  const ratio = live.k / drawn.k
+  return `translate(${live.x - ratio * drawn.x}px, ${live.y - ratio * drawn.y}px) scale(${ratio})`
+}
 
 function starPath(r: number): string {
   const pts: string[] = []

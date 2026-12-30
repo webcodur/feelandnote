@@ -102,7 +102,7 @@ export default function CodexScreen({ onBack }: { onBack: () => void }) {
             >
               <span className="relative">
                 {known ? (
-                  <Portrait hero={h} size={face} dim={e.level < 2} ring={e.level >= 2} />
+                  <Portrait hero={h} size={face} dim={e.level < 2} ring={e.level >= 2} priority />
                 ) : (
                   <span className="grid place-items-center rounded-control bg-cd-bg text-2xl font-bold text-cd-line-strong" style={{ width: face, height: face }} aria-hidden>?</span>
                 )}

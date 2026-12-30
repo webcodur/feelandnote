@@ -1,18 +1,18 @@
 /*
-  천도 v2 — 넓은 화면(md 이상)인지. 지도 초점을 창에 가리지 않는 곳으로 옮길 때 쓴다.
+  천도 v2 — 화면이 넓은지. md는 지도 초점을 창에 가리지 않는 곳으로 옮길 때, stage는 전투 대치창을 세울 때 쓴다.
 */
 'use client'
 
-import { useSyncExternalStore } from 'react'
+import { useCallback, useSyncExternalStore } from 'react'
 
-const QUERY = '(min-width: 768px)'
+const QUERY = { md: '(min-width: 768px)', stage: '(min-width: 1024px) and (orientation: landscape)' } as const
 
-function subscribe(onChange: () => void): () => void {
-  const media = window.matchMedia(QUERY)
-  media.addEventListener('change', onChange)
-  return () => media.removeEventListener('change', onChange)
-}
-
-export function useWide(): boolean {
-  return useSyncExternalStore(subscribe, () => window.matchMedia(QUERY).matches, () => true)
+export function useWide(kind: keyof typeof QUERY = 'md'): boolean {
+  const query = QUERY[kind]
+  const subscribe = useCallback((onChange: () => void) => {
+    const media = window.matchMedia(query)
+    media.addEventListener('change', onChange)
+    return () => media.removeEventListener('change', onChange)
+  }, [query])
+  return useSyncExternalStore(subscribe, () => window.matchMedia(query).matches, () => true)
 }

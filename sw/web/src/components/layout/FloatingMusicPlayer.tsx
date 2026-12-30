@@ -249,7 +249,9 @@ export default function FloatingMusicPlayer() {
   const modeMenuRef = useRef<HTMLDivElement | null>(null)
 
   // 게임 전체 화면이 내비를 덮으면 휴대폰은 헤더 칸으로 PC는 게임 위 떠 있는 버튼으로, 하단 내비가 서 있으면 그 칸으로, 아니면 PC 오른쪽 아래로 간다.
-  const placement: Placement = gameLayer ? (navTabSlot && gameTabSlot ? 'gameNav' : 'floating') : navTabSlot ? 'nav' : 'corner'
+  // data-music-slot을 단 칸은 넓은 화면에서도 보이는 자리라 PC에서도 그 칸에 선다.
+  const headerSlot = gameTabSlot?.dataset.musicSlot !== undefined
+  const placement: Placement = gameLayer ? (gameTabSlot && (navTabSlot || headerSlot) ? 'gameNav' : 'floating') : navTabSlot ? 'nav' : 'corner'
   const layout = PANEL_LAYOUT[placement]
   const panelOffsetY = layout.offsetY
 

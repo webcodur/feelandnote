@@ -4,6 +4,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { preconnect } from 'react-dom'
 import { loadCheondoLines, loadCheondoRoster, type CheondoLines } from '@/actions/game/suikoden'
 import { buildRoster } from '@/lib/game/suikoden/roster'
 import type { Hero, Roster } from '@/lib/game/suikoden/types'
@@ -11,8 +12,12 @@ import { getVoiceUrl } from '@/lib/game/voice/voiceUrl'
 import type { Locale } from '@/types/locale'
 import { stripEmotionTag } from '@/components/features/game/shared/hooks/useDialogue'
 import { gameText } from '@/lib/game/text'
+import { preloadPortraits } from '../ui/portraits'
 
 const FALLBACK_AVATAR_BASE = process.env.NEXT_PUBLIC_R2_PUBLIC_URL ?? 'https://assets.feelandnote.com'
+
+/** 주군 고르기 첫 화면에 서는 얼굴 수 */
+const FIRST_FACES = 48
 
 export type RosterStatus = 'loading' | 'ready' | 'error'
 
@@ -22,11 +27,14 @@ export function useRoster(): { roster: Roster | null; status: RosterStatus; retr
   const [attempt, setAttempt] = useState(0)
   useEffect(() => {
     let alive = true
+    preconnect(FALLBACK_AVATAR_BASE)
     loadCheondoRoster()
       .then((payload) => {
         if (!alive) return
         if (!payload.rows.length) { setStatus('error'); return }
-        setRoster(buildRoster(payload.rows, payload.avatarBase || FALLBACK_AVATAR_BASE))
+        const built = buildRoster(payload.rows, payload.avatarBase || FALLBACK_AVATAR_BASE)
+        setRoster(built)
+        preloadPortraits([...built.heroes].sort((a, b) => b.score - a.score || b.renown - a.renown).slice(0, FIRST_FACES).map((h) => h.avatar))
         setStatus('ready')
       })
       .catch(() => { if (alive) setStatus('error') })

@@ -244,7 +244,7 @@ function HeroCard({ hero, active, onPick }: { hero: Hero; active: boolean; onPic
       aria-pressed={active}
       className={`flex h-full w-full items-center gap-3 rounded-control border px-2.5 text-left ${active ? 'border-cd-gold-bright bg-cd-gold/15' : 'border-cd-hair bg-white/[0.025] hover:border-cd-gold hover:bg-cd-gold/[0.08]'}`}
     >
-      <Portrait hero={hero} size={56} ring={active} />
+      <Portrait hero={hero} size={56} ring={active} priority />
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-1.5">
           <span className={`truncate text-sm font-bold ${active ? 'text-cd-gold-bright' : 'text-cd-text'}`}>{hero.name}</span>
