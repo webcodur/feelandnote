@@ -1,0 +1,4 @@
+﻿interface:
+  display_name: "Korean Script Editor"
+  short_description: "한국어 대본의 번역투와 과장체를 판정 후 교정"
+  default_prompt: "Use $ko-script-editor to audit and edit this Korean script without flattening strong passages."
