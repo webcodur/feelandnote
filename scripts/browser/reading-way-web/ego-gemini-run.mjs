@@ -10,7 +10,8 @@ if (!JOB) throw new Error('missing ?job=<ABSOLUTE_JSON>')
 const job = JSON.parse(await fs.readFile(JOB, 'utf8'))
 const slug = job.slug
 const profileId = q.get('profile') ?? job.profileId
-;(await import('../gemini-accounts.mjs')).assertGeminiProfile(profileId)
+const { assertGeminiProfile, reportGemini, waitGeminiTurn } = await import('../gemini-accounts.mjs')
+assertGeminiProfile(profileId)
 const modelPref = job.modelPref || 'auto'
 const outputMode = job.outputMode === 'text' ? 'text' : 'json'
 const rawPrompt = job.rawPrompt === true || outputMode === 'text'
@@ -101,6 +102,7 @@ try {
     ? (customInstruction ? `${customInstruction.trim()}\n\n${rawPacket}` : rawPacket)
     : (rawPacket.startsWith('아래 요청과') ? rawPacket : (customInstruction ?? INSTRUCTION) + rawPacket)
 
+  await waitGeminiTurn(profileId)
   task = await taskSpace(`${taskPrefix}-${slug}-${tag}`, { profileId })
   const page = (await task.pages())[0] ?? (await task.newPage())
   await page.goto(resumeUrl || 'https://gemini.google.com/app?hl=' + (job.hl || 'ko'), { timeout: 45000 })
@@ -124,7 +126,7 @@ try {
 
   if (preCheck.sorry) throw new Error('captcha_sorry')
   if (preCheck.signIn) throw new Error(/\/challenge\//.test(preCheck.url) ? 'verification_required' : 'signed_out')
-  if (!preCheck.hasBox) throw new Error('no_input_box')
+  if (!preCheck.hasBox) throw new Error((await reportGemini(profileId, await page.evaluate(() => document.body.innerText.slice(0, 400)))) === 'policy_stop' ? 'policy_stop' : 'no_input_box')
 
   if (resumeUrl) {
     res.mode = preCheck.mode
@@ -599,6 +601,7 @@ try {
   res.why = String(e?.message || e).slice(0, 240)
   await fs.writeFile(`${prefix}.gem-body.json`, JSON.stringify({ ...res, at: new Date().toISOString() }, null, 2), 'utf8').catch(() => {})
 } finally {
+  if (task && res.why === 'limit_reached') await reportGemini(profileId, 'limit').catch(() => {})
   if (task) try { await task.finish({ keep: [] }) } catch {}
 }
 

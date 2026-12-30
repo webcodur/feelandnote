@@ -193,7 +193,7 @@ const png = canvas.toDataURL('image/png') // 도구 쪽에서 파일로 저장�
 
 ## 6. Gemini 계정별 병렬 운용
 
-**Gemini는 피한다.** 사용자가 시킨 일만 [gemini-accounts.mjs](../../scripts/browser/gemini-accounts.mjs)가 허용한 두 계정으로 한다. 「악용 방지·보안 필터 우회 또는 정책 위반」 제한 화면이 뜨면 계정을 바꾸지 않고 멈춰 사용자에게 넘긴다.
+**속도 제한을 지킨다.** 계정과 속도는 [gemini-accounts.mjs](../../scripts/browser/gemini-accounts.mjs)가 쥔다. 새 도구도 보내기 전에 `waitGeminiTurn`으로 차례를 받고 거절 문구는 `reportGemini`로 알린다. 「악용 방지·보안 필터 우회 또는 정책 위반」 제한 화면이 뜨면 계정을 바꾸지 않고 멈춰 사용자에게 넘긴다.
 
 서로 다른 로그인 계정에 각각 별도 탭과 제어 연결을 배정하면 한쪽의 답을 기다리는 동안 다른 쪽도 생성한다. 같은 프로필 안의 구글 계정 번호(`https://gemini.google.com/u/<N>/app?hl=ko`)로 나누거나, 서로 다른 프로필을 쓴다. 계정별로 Page 핸들·대화 주소·입출력 파일 위치를 유지하고, 매번 활성 탭에 다시 붙는 방식으로 대상을 고르지 않는다.
 

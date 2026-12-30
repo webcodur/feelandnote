@@ -45,7 +45,7 @@ async function lane() {
     if (/^search_(ready|nothing_found)$/.test(r.why || '')) r.ok = true
     fs.writeFileSync(`${out}/${slug}.${step}.json`, JSON.stringify({ ...r, account }))
     log({ step, slug, account, ok: r.ok, why: r.why, koLen: r.koLen, mode: r.mode })
-    if (/captcha|sorry/.test(r.why || '')) stop = 'captcha'
+    if (/captcha|sorry|policy_stop/.test(r.why || '')) stop = r.why
     // 한도·로그아웃·모드 잠금은 이 회차에서 그 계정을 뺀다
     if (r.ok || !/^(limit_reached|signed_out|verification_required|no_input_box|mode_failed)/.test(r.why || '')) accounts.push(account)
     if (r.ok) { fails = 0; continue }

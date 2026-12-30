@@ -26,6 +26,7 @@ import { spawn } from 'node:child_process'
 import os from 'node:os'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { GEMINI_PACE } from './gemini-accounts.mjs'
 
 const POOL_SCRIPT = path.resolve(import.meta.dirname, 'reading-way-web', 'ego-gemini-pool.mjs')
 const DEFAULT_OUT_DIR = path.join(os.tmpdir(), 'feelandnote', 'gemini-web-ask').replace(/\\/g, '/')
@@ -96,7 +97,7 @@ export async function askGeminiWeb(opts) {
     const child = spawn('ego-browser', ['nodejs', '-e', script], { windowsHide: true })
     let stdout = ''
     let stderr = ''
-    const killMs = job.timeoutMs + 180000
+    const killMs = job.timeoutMs + 180000 + GEMINI_PACE.gapMs[1] // 차례를 기다리는 시간까지
     const timer = setTimeout(() => {
       child.kill()
       reject(new Error(`ego-browser timed out after ${Math.round(killMs / 1000)}s`))

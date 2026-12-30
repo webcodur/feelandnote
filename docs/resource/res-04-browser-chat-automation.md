@@ -41,7 +41,7 @@ CLI 경로(codex·kiro·opencode·agy, [res-02](res-02-cli-agent-invocation.md))
 
 ## 4. 작업량이 많을 때는 웹챗 풀
 
-작업량이 많은 LLM 작업은 CLI 구독 쿼터 대신 ChatGPT 등 LLM 웹챗을 쓴다. Gemini는 구글 계정이 제한되므로 피하고, 사용자가 시킨 일만 [허용된 두 계정](../../scripts/browser/gemini-accounts.mjs)으로 한다. 웹챗 계정 풀은 CLI 쿼터와 따로 돈다. 계정을 돌리는 방식은 [res-08 「계정 돌려 쓰기」](res-08-llm-webchat.md#2-계정-돌려-쓰기), 실행은 ego([프로필 갈아타기](res-06-ego-browser.md#6-프로필을-갈아타며-llm-웹챗-부르기)) 또는 Aside를 따른다. 계정 목록·비밀번호가 든 파일의 위치는 프로젝트 문서가 쥐며, 그 내용은 문서·로그·명령줄·발주문에 옮기지 않는다.
+작업량이 많은 LLM 작업은 CLI 구독 쿼터 대신 ChatGPT 등 LLM 웹챗을 쓴다. Gemini는 빠르게 쓰면 구글 계정이 막히므로 [허용된 계정과 속도](../../scripts/browser/gemini-accounts.mjs)를 지킨다. 웹챗 계정 풀은 CLI 쿼터와 따로 돈다. 계정을 돌리는 방식은 [res-08 「계정 돌려 쓰기」](res-08-llm-webchat.md#2-계정-돌려-쓰기), 실행은 ego([프로필 갈아타기](res-06-ego-browser.md#6-프로필을-갈아타며-llm-웹챗-부르기)) 또는 Aside를 따른다. 계정 목록·비밀번호가 든 파일의 위치는 프로젝트 문서가 쥐며, 그 내용은 문서·로그·명령줄·발주문에 옮기지 않는다.
 
 ## 5. 막히는 경로
 

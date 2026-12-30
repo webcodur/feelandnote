@@ -18,8 +18,8 @@ if (jobPath) {
   const fs = await import('node:fs/promises')
   const path = await import('node:path')
   const job = JSON.parse(await fs.readFile(jobPath, 'utf8'))
-  const { allowedProfiles } = await import('../gemini-accounts.mjs')
-  for (const k of ['paidProfileIds', 'freeProfileIds']) if (job[k]) job[k] = allowedProfiles(job[k])
+  const { allowedProfiles, byTurn } = await import('../gemini-accounts.mjs')
+  for (const k of ['paidProfileIds', 'freeProfileIds']) if (job[k]) job[k] = byTurn(allowedProfiles(job[k]))
   const { res, prefix } = await runWebPool(job, (profile, index) => {
     const url = new URL('./ego-gemini-run.mjs', import.meta.url)
     url.search = new URLSearchParams({ job: jobPath, profile, attempt: index })
