@@ -39,9 +39,14 @@ const CHEONDO_CSS = `
 .cheondo-root .cheondo-stamp { animation: cheondo-stamp 520ms cubic-bezier(.2,.9,.3,1) both; }
 @keyframes cheondo-glow { 0%,100% { box-shadow: 0 0 0 2px rgba(243,213,122,.9), 0 0 18px rgba(243,213,122,.35); } 50% { box-shadow: 0 0 0 2px rgba(243,213,122,.55), 0 0 6px rgba(243,213,122,.15); } }
 .cheondo-root .cheondo-turn { animation: cheondo-glow 1.4s ease-in-out infinite; }
+@keyframes cheondo-lunge { 0%,100% { transform: none; } 35% { transform: translate(var(--lx), var(--ly)) scale(1.04); } }
+.cheondo-root .cheondo-lunge { animation: cheondo-lunge 380ms cubic-bezier(.3,0,.2,1); }
+@keyframes cheondo-slash { 0% { stroke-dashoffset: 100; opacity: 1; } 45% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+.cheondo-root .cheondo-slash path { stroke-dasharray: 100; animation: cheondo-slash 460ms ease-out both; }
+.cheondo-root .cheondo-slash path + path { animation-delay: 90ms; }
 @media (prefers-reduced-motion: reduce) {
   .cheondo-root .cheondo-pulse, .cheondo-root .cheondo-spin, .cheondo-root .cheondo-breathe, .cheondo-root .cheondo-turn { animation: none; }
-  .cheondo-root .cheondo-shake, .cheondo-root .cheondo-banner, .cheondo-root .cheondo-rise, .cheondo-root .cheondo-stamp,
+  .cheondo-root .cheondo-shake, .cheondo-root .cheondo-lunge, .cheondo-root .cheondo-slash path, .cheondo-root .cheondo-banner, .cheondo-root .cheondo-rise, .cheondo-root .cheondo-stamp,
   .cheondo-root .cheondo-modal-dim, .cheondo-root .cheondo-modal-box { animation-duration: 1ms; }
 }
 `

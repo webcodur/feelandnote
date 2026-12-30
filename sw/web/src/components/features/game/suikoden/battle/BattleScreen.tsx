@@ -10,7 +10,7 @@ import {
   autoDuel, availableActions, applyAction, closeDuel, duelRound, forecast, isPlayerTurn, nextActor, refuseDuel, retreat, stepAuto, swapPositions, timeline, unitById,
 } from '@/lib/game/suikoden/battle'
 import type { Forecast } from '@/lib/game/suikoden/battle'
-import { BATTLE, CLASSES, SKILL_TARGET } from '@/lib/game/suikoden/constants'
+import { CLASSES, SKILL_TARGET } from '@/lib/game/suikoden/constants'
 import { PLAYER_ID } from '@/lib/game/suikoden/query'
 import type { BattleSide, BattleState, BattleUnit, DuelMove, GameState } from '@/lib/game/suikoden/types'
 import { finishBattle } from '@/lib/game/suikoden/war'
@@ -24,9 +24,9 @@ import { useWide } from '../hooks/useWide'
 import { Portrait } from '../ui/HeroBits'
 import { Modal } from '../ui/Overlay'
 import { alpha, INK } from '../ui/theme'
-import { BattleStage, ForecastLine } from './BattleStage'
+import { BattleStage, ForecastPanel } from './BattleStage'
 import DuelOverlay from './DuelOverlay'
-import { CARD_SIZE, MilitiaFace, UnitCard } from './UnitCard'
+import { CARD_SIZE, MilitiaFace, TroopBar, UnitCard } from './UnitCard'
 
 interface BattleScreenProps {
   game: GameState
@@ -48,6 +48,8 @@ export default function BattleScreen({ game, setGame }: BattleScreenProps) {
   const [pending, setPending] = useState<Pending>(null)
   /** 가리킨 부대 */
   const [pointed, setPointed] = useState<string | null>(null)
+  /** 지금 마우스가 올라간 부대 — 윗줄 순서와 부대 카드가 서로를 밝힌다 */
+  const [hovered, setHovered] = useState<string | null>(null)
   const [confirmRetreat, setConfirmRetreat] = useState(false)
   const [hiddenBark, setHiddenBark] = useState(0)
   const wide = useWide('stage')
@@ -154,6 +156,8 @@ export default function BattleScreen({ game, setGame }: BattleScreenProps) {
     if (lead && closing && won !== null) voice(lead, won ? 'win' : 'lose', closing.variant)
   }, [b.result, won, sfx, lead, closing, voice])
 
+  /** 방금 친 시각 — 이어 누른 손이 인물 정보 창을 열지 않게 잠깐 흘려보낸다 */
+  const actedAt = useRef(-Infinity)
   const act = (kind: 'attack' | 'skill' | 'duel' | 'guard', target?: string) => {
     if (!actor) return
     setPending(null)
@@ -162,7 +166,7 @@ export default function BattleScreen({ game, setGame }: BattleScreenProps) {
 
   const skillMode = actor ? SKILL_TARGET[actor.skill] : null
 
-  const onUnitClick = (u: BattleUnit) => {
+  const onUnitClick = (u: BattleUnit, touch: boolean, at: number) => {
     if (!started) {
       if (u.side !== playerSide) return
       if (!swapFrom) { setSwapFrom(u.heroId); sfx('pick'); return }
@@ -177,12 +181,18 @@ export default function BattleScreen({ game, setGame }: BattleScreenProps) {
       sfx('click')
       return
     }
-    if (mode && targetable.has(u.heroId)) { act(mode.kind, u.heroId); return }
+    if (mode && targetable.has(u.heroId)) {
+      // 손가락은 가리킬 수 없으니 첫 번에는 겨누기만 해 예상을 보인다
+      if (touch && aimedUnit?.heroId !== u.heroId) { setPointed(u.heroId); sfx('pick'); return }
+      actedAt.current = at
+      act(mode.kind, u.heroId)
+      return
+    }
     if (myTurn && mode && (u.side !== playerSide || pending)) {
       toast(mode.kind === 'skill' && skillMode === 'ally' ? T.battle.pickAlly : u.side === playerSide ? T.battle.pickTarget : T.battle.outOfReach, 'bad')
       return
     }
-    if (!u.militia) openHero(u.heroId)
+    if (!u.militia && at - actedAt.current > 700) openHero(u.heroId)
   }
 
   // 여섯 칸 남짓이라 그릴 때마다 새로 셈한다(actions가 매번 새로 나오므로 기억해 둘 까닭이 없다)
@@ -194,11 +204,15 @@ export default function BattleScreen({ game, setGame }: BattleScreenProps) {
   const previews = new Map(actor && strike ? targetList.flatMap((u) => { const f = forecast(b, actor, u, strike); return f ? [[u.heroId, f] as const] : [] }) : [])
   const best = [...targetList].sort((x, y) => (previews.get(y.heroId)?.max ?? 0) / y.troops - (previews.get(x.heroId)?.max ?? 0) / x.troops)[0] ?? null
   const aimedUnit = targetList.find((u) => u.heroId === pointed) ?? best
+  // 화공은 겨눈 적과 같은 줄에 선 부대를 모두 친다
+  const caught = new Set(aimedUnit && strike === 'skill' && actor?.skill === 'fire' ? targetList.filter((u) => u.row === aimedUnit.row).map((u) => u.heroId) : [])
+  const shown = caught.size > 0 ? new Map([...previews].filter(([id]) => caught.has(id))) : previews
   const aimedForecast = aimedUnit ? previews.get(aimedUnit.heroId) ?? null : null
 
   const setSetting = (patch: Partial<GameState['settings']>) => mutate((d) => { d.settings = { ...d.settings, ...patch } })
 
-  const order = timeline(b, 10)
+  const order = timeline(b, 12)
+  const turnNo = (id: string) => { const i = order.findIndex((o) => o.heroId === id); return i < 0 ? null : i + 1 }
   const nameOf = (id: string) => {
     if (id.startsWith('militia:')) return `${T.battle.militia} ${Number(id.split(':')[2]) + 1}`
     return names.hero(id)
@@ -254,7 +268,7 @@ export default function BattleScreen({ game, setGame }: BattleScreenProps) {
 
   const commands = actor && actions ? (
     <div className="grid auto-cols-fr grid-flow-col gap-1.5 md:flex md:gap-2">
-      <ActionButton icon={<Swords size={18} />} hotkey="1" label={T.battle.attack} active={mode?.kind === 'attack'} blocked={actions.attack.length === 0 ? T.battle.outOfReach : null} onClick={() => toggle('attack')} hint={actor.row === 1 && !CLASSES[actor.cls].ranged ? T.battle.rearPower(Math.round(BATTLE.backRowMelee * 100)) : undefined} />
+      <ActionButton icon={<Swords size={18} />} hotkey="1" label={T.battle.attack} active={mode?.kind === 'attack'} blocked={actions.attack.length === 0 ? T.battle.outOfReach : null} onClick={() => toggle('attack')} />
       <ActionButton icon={<Sparkles size={18} />} hotkey="2" label={T.battle.skills[actor.skill]} active={mode?.kind === 'skill'} blocked={skillBlocked} onClick={onSkill} hint={actions.skillReady ? undefined : T.battle.cooldown(actor.cooldown)} title={T.battle.skillDesc[actor.skill]} />
       {actions.duel.length > 0 && <ActionButton icon={<Zap size={18} />} hotkey="3" label={T.battle.duel} active={mode?.kind === 'duel'} onClick={() => toggle('duel')} />}
       <ActionButton icon={<Shield size={18} />} hotkey="4" label={T.battle.guard} onClick={() => act('guard')} />
@@ -303,10 +317,12 @@ export default function BattleScreen({ game, setGame }: BattleScreenProps) {
           const hero = roster.byId.get(o.heroId) ?? null
           const mine = o.side === playerSide
           return (
-            <div key={`${o.heroId}-${i}`} className="relative shrink-0" title={nameOf(o.heroId)} style={{ opacity: i === 0 ? 1 : 0.85 - i * 0.05 }}>
-              <div className={i === 0 ? 'cheondo-turn' : ''} style={{ borderRadius: 6, boxShadow: i === 0 ? undefined : `0 0 0 2px ${mine ? alpha(INK.jade, 0.8) : alpha(INK.seal, 0.8)}` }}>
-                {u?.militia ? <MilitiaFace size={i === 0 ? 44 : 34} /> : <Portrait hero={hero} size={i === 0 ? 44 : 34} />}
+            <div key={`${o.heroId}-${i}`} className={`relative flex shrink-0 flex-col items-center gap-1 ${hovered === o.heroId ? 'brightness-150' : ''}`} title={nameOf(o.heroId)} onPointerEnter={() => { setPointed(o.heroId); setHovered(o.heroId) }} onPointerLeave={() => setHovered(null)}>
+              <div className={i === 0 ? 'cheondo-turn' : ''} style={{ borderRadius: 6, boxShadow: i === 0 ? undefined : `0 0 0 ${hovered === o.heroId ? 3 : 2}px ${hovered === o.heroId ? INK.goldBright : mine ? alpha(INK.jade, 0.8) : alpha(INK.seal, 0.8)}` }}>
+                {u?.militia ? <MilitiaFace size={i === 0 ? 44 : 36} /> : <Portrait hero={hero} size={i === 0 ? 44 : 36} />}
               </div>
+              <span className="absolute left-0 top-0 grid h-4 min-w-4 place-items-center rounded-br-[4px] rounded-tl-[6px] bg-black/80 px-0.5 text-xs font-bold leading-none tabular-nums" style={{ color: mine ? INK.jadeText : INK.sealText }}>{i + 1}</span>
+              {u && <TroopBar value={u.troops} max={u.maxTroops} color={mine ? INK.jade : INK.sealBright} height={4} />}
             </div>
           )
         })}
@@ -335,7 +351,7 @@ export default function BattleScreen({ game, setGame }: BattleScreenProps) {
       <div className="relative z-0 flex min-h-0 flex-1 flex-col-reverse items-center justify-center gap-2 px-2 sm:gap-3 sm:px-6 md:landscape:flex-row md:landscape:gap-6 lg:landscape:gap-12">
         {/* 바닥 — 두 진영 사이에 금빛 길 */}
         <div className="pointer-events-none absolute inset-x-0 top-1/2 hidden h-[62%] -translate-y-1/2 md:landscape:block" aria-hidden style={{ background: 'radial-gradient(ellipse 60% 50% at 50% 50%, rgba(212,175,55,0.07), transparent 70%)' }} />
-        <Formation battle={b} side={leftSide} mirrored={false} onUnit={onUnitClick} targetable={targetable} actorId={actor?.heroId ?? null} swapFrom={swapFrom} nameOf={nameOf} aimedId={aimedUnit?.heroId ?? null} previews={previews} onAim={setPointed} arranging={!started} />
+        <Formation battle={b} side={leftSide} mirrored={false} onUnit={onUnitClick} targetable={targetable} actorId={actor?.heroId ?? null} swapFrom={swapFrom} nameOf={nameOf} aimedId={aimedUnit?.heroId ?? null} previews={shown} onAim={setPointed} arranging={!started} hovered={hovered} onHover={setHovered} turnNo={turnNo} caught={caught} />
         {/* 두 진영의 경계 — 좌우로 마주 보면 세로 금선, 위아래로 마주 보면 가로 금선. 가운데 검 표지 */}
         <div className="relative my-2.5 h-px w-[min(100%,26rem)] shrink-0 md:portrait:w-[min(100%,40rem)] md:landscape:my-0 md:landscape:h-auto md:landscape:w-px md:landscape:self-stretch lg:landscape:opacity-60" aria-hidden>
           <span className="absolute inset-0 bg-[linear-gradient(90deg,transparent,rgba(212,175,55,0.4),transparent)] md:landscape:bg-[linear-gradient(transparent,rgba(212,175,55,0.3),transparent)]" />
@@ -343,7 +359,7 @@ export default function BattleScreen({ game, setGame }: BattleScreenProps) {
             <Swords size={18} className="h-3 w-3 -rotate-45 md:landscape:h-[18px] md:landscape:w-[18px] text-cd-gold" />
           </span>
         </div>
-        <Formation battle={b} side={rightSide} mirrored onUnit={onUnitClick} targetable={targetable} actorId={actor?.heroId ?? null} swapFrom={null} nameOf={nameOf} aimedId={aimedUnit?.heroId ?? null} previews={previews} onAim={setPointed} arranging={!started} />
+        <Formation battle={b} side={rightSide} mirrored onUnit={onUnitClick} targetable={targetable} actorId={actor?.heroId ?? null} swapFrom={null} nameOf={nameOf} aimedId={aimedUnit?.heroId ?? null} previews={shown} onAim={setPointed} arranging={!started} hovered={hovered} onHover={setHovered} turnNo={turnNo} caught={caught} />
 
         {/* 기술 이름 띠 */}
         {b.fx && (b.fx.kind === 'skill' || b.fx.kind === 'buff' || b.fx.kind === 'heal' || b.fx.kind === 'duel') && (
@@ -371,9 +387,9 @@ export default function BattleScreen({ game, setGame }: BattleScreenProps) {
           <BattleStage left={faceOf(leftSide)} right={faceOf(rightSide)} actor={myTurn ? actor : null} aim={aimedUnit && aimedForecast ? { target: aimedUnit, forecast: aimedForecast } : null} bark={bark} nameOf={nameOf}>
             {myTurn && actor && actions ? (
               <>
-                <p className="text-sm font-semibold text-cd-gold-bright">{T.battle.wait(nameOf(actor.heroId))} · {mode?.kind === 'skill' && skillMode === 'ally' ? T.battle.pickAlly : T.battle.pickTarget}</p>
+                <p className="max-w-full truncate text-sm font-semibold text-cd-gold-bright">{mode?.kind === 'skill' ? T.battle.skillDesc[actor.skill] : T.battle.pickTarget}</p>
                 {commands}
-                {aimedUnit && aimedForecast ? <ForecastLine forecast={aimedForecast} target={aimedUnit} /> : <p className="truncate text-sm text-cd-sub">{T.battle.skillDesc[actor.skill]}</p>}
+                {aimedUnit && aimedForecast ? <ForecastPanel forecast={aimedForecast} target={aimedUnit} row={caught.size} toward={aimedUnit.side === leftSide ? 'left' : 'right'} /> : <p className="truncate text-sm text-cd-sub">{T.battle.skillDesc[actor.skill]}</p>}
               </>
             ) : (
               <>
@@ -386,18 +402,18 @@ export default function BattleScreen({ game, setGame }: BattleScreenProps) {
         ) : myTurn && actor && actions ? (
           // 휴대폰: 윗줄에 누구 차례인지와 기술 설명, 아랫줄에 명령 버튼을 한 폭으로 나눠 세운다
           <div className="flex flex-col gap-2 md:flex-row md:items-center">
-            <div className="flex min-w-0 items-center gap-2 md:pr-2">
+            <div className="flex min-w-0 items-center gap-2 md:shrink-0 md:pr-2">
               <Portrait hero={roster.byId.get(actor.heroId) ?? null} size={40} ring />
               <div className="min-w-0 shrink-0 leading-tight">
                 <p className="truncate text-sm font-bold text-cd-text">{nameOf(actor.heroId)}</p>
-                <p className="text-xs" style={{ color: mode ? INK.goldBright : INK.sub }}>{mode ? (mode.kind === 'skill' && skillMode === 'ally' ? T.battle.pickAlly : T.battle.pickTarget) : T.classes[actor.cls]}</p>
+                <p className="text-xs" style={{ color: mode ? INK.goldBright : INK.sub }}>{mode ? (mode.kind === 'skill' && skillMode === 'ally' ? T.battle.tapAlly : T.battle.tapTarget) : T.classes[actor.cls]}</p>
               </div>
-              <p className="ml-1 line-clamp-2 min-w-0 flex-1 border-l border-cd-line pl-2 text-xs leading-snug text-cd-sub md:hidden">
-                <b className="text-cd-gold-bright">{T.battle.skills[actor.skill]}</b> {T.battle.skillDesc[actor.skill]}
-              </p>
+              <div className="ml-1 min-w-0 flex-1 border-l border-cd-line pl-2 md:hidden">
+                {aimedUnit && aimedForecast ? <ForecastPanel forecast={aimedForecast} target={aimedUnit} row={caught.size} /> : <p className="line-clamp-2 text-xs leading-snug text-cd-sub"><b className="text-cd-gold-bright">{T.battle.skills[actor.skill]}</b> {T.battle.skillDesc[actor.skill]}</p>}
+              </div>
             </div>
             {commands}
-            <p className="ml-auto hidden min-w-0 max-w-[40%] truncate text-sm md:block text-cd-sub"><b className="font-semibold text-cd-gold-bright">{T.battle.skills[actor.skill]}</b> {T.battle.skillDesc[actor.skill]}</p>
+            <div className="ml-auto hidden min-w-0 md:block">{aimedUnit && aimedForecast && <ForecastPanel forecast={aimedForecast} target={aimedUnit} row={caught.size} />}</div>
           </div>
         ) : (
           <p className="h-9 text-sm leading-9 text-cd-sub">{b.result ? '' : `${auto ? T.battle.auto : T.battle.enemyTurn}…`}</p>
@@ -462,8 +478,9 @@ function ActionButton({ icon, label, onClick, active, blocked, hint, title, hotk
  * 넓은 화면은 좌우로 마주 보고(줄이 세로), 좁은 화면은 위아래로 마주 본다(줄이 가로, 적이 위).
  * 줄 순서는 넓은 화면 기준으로 두고 좁은 화면에서는 flex-col-reverse로 뒤집는다.
  */
-function Formation({ battle, side, mirrored, onUnit, targetable, actorId, swapFrom, nameOf, aimedId, previews, onAim, arranging }: {
-  battle: BattleState; side: BattleSide; mirrored: boolean; onUnit: (u: BattleUnit) => void; targetable: Set<string>; actorId: string | null; swapFrom: string | null; nameOf: (id: string) => string
+function Formation({ battle, side, mirrored, onUnit, targetable, actorId, swapFrom, nameOf, aimedId, previews, onAim, arranging, hovered, onHover, turnNo, caught }: {
+  battle: BattleState; side: BattleSide; mirrored: boolean; onUnit: (u: BattleUnit, touch: boolean, at: number) => void; targetable: Set<string>; actorId: string | null; swapFrom: string | null; nameOf: (id: string) => string
+  hovered: string | null; onHover: (id: string | null) => void; turnNo: (id: string) => number | null; caught: Set<string>
   aimedId: string | null; previews: Map<string, Forecast>; onAim: (id: string) => void; arranging: boolean
 }) {
   const ordered = mirrored ? [0, 1] as const : [1, 0] as const
@@ -474,7 +491,7 @@ function Formation({ battle, side, mirrored, onUnit, targetable, actorId, swapFr
           {[0, 1, 2].map((col) => {
             const u = battle.units.find((x) => x.side === side && x.row === row && x.col === col)
             return u ? (
-              <UnitCard key={u.heroId} unit={u} battle={battle} name={nameOf(u.heroId)} onClick={() => onUnit(u)} onAim={() => onAim(u.heroId)} targetable={targetable.has(u.heroId)} aimed={aimedId === u.heroId} acting={actorId === u.heroId} swapping={swapFrom === u.heroId} preview={previews.get(u.heroId) ?? null} />
+              <UnitCard key={u.heroId} unit={u} battle={battle} name={nameOf(u.heroId)} onClick={(touch, at) => onUnit(u, touch, at)} onAim={() => onAim(u.heroId)} onHover={(on) => onHover(on ? u.heroId : null)} hovered={hovered === u.heroId} turnNo={turnNo(u.heroId)} caught={caught.has(u.heroId)} targetable={targetable.has(u.heroId)} aimed={aimedId === u.heroId} acting={actorId === u.heroId} swapping={swapFrom === u.heroId} preview={previews.get(u.heroId) ?? null} />
             ) : (
               // 빈 자리는 진형을 짤 때만 보인다
               <div key={`${row}-${col}`} className={`${CARD_SIZE} rounded-control ${arranging ? 'border border-dashed border-cd-hair bg-black/20' : ''}`} />

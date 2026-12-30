@@ -223,7 +223,7 @@ export interface BattleState {
   morale: Record<BattleSide, number>
   walls: number
   log: { code: string; params: Record<string, string | number>; round: number }[]
-  fx: { id: number; kind: 'crit' | 'hit' | 'miss' | 'skill' | 'heal' | 'buff' | 'debuff' | 'guard' | 'duel'; actor: string; targets: string[]; amount?: number; skill?: SkillId } | null
+  fx: { id: number; kind: 'crit' | 'hit' | 'miss' | 'skill' | 'heal' | 'buff' | 'debuff' | 'guard' | 'duel'; actor: string; targets: string[]; amount?: number; /** 부대마다 잃거나 되찾은 병력. 되받은 몫도 들어간다 */ hits?: Record<string, number>; skill?: SkillId } | null
   fxSeq: number
   duel: DuelState | null
   result: BattleSide | 'draw' | null

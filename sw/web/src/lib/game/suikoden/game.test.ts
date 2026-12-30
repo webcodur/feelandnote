@@ -110,11 +110,15 @@ test('the forecast shown before a strike always contains the strike that follows
       const usable = !!kind && !!target && !actor.statuses.confused && availableActions(b, actor)[kind].includes(target)
       const f = usable ? forecast(b, actor, target!, kind!) : null
       const before = target?.troops ?? 0
+      const troops = new Map(b.units.map((u) => [u.heroId, u.troops]))
       const fx = b.fxSeq
       applyAction(b, state, action)
       if (b.duel) { autoDuel(b, state); if (b.duel) closeDuel(b) }
       if (!f || b.fxSeq === fx) continue
       seen++
+      // 화면에 뜨는 부대별 숫자는 실제로 줄어든 병력과 같다(되받은 몫 포함)
+      if (action.kind === 'attack') for (const [id, n] of Object.entries(b.fx?.hits ?? {})) assert.equal(troops.get(id)! - unitById(b, id)!.troops, n)
+      if (b.fx?.skill === 'fire') assert.deepEqual(Object.keys(b.fx.hits!).sort(), [...b.fx.targets].sort())
       const change = Math.abs(unitById(b, target!.heroId)!.troops - before)
       const top = f.crit > 0 ? Math.ceil(f.max * 1.5) + 1 : f.max
       assert.ok(change >= f.min - 1 && change <= Math.min(top, before + f.max) + 1, `${kind} ${actor.skill}: ${change} not in ${f.min}~${top}`)

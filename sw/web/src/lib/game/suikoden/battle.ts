@@ -301,12 +301,11 @@ function moraleMod(morale: number): number {
   return 0.65
 }
 
+const wallsMod = (b: BattleState, def: BattleUnit, ignoreWalls: boolean) =>
+  !ignoreWalls && def.side === 'defender' && b.walls > 0 ? 1 - Math.min(BATTLE.wallsMaxReduction, (b.walls / 1000) * BATTLE.wallsMaxReduction) : 1
+
 function incomingMod(b: BattleState, def: BattleUnit, ignoreWalls: boolean): number {
-  let m = 1
-  if (def.statuses.guard) m *= BATTLE.guardTaken
-  if (def.statuses.fortify) m *= BATTLE.fortifyTaken
-  if (!ignoreWalls && def.side === 'defender' && b.walls > 0) m *= 1 - Math.min(BATTLE.wallsMaxReduction, (b.walls / 1000) * BATTLE.wallsMaxReduction)
-  return m
+  return (def.statuses.guard ? BATTLE.guardTaken : 1) * (def.statuses.fortify ? BATTLE.fortifyTaken : 1) * wallsMod(b, def, ignoreWalls)
 }
 
 interface HitOptions { ranged?: boolean; ignoreWalls?: boolean }
@@ -318,16 +317,24 @@ const critRate = (att: BattleUnit) => 0.06 + att.stats.martial / 1200
 const sway = (rng: Rng) => 1 - SPREAD + rand(rng) * SPREAD * 2
 const capped = (def: BattleUnit, dmg: number) => Math.max(1, Math.round(Math.min(def.troops, dmg)))
 
+const INSPIRED = 1.2
+const WEAKENED = 0.8
+const woundMod = (att: BattleUnit) => 1 - att.wound / 250
+/** 뒷줄에서 칠 때 깎이는 정도 */
+function rowMod(att: BattleUnit, opts: HitOptions): number {
+  if (att.row !== 1) return 1
+  if (opts.ranged) return 0.9
+  return CLASSES[att.cls].ranged ? 1 : BATTLE.backRowMelee
+}
+
 /** 흔들림과 회심을 뺀 무력 피해. 실제 타격과 예상 표시가 함께 쓴다 */
 function physicalBase(b: BattleState, att: BattleUnit, def: BattleUnit, mult: number, opts: HitOptions = {}): number {
   const atk = attackRating(att.stats, att.cls)
   const dfn = defenseRating(def.stats, def.cls)
-  const fromBack = att.row === 1 && !CLASSES[att.cls].ranged && !opts.ranged ? BATTLE.backRowMelee : 1
-  const rangedPenalty = opts.ranged && att.row === 1 ? 0.9 : 1
   return BATTLE.baseDamage * (atk / dfn) * troopFactor(att.troops) * (0.8 + att.training / 500)
-    * moraleMod(b.morale[att.side]) * (1 - att.wound / 250) * levelMultiplier(att.level) * mult
-    * fromBack * rangedPenalty * incomingMod(b, def, !!opts.ignoreWalls)
-    * (att.statuses.inspired ? 1.2 : 1) * (att.statuses.weakened ? 0.8 : 1)
+    * moraleMod(b.morale[att.side]) * woundMod(att) * levelMultiplier(att.level) * mult
+    * rowMod(att, opts) * incomingMod(b, def, !!opts.ignoreWalls)
+    * (att.statuses.inspired ? INSPIRED : 1) * (att.statuses.weakened ? WEAKENED : 1)
 }
 
 function physical(b: BattleState, rng: Rng, att: BattleUnit, def: BattleUnit, mult: number, opts: HitOptions = {}): { dmg: number; crit: boolean } {
@@ -350,7 +357,7 @@ function stratagem(b: BattleState, rng: Rng, att: BattleUnit, def: BattleUnit, m
 const confuseRate = (att: BattleUnit, def: BattleUnit) => clamp(0.45 + (att.stats.intellect - def.stats.intellect) * 0.01, 0.15, 0.9)
 const healAmount = (att: BattleUnit, ally: BattleUnit) => Math.min(ally.maxTroops - ally.troops, Math.round(ally.maxTroops * SKILL_POWER.heal * (0.8 + att.stats.benevolence / 250)))
 
-export type ForecastNote = 'guard' | 'fortify' | 'walls' | 'rear'
+export interface ForecastFactor { key: 'morale' | 'wound' | 'rear' | 'inspired' | 'weakened' | 'guard' | 'fortify' | 'walls'; /** 피해를 몇 % 늘리거나(+) 줄이는지(−) */ pct: number }
 export interface Forecast {
   /** 줄 피해의 아래·위 끝. 회복이면 되찾을 병력 */
   min: number
@@ -362,8 +369,8 @@ export interface Forecast {
   back: number
   /** 혼란이 걸릴 확률 */
   confuse: number
-  /** 피해를 깎는 까닭 */
-  notes: ForecastNote[]
+  /** 피해가 이만큼인 까닭 */
+  factors: ForecastFactor[]
 }
 
 /** 치기 전에 보여 줄 예상. 실제 타격과 같은 식을 쓰고 난수는 건드리지 않는다 */
@@ -375,12 +382,16 @@ export function forecast(b: BattleState, unit: BattleUnit, target: BattleUnit, k
   const ranged = !!CLASSES[actor.cls].ranged
   const skill = actor.skill
   const make = (base: number, magic: boolean, opts: HitOptions = {}): Forecast => {
-    const notes: ForecastNote[] = []
-    if (target.statuses.guard) notes.push('guard')
-    if (target.statuses.fortify) notes.push('fortify')
-    if (!opts.ignoreWalls && target.side === 'defender' && b.walls > 0) notes.push('walls')
-    if (!magic && actor.row === 1 && !ranged && !opts.ranged) notes.push('rear')
-    return { min: capped(target, base * (1 - SPREAD)), max: capped(target, base * (1 + SPREAD)), heal: false, crit: magic ? 0 : critRate(actor), back: 0, confuse: 0, notes }
+    const mods: [ForecastFactor['key'], number][] = [
+      ['morale', moraleMod(b.morale[actor.side])],
+      // 계략은 부상·줄·고무를 타지 않는다
+      ...(magic ? [] : [['wound', woundMod(actor)], ['rear', rowMod(actor, opts)], ['inspired', actor.statuses.inspired ? INSPIRED : 1], ['weakened', actor.statuses.weakened ? WEAKENED : 1]] as [ForecastFactor['key'], number][]),
+      ['guard', target.statuses.guard ? BATTLE.guardTaken : 1],
+      ['fortify', target.statuses.fortify ? BATTLE.fortifyTaken : 1],
+      ['walls', wallsMod(b, target, !!opts.ignoreWalls)],
+    ]
+    const factors = mods.map(([key, m]) => ({ key, pct: Math.round((m - 1) * 100) })).filter((x) => x.pct !== 0)
+    return { min: capped(target, base * (1 - SPREAD)), max: capped(target, base * (1 + SPREAD)), heal: false, crit: magic ? 0 : critRate(actor), back: 0, confuse: 0, factors }
   }
   if (kind === 'attack') {
     const f = make(physicalBase(b, actor, target, 1, { ranged }), false, { ranged })
@@ -390,7 +401,7 @@ export function forecast(b: BattleState, unit: BattleUnit, target: BattleUnit, k
   }
   if (skill === 'heal') {
     const amount = healAmount(actor, target)
-    return { min: amount, max: amount, heal: true, crit: 0, back: 0, confuse: 0, notes: [] }
+    return { min: amount, max: amount, heal: true, crit: 0, back: 0, confuse: 0, factors: [] }
   }
   if (skill === 'charge') {
     const f = make(physicalBase(b, actor, target, SKILL_POWER.charge), false)
@@ -472,10 +483,11 @@ export function applyAction(b: BattleState, rng: Rng, action: BattleAction): voi
       const { dmg, crit } = physical(b, rng, actor, target, 1, { ranged })
       hit(b, actor, target, dmg)
       logEvent(b, crit ? 'attack_crit' : 'attack', { unit: actor.heroId, target: target.heroId, dmg })
-      setFx(b, { kind: crit ? 'crit' : 'hit', actor: actor.heroId, targets: [target.heroId], amount: dmg })
+      setFx(b, { kind: crit ? 'crit' : 'hit', actor: actor.heroId, targets: [target.heroId], amount: dmg, hits: { [target.heroId]: dmg } })
       if (!ranged && !target.routed && actor.row === 0) {
         const counter = Math.round(physical(b, rng, target, actor, BATTLE.counter).dmg)
         hit(b, target, actor, counter)
+        b.fx!.hits![actor.heroId] = counter
       }
       break
     }
@@ -490,9 +502,10 @@ export function applyAction(b: BattleState, rng: Rng, action: BattleAction): voi
       if (skill === 'charge' && one) {
         const { dmg, crit } = physical(b, rng, actor, one, SKILL_POWER.charge)
         hit(b, actor, one, dmg)
-        hit(b, null, actor, Math.round(dmg * 0.1))
+        const recoil = Math.round(dmg * 0.1)
+        hit(b, null, actor, recoil)
         logEvent(b, 'skill_hit', { unit: actor.heroId, skill, target: one.heroId, dmg })
-        setFx(b, { kind: crit ? 'crit' : 'skill', actor: actor.heroId, targets: [one.heroId], amount: dmg, skill })
+        setFx(b, { kind: crit ? 'crit' : 'skill', actor: actor.heroId, targets: [one.heroId], amount: dmg, hits: { [one.heroId]: dmg, [actor.heroId]: recoil }, skill })
       } else if ((skill === 'siege' || skill === 'snipe') && one) {
         const { dmg } = physical(b, rng, actor, one, SKILL_POWER[skill], { ranged: true, ignoreWalls: skill === 'siege' })
         hit(b, actor, one, dmg)
@@ -503,13 +516,15 @@ export function applyAction(b: BattleState, rng: Rng, action: BattleAction): voi
       } else if (skill === 'fire' && one) {
         const row = living(b, one.side).filter((u) => u.row === one.row)
         let total = 0
+        const hits: Record<string, number> = {}
         for (const u of row) {
           const dmg = stratagem(b, rng, actor, u, SKILL_POWER.fire)
           hit(b, actor, u, dmg)
           total += dmg
+          hits[u.heroId] = dmg
         }
         logEvent(b, 'skill_row', { unit: actor.heroId, skill, dmg: total, count: row.length })
-        setFx(b, { kind: 'skill', actor: actor.heroId, targets: row.map((u) => u.heroId), amount: total, skill })
+        setFx(b, { kind: 'skill', actor: actor.heroId, targets: row.map((u) => u.heroId), amount: total, hits, skill })
       } else if (skill === 'confuse' && one) {
         const p = confuseRate(actor, one)
         const dmg = stratagem(b, rng, actor, one, SKILL_POWER.confuse)
