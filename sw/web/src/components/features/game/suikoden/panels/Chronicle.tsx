@@ -9,12 +9,12 @@ import { calendarOf } from '@/lib/game/suikoden/constants'
 import type { GameState, LogEntry } from '@/lib/game/suikoden/types'
 import { makeNames, useCheondo } from '../context'
 import { formatLog, num } from '../i18n'
-import { Panel, PanelTitle } from '../ui/Frame'
+import { IconButton, Panel, PanelBody, PanelTitle } from '../ui/Frame'
 import { Modal } from '../ui/Overlay'
 import { INK } from '../ui/theme'
 
-const BAD = new Set(['conquer', 'defected', 'unpaid', 'starving', 'food_bought', 'drought', 'flood', 'plague', 'locusts', 'threat', 'invaded', 'captured_turned', 'treaty_broken', 'subdue_fail', 'persuade_fail'])
-const GOOD = new Set(['conquer_neutral', 'recruit_ok', 'visitor_joined', 'prisoner_joined', 'prisoner_rescued', 'alliance_ok', 'ceasefire_ok', 'surrender_ok', 'fame_rank', 'stars108', 'bumper', 'festival', 'harvest', 'build_done', 'subdue_ok', 'repelled', 'raise', 'volunteers', 'wander_joined'])
+const BAD = new Set(['conquer', 'defected', 'unpaid', 'starving', 'food_bought', 'drought', 'flood', 'plague', 'locusts', 'threat', 'invaded', 'captured_turned', 'exile', 'treaty_broken', 'subdue_fail', 'persuade_fail'])
+const GOOD = new Set(['conquer_neutral', 'recruit_ok', 'visitor_joined', 'prisoner_joined', 'prisoner_rescued', 'alliance_ok', 'ceasefire_ok', 'surrender_ok', 'fame_rank', 'stars', 'star_joined', 'mandate', 'bumper', 'festival', 'harvest', 'build_done', 'subdue_ok', 'repelled', 'raise', 'volunteers', 'wander_joined'])
 
 function toneOf(e: LogEntry): string {
   if (BAD.has(e.code)) return INK.sealBright
@@ -33,34 +33,34 @@ export function TurnReportCard({ game, onClose }: { game: GameState; onClose: ()
   const entries = r.entries.slice(-6)
   return (
     <Panel className="w-[min(92vw,340px)] cheondo-rise">
-      <div className="flex items-center gap-2 border-b px-3 py-2" style={{ borderColor: INK.line }}>
-        <span className="flex-1 text-[12px] font-extrabold" style={{ color: INK.text }}>{T.report.title(T.date(year, month))}</span>
-        <button type="button" onClick={onClose} aria-label={T.close} className="grid h-7 w-7 place-items-center text-[#a8a293] hover:bg-white/[0.06] hover:text-[#f3d57a]"><X size={14} /></button>
+      <div className="flex items-center gap-2 border-b px-3 py-2 border-cd-line">
+        <span className="flex-1 text-sm font-bold text-cd-text">{T.report.title(T.date(year, month))}</span>
+        <IconButton dense label={T.close} onClick={onClose} className="-mr-2"><X size={16} /></IconButton>
       </div>
       <div className="flex flex-col gap-2 p-3">
         {game.playerFaction && (
-          <div className="grid grid-cols-2 gap-2 text-[11px]">
-            <div className="border px-2 py-1.5" style={{ borderColor: INK.line }}>
-              <span style={{ color: INK.mute }}>{T.hud.gold}</span>
+          <div className="grid grid-cols-2 gap-2 text-xs">
+            <div className="rounded-control border border-cd-hair bg-white/[0.025] px-2.5 py-1.5">
+              <span className="text-cd-sub">{T.hud.gold}</span>
               <p className="font-bold tabular-nums" style={{ color: net.gold >= 0 ? INK.jade : INK.sealBright }}>{net.gold >= 0 ? '+' : ''}{num(locale, net.gold)}</p>
             </div>
-            <div className="border px-2 py-1.5" style={{ borderColor: INK.line }}>
-              <span style={{ color: INK.mute }}>{T.hud.food}</span>
+            <div className="rounded-control border border-cd-hair bg-white/[0.025] px-2.5 py-1.5">
+              <span className="text-cd-sub">{T.hud.food}</span>
               <p className="font-bold tabular-nums" style={{ color: net.food >= 0 ? INK.jade : INK.sealBright }}>{net.food >= 0 ? '+' : ''}{num(locale, net.food)}</p>
             </div>
           </div>
         )}
         {entries.length === 0 ? (
-          <p className="text-[12px]" style={{ color: INK.sub }}>{T.report.quiet}</p>
+          <p className="text-sm text-cd-sub">{T.report.quiet}</p>
         ) : (
           <ul className="flex flex-col gap-1">
             {entries.map((e, i) => (
-              <li key={i} className="flex gap-2 text-[12px] leading-snug">
-                <span aria-hidden className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: toneOf(e) }} />
-                <span style={{ color: INK.text }}>{formatLog(locale, e, names)}</span>
+              <li key={i} className="flex gap-2 text-sm leading-snug">
+                <span aria-hidden className="mt-[7px] size-1.5 shrink-0 rounded-full" style={{ background: toneOf(e) }} />
+                <span className="text-cd-text">{formatLog(locale, e, names)}</span>
               </li>
             ))}
-            {r.entries.length > entries.length && <li className="text-[11px]" style={{ color: INK.mute }}>{T.report.more(r.entries.length - entries.length)}</li>}
+            {r.entries.length > entries.length && <li className="text-xs text-cd-sub">{T.report.more(r.entries.length - entries.length)}</li>}
           </ul>
         )}
       </div>
@@ -82,16 +82,16 @@ export function ChronicleModal({ open, game, onClose }: { open: boolean; game: G
   return (
     <Modal open={open} onClose={onClose} width={640} label={T.hud.chronicle}>
       <PanelTitle title={T.hud.chronicle} />
-      <div className="flex flex-col gap-4 overflow-y-auto p-4">
+      <PanelBody>
         {groups.map(([turn, entries]) => {
           const { year, month } = calendarOf(turn)
           return (
             <section key={turn}>
-              <h3 className="mb-1.5 text-[11px] font-bold" style={{ color: INK.gold }}>{T.date(year, month)}</h3>
+              <h3 className="sticky -top-4 z-10 -mx-1 mb-1 bg-cd-panel px-1 py-1.5 text-xs font-semibold text-cd-gold sm:-top-5">{T.date(year, month)}</h3>
               <ul className="flex flex-col gap-1">
                 {entries.map((e, i) => (
-                  <li key={i} className="flex gap-2 text-[12px] leading-snug">
-                    <span aria-hidden className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: toneOf(e) }} />
+                  <li key={i} className="flex gap-2 text-sm leading-snug">
+                    <span aria-hidden className="mt-[7px] size-1.5 shrink-0 rounded-full" style={{ background: toneOf(e) }} />
                     <span style={{ color: e.mine ? INK.text : INK.sub }}>{formatLog(locale, e, names)}</span>
                   </li>
                 ))}
@@ -99,7 +99,7 @@ export function ChronicleModal({ open, game, onClose }: { open: boolean; game: G
             </section>
           )
         })}
-      </div>
+      </PanelBody>
     </Modal>
   )
 }

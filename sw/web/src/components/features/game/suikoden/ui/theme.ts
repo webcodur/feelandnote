@@ -1,31 +1,34 @@
-// 천도 v2 — 화면 색·치수 단일원천. 먹빛 바탕에 금선, 인주(印朱) 붉은빛, 비취 초록을 쓴다.
+// 천도 — 자바스크립트가 색을 쥐어야 하는 자리(지도 SVG·막대·세력 색 섞기)용. 값은 globals.css의 --color-cd-* 토큰이 쥔다.
+// 클래스로 적을 수 있는 곳은 text-cd-gold처럼 토큰 클래스를 쓴다.
 
 export const INK = {
-  bg: '#08090c',
-  panel: 'rgba(13, 15, 19, 0.92)',
-  panelSolid: '#0f1116',
-  raised: '#161920',
-  line: 'rgba(212, 175, 55, 0.22)',
-  lineStrong: 'rgba(212, 175, 55, 0.55)',
-  gold: '#d4af37',
-  goldBright: '#f3d57a',
-  goldDim: '#8a732a',
-  seal: '#c8452d',
-  sealBright: '#e2583c',
-  jade: '#3fb9a5',
-  text: '#ece6d6',
-  sub: '#a8a293',
-  mute: '#6f6a60',
-  ocean: '#0a1519',
-  land: '#1a211d',
-  landLine: 'rgba(236, 230, 214, 0.08)',
+  bg: 'var(--color-cd-bg)',
+  panel: 'var(--color-cd-panel)',
+  raised: 'var(--color-cd-raised)',
+  line: 'var(--color-cd-line)',
+  lineStrong: 'var(--color-cd-line-strong)',
+  hair: 'var(--color-cd-hair)',
+  gold: 'var(--color-cd-gold)',
+  goldBright: 'var(--color-cd-gold-bright)',
+  goldDim: 'var(--color-cd-gold-dim)',
+  ink: 'var(--color-cd-ink)',
+  text: 'var(--color-cd-text)',
+  sub: 'var(--color-cd-sub)',
+  mute: 'var(--color-cd-mute)',
+  seal: 'var(--color-cd-seal)',
+  sealBright: 'var(--color-cd-seal-bright)',
+  sealText: 'var(--color-cd-seal-text)',
+  jade: 'var(--color-cd-jade)',
+  jadeText: 'var(--color-cd-jade-text)',
+  warn: 'var(--color-cd-warn)',
+  walls: 'var(--color-cd-walls)',
+  farm: 'var(--color-cd-farm)',
+  sea: 'var(--color-cd-sea)',
+  ocean: 'var(--color-cd-ocean)',
+  land: 'var(--color-cd-land)',
 } as const
 
-/** 세력 색을 배경용으로 흐리게 */
-export function alpha(hex: string, a: number): string {
-  const v = hex.replace('#', '')
-  const r = parseInt(v.slice(0, 2), 16)
-  const g = parseInt(v.slice(2, 4), 16)
-  const b = parseInt(v.slice(4, 6), 16)
-  return `rgba(${r}, ${g}, ${b}, ${a})`
+/** 색을 흐리게 — 토큰이든 세력 색(#rrggbb)이든 받는다 */
+export function alpha(color: string, a: number): string {
+  return `color-mix(in srgb, ${color} ${Math.round(a * 100)}%, transparent)`
 }

@@ -2,7 +2,7 @@
 
 import { nativeDefenderTroops, nativeMilitia, pickDefenders } from './battle'
 import { autoCommandTerritory } from './commands'
-import { AI_AGGRESSION, AI_WAR, BATTLE, BUILDINGS, DIFFICULTY, DIPLOMACY, NATIVE_DEFENDER } from './constants'
+import { AI_AGGRESSION, AI_WAR, BATTLE, BUILDINGS, DIFFICULTY, DIPLOMACY, MANDATE, NATIVE_DEFENDER, SIEGE } from './constants'
 import { attackRatio, combatValue, sideStrength, strengthValue, type PowerUnit, type SideStrength } from './power'
 import { neighborsOf, TERRITORY_BY_ID, type TerritoryId } from './map'
 import { clamp, fixGovernor, pushEvent } from './mutate'
@@ -10,8 +10,8 @@ import {
   canBuildHere, isAlliedOrTruce, marchableNeighbors, membersOf, officersAt, PLAYER_ID, territoriesOf, factionPower,
 } from './query'
 import { chance } from './rng'
-import type { AIPersonality, BuildingType, GameState, HeroState, Roster } from './types'
-import { checkAttack, launchAiAttack } from './war'
+import type { AIPersonality, BuildingType, FactionState, GameState, HeroState, Roster, TerritoryState } from './types'
+import { checkAttack, launchAiAttack, siegeCost } from './war'
 
 /** 부대 하나의 싸움 값 — 출진 부대를 고르는 순서에 쓴다 */
 export function unitPower(state: GameState, roster: Roster, hs: HeroState): number {
@@ -40,17 +40,17 @@ export function armyPower(state: GameState, roster: Roster, army: HeroState[]): 
 const MILITIA_STATS = { command: 44, martial: 46, intellect: 38, courage: 60 }
 
 /** 화면용 한 숫자 */
-export function defensePower(state: GameState, roster: Roster, to: TerritoryId): number {
-  return strengthValue(defenseStrength(state, roster, to))
+export function defensePower(state: GameState, roster: Roster, to: TerritoryId, siege = false): number {
+  return strengthValue(defenseStrength(state, roster, to, siege))
 }
 
 /** 이 부대들로 저 땅을 칠 때의 승산 비(1을 넘으면 대개 이긴다) */
-export function sortieRatio(state: GameState, roster: Roster, army: HeroState[], to: TerritoryId): number {
-  return attackRatio(armyStrength(state, roster, army), defenseStrength(state, roster, to))
+export function sortieRatio(state: GameState, roster: Roster, army: HeroState[], to: TerritoryId, siege = false): number {
+  return attackRatio(armyStrength(state, roster, army), defenseStrength(state, roster, to, siege))
 }
 
 /** 영토 수비력 — 합전을 열 때 나서는 수비군 그대로 어림한다. AI 판단과 화면의 전력 비교가 함께 쓴다 */
-export function defenseStrength(state: GameState, roster: Roster, to: TerritoryId): SideStrength {
+export function defenseStrength(state: GameState, roster: Roster, to: TerritoryId, siege = false): SideStrength {
   const t = state.territories[to]
   const units: PowerUnit[] = []
   if (t.owner) {
@@ -70,7 +70,7 @@ export function defenseStrength(state: GameState, roster: Roster, to: TerritoryI
       units.push({ stats: MILITIA_STATS, cls: i % 3 === 2 ? 'ranger' : 'general', troops: militia / slots, training: 30, wound: 0, level: 1 })
     }
   }
-  const s = sideStrength(units, t.walls)
+  const s = sideStrength(units, t.walls * (siege ? SIEGE.wallsLeft : 1))
   // 성이 비어 있어도 성벽과 백성이 조금은 버틴다
   return { hold: Math.max(300, s.hold), hit: Math.max(0.3, s.hit) }
 }
@@ -99,10 +99,11 @@ function frontierDistance(state: GameState, factionId: string): Map<TerritoryId,
 function planAttacks(state: GameState, roster: Roster, factionId: string): void {
   const f = state.factions[factionId]
   if (state.turn - f.lastSortie < AI_WAR.sortieRest) return
-  const threshold = AI_AGGRESSION[f.personality] * DIFFICULTY[state.difficulty].aiCaution
+  const restless = (state.turn - Math.max(f.lastSortie, f.foundedTurn)) * AI_WAR.patience
+  const threshold = Math.max(AI_WAR.minNeed, AI_AGGRESSION[f.personality] * DIFFICULTY[state.difficulty].aiCaution - restless)
   const lands = territoriesOf(state, factionId)
   const maxAttacks = lands.length >= 6 ? 2 : 1
-  const options: { from: TerritoryId; to: TerritoryId; ids: string[]; ratio: number }[] = []
+  const options: { from: TerritoryId; to: TerritoryId; ids: string[]; ratio: number; siege: boolean }[] = []
   const playerFaction = state.factions[PLAYER_ID]
   for (const src of lands) {
     const ready = officersAt(state, src.id, factionId)
@@ -127,10 +128,19 @@ function planAttacks(state: GameState, roster: Roster, factionId: string): void 
         const diff = DIFFICULTY[state.difficulty]
         const age = state.turn - playerFaction.foundedTurn
         if (age < diff.playerGrace) continue
+        // 침공이 잇달지 않게 쉬는 달을 둔다 — 여러 세력이 번갈아 쳐도 숨 돌릴 틈이 있다
+        if (state.events.some((e) => e.kind === 'invaded' && state.turn - e.turn < diff.playerRest)) continue
+        need = Math.max(need, diff.playerNeed)
         if (age < diff.playerEarly) need *= diff.playerEarlyMult
       }
-      const ratio = attackRatio(attack, defenseStrength(state, roster, to))
-      if (ratio >= need) options.push({ from: src.id, to, ids: sortie.map((h) => h.id), ratio: ratio - need + (dst.owner ? 0 : 0.2) })
+      let siege = false
+      let ratio = attackRatio(attack, defenseStrength(state, roster, to))
+      // 맨몸으로 벅찬 성이면 금고를 열어 공성 병기를 끌고 간다
+      if (ratio < need && dst.walls >= SIEGE.minWalls && f.gold >= siegeCost(state, to) + SIEGE.reserve) {
+        siege = true
+        ratio = attackRatio(attack, defenseStrength(state, roster, to, true))
+      }
+      if (ratio >= need) options.push({ from: src.id, to, ids: sortie.map((h) => h.id), ratio: ratio - need + (dst.owner ? 0 : 0.2), siege })
     }
   }
   options.sort((a, b) => b.ratio - a.ratio)
@@ -141,7 +151,7 @@ function planAttacks(state: GameState, roster: Roster, factionId: string): void 
     if (opt.ids.some((id) => used.has(id))) continue
     if (state.territories[opt.to].owner === factionId) continue
     opt.ids.forEach((id) => used.add(id))
-    launchAiAttack(state, roster, factionId, opt.from, opt.to, opt.ids)
+    launchAiAttack(state, roster, factionId, opt.from, opt.to, opt.ids, opt.siege)
     launched++
   }
 }
@@ -152,7 +162,9 @@ function redeploy(state: GameState, roster: Roster, factionId: string): void {
     const d = dist.get(t.id)
     if (d === undefined || d === 0) continue
     const here = officersAt(state, t.id, factionId).filter((h) => !h.acted && h.status === 'officer')
-    if (here.length <= 1) continue
+    // 패자는 도읍의 정예를 전선으로 흩지 않는다
+    const keep = state.mandate?.rivalId === factionId && t.id === state.factions[factionId].capital ? MANDATE.guards : 1
+    if (here.length <= keep) continue
     const mover = here.sort((a, b) => b.troops - a.troops)[0]
     // 전선 쪽이라도 이미 찬 고을에는 더 보내지 않는다(한 성에 수백 명이 몰리지 않게)
     const next = marchableNeighbors(state, t.id)
@@ -175,10 +187,23 @@ const BUILD_PRIORITY: Record<AIPersonality, BuildingType[]> = {
   cautious: ['fortress', 'farmland', 'market', 'barracks', 'temple'],
 }
 
+/** 뭍길이 막혔거나 금고가 넉넉하면 남의 땅과 마주한 항구에 조선소를 짓는다. 다른 시설로 자리가 차기 전에 먼저 본다 */
+function planShipyard(state: GameState, f: FactionState, lands: TerritoryState[]): boolean {
+  const foreign = (id: TerritoryId) => state.territories[id].owner !== f.id
+  const landlocked = lands.every((t) => !marchableNeighbors(state, t.id).some(foreign))
+  if (f.gold < (landlocked ? BUILDINGS.shipyard.gold + 300 : AI_WAR.richGold)) return false
+  const port = lands.find((t) => canBuildHere(t, 'shipyard') && neighborsOf(t.id).some((n) => n.sea && foreign(n.id)))
+  if (!port) return false
+  f.gold -= BUILDINGS.shipyard.gold
+  port.buildings.push({ type: 'shipyard', progress: BUILDINGS.shipyard.months })
+  return true
+}
+
 function planBuilding(state: GameState, roster: Roster, factionId: string): void {
   const f = state.factions[factionId]
   const lands = territoriesOf(state, factionId)
   if (lands.length === 0) return
+  if (planShipyard(state, f, lands)) return
   for (const type of BUILD_PRIORITY[f.personality]) {
     const cost = BUILDINGS[type].gold
     if (f.gold < cost + 500) return
@@ -192,16 +217,6 @@ function planBuilding(state: GameState, roster: Roster, factionId: string): void
     builder.task = 'build'
     return
   }
-  // 바다 건너밖에 갈 곳이 없으면 조선소
-  const landlocked = lands.every((t) => marchableNeighbors(state, t.id).every((id) => state.territories[id].owner === factionId))
-  if (landlocked) {
-    const port = lands.find((t) => canBuildHere(t, 'shipyard'))
-    if (port && f.gold >= BUILDINGS.shipyard.gold + 300) {
-      f.gold -= BUILDINGS.shipyard.gold
-      port.buildings.push({ type: 'shipyard', progress: BUILDINGS.shipyard.months })
-    }
-  }
-  void roster
 }
 
 function planDiplomacy(state: GameState, roster: Roster, factionId: string): void {

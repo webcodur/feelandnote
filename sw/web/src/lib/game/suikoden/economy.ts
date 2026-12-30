@@ -1,8 +1,8 @@
 // 천도 v2 — 경제 셈: 영토 수입, 세력 수지, 한 해 평균 군량 흐름.
 // 달 넘기기(turn)와 자동 명령(commands)이 함께 쓰므로 둘 어느 쪽에도 기대지 않는다.
 
-import { BUILDING_EFFECT, calendarOf, DIFFICULTY, ECONOMY, GRADE_INFO, STARS_BONUS } from './constants'
-import { hasBuilding, membersOf, territoriesOf } from './query'
+import { BUILDING_EFFECT, calendarOf, DIFFICULTY, ECONOMY } from './constants'
+import { hasBuilding, membersOf, salaryOf, starBonus, territoriesOf } from './query'
 import type { GameState, Roster, TerritoryState } from './types'
 
 /** 계절을 고르게 편 한 해 평균 배율 */
@@ -15,7 +15,7 @@ export function territoryIncome(state: GameState, t: TerritoryState, opts: { sea
   const orderMod = ECONOMY.orderBase + (t.order / 100) * ECONOMY.orderSpan
   const threat = t.threat ? 0.85 : 1
   const aiBonus = f && !f.isPlayer ? DIFFICULTY[state.difficulty].aiBonus : 1
-  const stars = f?.isPlayer && state.stats.stars108 !== null ? STARS_BONUS.income : 1
+  const stars = f?.isPlayer ? starBonus(state).income : 1
   const pop = t.population / 1000
   const seasonMod = opts.seasonless ? SEASON_AVERAGE : ECONOMY.seasonFood[season]
   const gold = (t.commerce * ECONOMY.goldPerCommerce + pop * ECONOMY.goldPerThousandPop)
@@ -40,7 +40,7 @@ export function factionLedger(state: GameState, roster: Roster, factionId: strin
   const expense = { gold: 0, food: 0 }
   for (const hs of membersOf(state, factionId)) {
     const hero = roster.byId.get(hs.id)
-    if (hero && hs.status === 'officer') expense.gold += GRADE_INFO[hero.grade].salary
+    if (hero && hs.status === 'officer') expense.gold += salaryOf(state, hero, factionId)
     expense.food += Math.round((hs.troops / 100) * ECONOMY.foodPer100Troops)
   }
   return { income, expense }

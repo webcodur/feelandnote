@@ -1,7 +1,7 @@
 // 천도 v2 — 인물 명부: 서버 튜플 → 게임 인물(스탯·등급·병과·고향)
 
 import {
-  DERIVED_NOISE, GRADE_THRESHOLDS, PROFESSION_ARCHETYPE, PROFESSION_CLASS, STAT_KEYS, TROOPS, GRADE_INFO, LEVEL_BONUS,
+  DERIVED_NOISE, GRADE_SHARE, PROFESSION_ARCHETYPE, PROFESSION_CLASS, STAT_KEYS, TROOPS, GRADE_INFO, LEVEL_BONUS,
 } from './constants'
 import { homeTerritoryFor, TERRITORY_IDS, type TerritoryId } from './map'
 import { hashUnit } from './rng'
@@ -18,9 +18,9 @@ export function gradeScore(stats: Pick<HeroStats, 'command' | 'martial' | 'intel
   return Math.round((sorted[0] * 0.4 + sorted[1] * 0.3 + sorted[2] * 0.2 + sorted[3] * 0.1) * 10) / 10
 }
 
-export function gradeOf(score: number): Grade {
-  for (const t of GRADE_THRESHOLDS) if (score >= t.min) return t.grade
-  return 'E'
+/** 명부에서 차지하는 순위(0이 으뜸, 1이 끝)로 매긴 등급 */
+export function gradeOf(rank: number): Grade {
+  return GRADE_SHARE.find((t) => rank < t.upTo)?.grade ?? 'E'
 }
 
 /** 스탯이 없는 인물 — 직군 원형에 인물마다 고정된 흔들림과 지명도를 더한다 */
@@ -87,7 +87,7 @@ export function decodeHero(row: RosterRow, avatarBase: string): Hero {
     stats,
     derived,
     score,
-    grade: gradeOf(score),
+    grade: 'E', // 명부가 다 모이면 buildRoster가 순위로 매긴다
     cls: PROFESSION_CLASS[prof],
     home: homeTerritoryFor(nat, prof, birth),
     reality: REALITY[reality] ?? 'real',
@@ -98,6 +98,8 @@ export function decodeHero(row: RosterRow, avatarBase: string): Hero {
 
 export function buildRoster(rows: RosterRow[], avatarBase: string): Roster {
   const heroes = rows.map((row) => decodeHero(row, avatarBase))
+  const ranked = [...heroes].sort((a, b) => b.score - a.score || a.id.localeCompare(b.id))
+  ranked.forEach((hero, i) => { hero.grade = gradeOf(i / ranked.length) })
   const byId = new Map(heroes.map((h) => [h.id, h]))
   const byHome = new Map<TerritoryId, Hero[]>(TERRITORY_IDS.map((id) => [id, []]))
   for (const h of heroes) byHome.get(h.home)!.push(h)

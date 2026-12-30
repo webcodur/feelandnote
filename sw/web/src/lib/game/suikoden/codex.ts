@@ -1,6 +1,7 @@
 // 천도 v2 — 성도(星圖): 판을 넘어 쌓이는 인물 기록. 만난 인물·함께한 인물·군주로 세운 인물.
 
 import { CODEX_KEY } from './constants'
+import { starOf } from './query'
 import { STAR_COUNT } from './stars'
 import type { GameState } from './types'
 
@@ -77,7 +78,7 @@ export function recordCodex(state: GameState): Codex {
   }
   for (const event of state.events) if (event.kind === 'visitor' && event.heroId) mark(event.heroId, 1)
   for (const hs of Object.values(state.heroes)) {
-    if (player && hs.faction === player.id && (hs.status === 'officer' || hs.status === 'lord')) mark(hs.id, 2, hs.star)
+    if (player && hs.faction === player.id && (hs.status === 'officer' || hs.status === 'lord')) mark(hs.id, 2, starOf(state, hs.id))
     if (player && hs.status === 'prisoner' && hs.faction === player.id) mark(hs.id, 1)
   }
   mark(state.lordId, 2)

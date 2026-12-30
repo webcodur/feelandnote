@@ -4,12 +4,12 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Volume2, VolumeX, Music } from 'lucide-react'
+import { Volume2, VolumeX, Music, Play, Home, LogOut } from 'lucide-react'
 import type { GameState } from '@/lib/game/suikoden/types'
 import BattleScreen from '../battle/BattleScreen'
 import { useCheondo } from '../context'
 import type { useSuikodenAudio } from '../hooks/useSuikodenAudio'
-import { GameButton, PanelTitle } from '../ui/Frame'
+import { GameButton, PanelBody, PanelTitle, Toggle } from '../ui/Frame'
 import { Modal } from '../ui/Overlay'
 import ResultScreen from './ResultScreen'
 import StrategyScreen from './StrategyScreen'
@@ -48,21 +48,21 @@ export default function GameScreen({ game, setGame, saveOk, onTitle, onExit, aud
     <>
       {body}
       {!saveOk && (
-        <div role="status" className="pointer-events-none absolute left-1/2 top-14 z-30 w-[min(92vw,30rem)] -translate-x-1/2 border px-3 py-2 text-center text-[12px] font-bold" style={{ borderColor: 'rgba(200,69,45,0.6)', background: 'rgba(40,10,6,0.92)', color: '#ffd9cf' }}>
+        <div role="status" className="pointer-events-none absolute left-1/2 top-14 z-30 w-[min(92vw,30rem)] -translate-x-1/2 rounded-control border px-3 py-2 border-cd-seal/70 bg-cd-panel text-center text-sm font-medium text-cd-seal-text">
           {T.saveWarn}
         </div>
       )}
       <Modal open={menu} onClose={() => setMenu(false)} width={380} label={T.menu}>
         <PanelTitle title={T.menu} sub={saveOk ? T.saved : T.saveWarn} />
-        <div className="flex flex-col gap-2 p-4">
-          <GameButton variant="primary" onClick={() => setMenu(false)} className="w-full">{T.resume}</GameButton>
-          <div className="grid grid-cols-2 gap-2">
-            <GameButton onClick={audio.toggleBgmMuted} className="w-full" aria-pressed={!audio.bgmMuted}><Music size={14} />{audio.bgmMuted ? 'BGM OFF' : 'BGM ON'}</GameButton>
-            <GameButton onClick={audio.toggleSfxMuted} className="w-full" aria-pressed={!audio.sfxMuted}>{audio.sfxMuted ? <VolumeX size={14} /> : <Volume2 size={14} />}{audio.sfxMuted ? 'SFX OFF' : 'SFX ON'}</GameButton>
+        <PanelBody className="gap-2">
+          <GameButton data-autofocus variant="primary" onClick={() => setMenu(false)} className="w-full"><Play size={16} aria-hidden />{T.resume}</GameButton>
+          <div className="my-1 flex flex-col divide-y divide-cd-hair rounded-control border border-cd-hair">
+            <Toggle on={!audio.bgmMuted} onChange={audio.toggleBgmMuted} className="my-0 h-12 w-full px-3 pointer-coarse:h-12"><span className="flex flex-1 items-center gap-2"><Music size={16} aria-hidden />{T.music}</span></Toggle>
+            <Toggle on={!audio.sfxMuted} onChange={audio.toggleSfxMuted} className="my-0 h-12 w-full px-3 pointer-coarse:h-12"><span className="flex flex-1 items-center gap-2">{audio.sfxMuted ? <VolumeX size={16} aria-hidden /> : <Volume2 size={16} aria-hidden />}{T.sound}</span></Toggle>
           </div>
-          <GameButton onClick={() => { setMenu(false); onTitle() }} className="w-full">{T.toTitle}</GameButton>
-          <GameButton variant="quiet" onClick={onExit} className="w-full">{T.exit}</GameButton>
-        </div>
+          <GameButton onClick={() => { setMenu(false); onTitle() }} className="w-full"><Home size={16} aria-hidden />{T.toTitle}</GameButton>
+          <GameButton variant="quiet" onClick={onExit} className="w-full"><LogOut size={16} aria-hidden />{T.exit}</GameButton>
+        </PanelBody>
       </Modal>
     </>
   )

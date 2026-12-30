@@ -1,9 +1,8 @@
 // 천도 v2 — 초안 상태를 바꾸는 공용 동작. 호출하는 쪽이 복제본(draft)을 넘긴다.
 
-import { FAME_MAX, LEVEL_XP, LOG_LIMIT, LOYALTY, BUILDING_EFFECT, WORLD_LOG_CODES } from './constants'
-import type { TerritoryId } from './map'
+import { DIFFICULTY, EXILE, FAME_MAX, LEVEL_XP, LOG_LIMIT, LOYALTY, BUILDING_EFFECT, WORLD_LOG_CODES } from './constants'
+import { neighborsOf, type TerritoryId } from './map'
 import { heroMaxTroops, heroStateOf, hasBuilding, PLAYER_ID, territoriesOf, turnLimit } from './query'
-import { STAR_COUNT } from './stars'
 import type { GameEvent, GameState, Hero, HeroState, LogEntry, Outcome, Roster } from './types'
 
 export function clamp(value: number, min: number, max: number): number {
@@ -26,7 +25,11 @@ export function checkOutcome(state: GameState): Outcome | null {
     const lands = territoriesOf(state, PLAYER_ID)
     const rivals = Object.values(state.factions).filter((f) => f.alive && !f.isPlayer)
     const allMine = Object.values(state.territories).every((t) => t.owner === PLAYER_ID)
-    if (lands.length === 0) outcome = { kind: 'fallen', turn: state.turn }
+    if (state.mandate && (state.mandate.won || !state.factions[state.mandate.rivalId]?.alive)) outcome = { kind: 'mandate', turn: state.turn }
+    else if (lands.length === 0) {
+      if (state.stats.exiles < DIFFICULTY[state.difficulty].comebacks && state.turn < turnLimit(state)) { exile(state); return null }
+      outcome = { kind: 'fallen', turn: state.turn }
+    }
     else if (rivals.length === 0 || allMine) {
       // 남은 빈 땅은 스스로 귀순한다
       for (const t of Object.values(state.territories)) if (!t.owner) { t.owner = PLAYER_ID; t.militia = 0 }
@@ -41,6 +44,54 @@ export function checkOutcome(state: GameState): Outcome | null {
     if (player) state.stats.maxTerritories = Math.max(state.stats.maxTerritories, territoriesOf(state, PLAYER_ID).length)
   }
   return outcome
+}
+
+/** 마지막 땅을 잃은 주군이 가까운 벗 몇과 다시 길을 나선다. 천하는 그대로 흐른다 */
+function exile(state: GameState): void {
+  const f = state.factions[PLAYER_ID]
+  const lord = state.heroes[state.lordId]
+  const lost = lord.loc
+  const members = Object.values(state.heroes).filter((h) => h.faction === PLAYER_ID && h.status === 'officer')
+  const rank = (h: HeroState) => h.loyalty + h.level * 5 + (state.destiny.includes(h.id) ? 40 : 0)
+  members.sort((a, b) => rank(b) - rank(a) || a.id.localeCompare(b.id))
+  const party = members.slice(0, EXILE.party)
+  // 몸을 피할 가장 가까운 빈 땅. 없으면 잃은 땅 언저리에 숨는다
+  const seen = new Set<TerritoryId>([lost])
+  const queue: TerritoryId[] = [lost]
+  let shelter: TerritoryId = lost
+  for (let i = 0; i < queue.length; i++) {
+    if (!state.territories[queue[i]].owner) { shelter = queue[i]; break }
+    for (const n of neighborsOf(queue[i])) if (!seen.has(n.id)) { seen.add(n.id); queue.push(n.id) }
+  }
+  for (const h of Object.values(state.heroes)) {
+    if (h.faction !== PLAYER_ID) continue
+    h.faction = null
+    h.troops = 0
+    h.task = null
+    h.acted = false
+    h.status = 'free'
+  }
+  for (const h of party) { h.status = 'companion'; h.loc = shelter; h.loyalty = Math.max(h.loyalty, 80) }
+  lord.status = 'lord'
+  lord.loc = shelter
+  const former = new Set(members.map((h) => h.id))
+  state.wander = {
+    loc: shelter,
+    party: party.map((h) => h.id),
+    gold: Math.round(clamp(f.gold * EXILE.goldRate, EXILE.goldMin, EXILE.goldMax)),
+    fame: Math.round(f.fame * EXILE.fameRate),
+    encounter: null,
+    met: Object.keys(f.discovered).filter((id) => !former.has(id)),
+    turns: 0,
+    exiledFrom: lost,
+  }
+  delete state.factions[PLAYER_ID]
+  for (const other of Object.values(state.factions)) { delete other.treaties[PLAYER_ID]; delete other.relations[PLAYER_ID] }
+  state.playerFaction = null
+  state.events = []
+  state.stats.exiles += 1
+  state.phase = 'wander'
+  pushLog(state, 'exile', { from: lost, to: shelter }, true)
 }
 
 export function pushLog(state: GameState, code: string, params: LogEntry['params'] = {}, mine = false): LogEntry {
@@ -81,7 +132,7 @@ export interface JoinOptions {
   companion?: boolean
 }
 
-/** 인물이 세력에 합류한다. 플레이어 세력이면 108성 칭호를 차례로 받는다 */
+/** 인물이 세력에 합류한다 */
 export function joinFaction(state: GameState, roster: Roster, hero: Hero, factionId: string, opts: JoinOptions): HeroState {
   const hs = ensureHero(state, hero)
   const faction = state.factions[factionId]
@@ -101,38 +152,12 @@ export function joinFaction(state: GameState, roster: Roster, hero: Hero, factio
   if (opts.troopRate !== undefined) hs.troops = Math.max(hs.troops, Math.round(max * opts.troopRate))
   hs.troops = Math.min(hs.troops, max)
   if (faction) delete faction.discovered[hero.id]
-  if (factionId === PLAYER_ID && faction) assignStar(state, faction.stars, hs)
   return hs
-}
-
-/**
- * 108성 칭호 자리 잡기. stars[i]는 i번째 별의 지금(또는 마지막) 주인이다.
- * 떠났다 돌아온 별은 제 자리를 되찾고, 108자리가 다 찼으면 떠난 별의 빈자리를 새 사람이 잇는다.
- * 같은 사람이 두 자리를 갖지 않는다.
- */
-function assignStar(state: GameState, stars: string[], hs: HeroState): void {
-  const own = stars.indexOf(hs.id)
-  if (own >= 0) { hs.star = own; return }
-  if (stars.length < STAR_COUNT) { hs.star = stars.length; stars.push(hs.id); return }
-  const vacant = stars.findIndex((id) => {
-    const holder = state.heroes[id]
-    return !holder || holder.faction !== PLAYER_ID || (holder.status !== 'officer' && holder.status !== 'lord')
-  })
-  if (vacant < 0) { hs.star = null; return }
-  const gone = state.heroes[stars[vacant]]
-  if (gone && gone.star === vacant) gone.star = null
-  stars[vacant] = hs.id
-  hs.star = vacant
 }
 
 /** 인물을 재야로 돌린다(세력 이탈·석방·세력 멸망) */
 export function releaseHero(state: GameState, hero: Hero, loc?: TerritoryId): void {
   const hs = ensureHero(state, hero)
-  const wasPlayer = hs.faction === PLAYER_ID
-  if (wasPlayer && hs.star !== null) {
-    // 뒤 사람이 당겨 받지 않는다 — 자리는 비어 있다가 돌아오면 되찾는다(assignStar)
-    hs.star = null
-  }
   hs.status = 'free'
   hs.faction = null
   hs.loc = loc ?? hs.loc

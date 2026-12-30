@@ -5,14 +5,21 @@ import { buildRoster } from './roster'
 import { TERRITORIES, TERRITORY_IDS, neighborsOf } from './map'
 import { createBattle, autoResolve, startDuel, autoDuel, closeDuel } from './battle'
 import { checkOutcome } from './mutate'
+import { adviceFor, assignIdle } from './advice'
+import { salaryOf } from './query'
 import { endTurn, pendingBlocking } from './turn'
 import { runCommand } from './commands'
-import { wanderMove, wanderResolve } from './wander'
+import { wanderSearch, wanderMove, wanderRaise, wanderResolve } from './wander'
 import { saveGame, loadGame, readSaveMeta, clearSave } from './save'
 import { resolveEvent } from './events'
 import { diplomacyChance, runDiplomacy } from './diplomacy'
 import type { GameState, Roster, RosterRow } from './types'
-import { DIFFICULTY, STAT_KEYS } from './constants'
+import { DIFFICULTY, STAR_TIERS, STAT_KEYS, WANDER } from './constants'
+import { seekPlan, seekStar, updateStars } from './destiny'
+import { updateMandate } from './mandate'
+import { activeStars, membersOf, rivalCapital, sortieTargets, turnLimit } from './query'
+import { checkAttack, finishBattle, launchPlayerAttack } from './war'
+import { joinFaction } from './mutate'
 
 function fixtureRoster(): Roster {
   const rows: RosterRow[] = TERRITORY_IDS.flatMap((id, i) => [0, 1, 2].map(j => [
@@ -100,6 +107,7 @@ test('diplomatic orders spend an officer action and gifts transfer only their st
 test('defeat, unification and time limit resolve immediately', () => {
   for (const kind of ['fallen', 'unified', 'timeout'] as const) {
     const { roster, state } = start(); raise(state, roster)
+    if (kind === 'fallen') state.stats.exiles = DIFFICULTY[state.difficulty].comebacks
     if (kind === 'fallen') for (const t of Object.values(state.territories)) if (t.owner === 'player') t.owner = null
     if (kind === 'unified') for (const faction of Object.values(state.factions)) if (!faction.isPlayer) faction.alive = false
     if (kind === 'timeout') state.turn = DIFFICULTY[state.difficulty].limitYears * 12
@@ -141,7 +149,7 @@ test('multiple seeded campaigns reach an ending without unresolved event loops o
     const limit = DIFFICULTY[difficulty].limitYears * 12
     const initialAiLands = Object.values(state.territories).filter(t => t.owner && t.owner !== 'player').length
     let maxAiLands = initialAiLands
-    while (!state.outcome && steps++ <= limit) {
+    while (!state.outcome && steps++ <= limit + 200) {
       for (let decisions = 0; decisions < 100; decisions++) {
         const event = state.events.find(e => !e.resolved)
         if (!event || state.outcome) break
@@ -151,6 +159,12 @@ test('multiple seeded campaigns reach an ending without unresolved event loops o
         state = next
       }
       if (state.outcome) break
+      if (state.phase === 'wander') {
+        // 마지막 땅을 잃고 다시 나선 길 — 잠시 떠돌다 설 수 있는 곳에서 깃발을 세운다
+        const raised = wanderRaise(state, roster)
+        state = raised !== state ? raised : wanderMove(state, roster, neighborsOf(state.wander!.loc).find(n => !n.sea)?.id ?? neighborsOf(state.wander!.loc)[0].id)
+        continue
+      }
       const next = endTurn(state, roster)
       assert.equal(next.turn, state.turn + 1)
       state = next
@@ -163,4 +177,116 @@ test('multiple seeded campaigns reach an ending without unresolved event loops o
     assert.equal(state.phase, 'result')
     assert.equal(runCommand(state, roster, 'player', { kind: 'farm', heroId: state.lordId }).ok, false)
   }
+})
+
+test('destiny scatters 108 distinct stars and never hands one to a rival lord', () => {
+  const { roster, state } = start()
+  assert.equal(state.destiny.length, 108)
+  assert.equal(new Set(state.destiny).size, 108)
+  assert.equal(state.destiny[0], state.lordId)
+  for (const id of state.destiny) assert.ok(roster.byId.has(id))
+  const lords = new Set(Object.values(state.factions).map(f => f.lordId))
+  assert.ok(state.destiny.every(id => !lords.has(id)))
+  assert.deepEqual(activeStars(state), [state.lordId])
+})
+test('seeking a star costs gold once a month, and gathered stars raise fame and tiers only once', () => {
+  const { roster, state } = start(); raise(state, roster)
+  const envoy = roster.byId.get(state.lordId)!
+  const free = state.destiny.filter(id => (state.heroes[id]?.status ?? 'free') === 'free')
+  const plan = seekPlan(state, roster, envoy, free[0]), gold = state.factions.player.gold
+  assert.equal(plan.ok, true)
+  assert.equal(seekStar(state, roster, envoy.id, free[0]).ok, true)
+  assert.equal(state.factions.player.gold, gold - plan.gold)
+  state.heroes[envoy.id].acted = false
+  assert.equal(seekStar(state, roster, envoy.id, free[1]).code, 'seek_done')
+  assert.equal(seekPlan(state, roster, envoy, roster.heroes.find(h => !state.destiny.includes(h.id))!.id).ok, false)
+  for (const id of free.slice(1, STAR_TIERS[0].need + 1)) joinFaction(state, roster, roster.byId.get(id)!, 'player', { loc: state.heroes[state.lordId].loc })
+  updateStars(state)
+  const fame = state.factions.player.fame
+  assert.equal(state.events.filter(e => e.kind === 'stars').length, 1)
+  updateStars(state)
+  assert.equal(state.factions.player.fame, fame)
+})
+test('losing the last land sends the lord wandering with companions until comebacks run out', () => {
+  const { roster, state } = start(); raise(state, roster)
+  const at = state.heroes[state.lordId].loc
+  for (const hero of roster.heroes.filter(h => !state.heroes[h.id]).slice(0, 7)) joinFaction(state, roster, hero, 'player', { loc: at })
+  state.territories[at].owner = null
+  assert.equal(checkOutcome(state), null)
+  assert.equal(state.phase, 'wander')
+  assert.equal(state.playerFaction, null)
+  assert.equal(state.factions.player, undefined)
+  assert.equal(state.wander!.party.length, 5)
+  assert.equal(membersOf(state, 'player').length, 0)
+  assert.equal(state.territories[state.wander!.loc].owner, null)
+  const again = wanderRaise(state, roster)
+  assert.equal(again.phase, 'strategy')
+  assert.equal(membersOf(again, 'player').length, 6)
+  again.stats.exiles = DIFFICULTY[again.difficulty].comebacks
+  for (const t of Object.values(again.territories)) if (t.owner === 'player') t.owner = null
+  assert.equal(checkOutcome(again)?.kind, 'fallen')
+})
+test('the mandate names a rival, opens a direct march on its capital, and taking it wins', () => {
+  const { roster, state } = start(); raise(state, roster)
+  updateMandate(state, roster); assert.equal(state.mandate, null)
+  const before = turnLimit(state)
+  state.turn = before - 1
+  state.factions.player.fame = DIFFICULTY[state.difficulty].mandateFame
+  updateMandate(state, roster)
+  const capital = rivalCapital(state)!, from = state.heroes[state.lordId].loc
+  assert.ok(capital && turnLimit(state) > before)
+  assert.ok(sortieTargets(state, from).includes(capital))
+  assert.equal(checkAttack(state, 'player', from, capital).ok, true)
+  state.heroes[state.lordId].acted = false
+  assert.equal(launchPlayerAttack(state, roster, from, capital, [state.lordId]).ok, true)
+  state.battle!.result = 'attacker'
+  finishBattle(state, roster)
+  assert.equal(state.outcome?.kind, 'mandate')
+})
+test('commanding a defense returns to the strategy phase so the month can go on', () => {
+  const { roster, state } = start(); raise(state, roster)
+  const at = state.heroes[state.lordId].loc
+  const enemy = Object.values(state.factions).find(f => !f.isPlayer)!
+  const force = membersOf(state, enemy.id).slice(0, 2).map(h => h.id)
+  state.events.push({ id: 901, turn: state.turn, resolved: false, kind: 'invaded', factionId: enemy.id, territory: at, from: enemy.capital, attackers: force })
+  const fought = resolveEvent(state, roster, 901, 'command')
+  assert.ok(fought.battle)
+  fought.battle!.result = 'defender'
+  finishBattle(fought, roster)
+  assert.equal(fought.phase, 'strategy')
+  for (const e of fought.events) e.resolved = true
+  assert.equal(endTurn(fought, roster).turn, fought.turn + 1)
+})
+test('the first month always brings a person, and dry months never run past the cap', () => {
+  for (let seed = 1; seed <= 20; seed++) {
+    const { roster, state } = start(seed)
+    let s = wanderSearch(state, roster), dry = 0
+    assert.equal(s.wander!.encounter!.kind, 'hero')
+    for (let i = 0; i < 12; i++) {
+      s = wanderSearch(s, roster)
+      const e = s.wander!.encounter!
+      dry = e.kind === 'hero' || e.kind === 'rumor' ? 0 : dry + 1
+      if (s.wander!.met.length < 3) assert.ok(dry <= WANDER.dryMax)
+    }
+  }
+})
+test('advice is always something the engine accepts, and stars draw no salary', () => {
+  const { roster, state } = start(77); raise(state, roster)
+  let s = state
+  for (let i = 0; i < 24; i++) {
+    const a = adviceFor(s, roster)
+    if (a.kind === 'march') {
+      const d = structuredClone(s)
+      assert.equal(launchPlayerAttack(d, roster, a.from, a.to, a.ids, a.siege).ok, true)
+    } else if (a.kind === 'seek') {
+      const before = s.factions.player.gold
+      assert.equal(seekStar(s, roster, a.envoyId, a.targetId).ok, true)
+      assert.equal(s.factions.player.gold, before - a.gold)
+    }
+    assignIdle(s, roster)
+    for (const e of s.events) e.resolved = true
+    s = endTurn(s, roster)
+    if (s.phase !== 'strategy') break
+  }
+  for (const id of activeStars(s)) assert.equal(salaryOf(s, roster.byId.get(id)!, 'player'), 0)
 })

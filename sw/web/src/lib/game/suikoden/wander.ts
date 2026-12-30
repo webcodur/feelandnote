@@ -1,9 +1,9 @@
 // 천도 v2 — 방랑: 군주 혼자 길을 나서 벗을 모으고 빈 땅에 깃발을 세운다
 
-import { FAME_GAIN, FAME_MAX, GRADE_INFO, WANDER } from './constants'
+import { FAME_GAIN, FAME_MAX, GRADE_INFO, RECRUIT, SEEK, WANDER } from './constants'
 import { isAdjacent, isSeaRoute, neighborsOf, type TerritoryId } from './map'
 import { clamp, pushLog } from './mutate'
-import { freeHeroesAt } from './query'
+import { freeHeroesAt, starOf } from './query'
 import { chance, pickWeighted, rand, randInt } from './rng'
 import { sameEra } from './roster'
 import { worldTick } from './turn'
@@ -26,6 +26,7 @@ export function wanderRecruitChance(state: GameState, roster: Roster, hero: Hero
   if (lord.nat === hero.nat) p += 0.1
   if (lord.prof === hero.prof) p += 0.05
   if (sameEra(lord, hero)) p += 0.05
+  if (starOf(state, hero.id) !== null) p += RECRUIT.star
   return clamp(p, WANDER.recruitMin, WANDER.recruitMax)
 }
 
@@ -59,9 +60,9 @@ function pickLead(state: GameState, roster: Roster): { heroId: string; at: Terri
   const w = state.wander!
   const candidates: { hero: Hero; at: TerritoryId }[] = []
   for (const at of [w.loc, ...neighborsOf(w.loc).map((x) => x.id)]) {
-    for (const h of unmetLocals(state, roster, at)) if (h.grade === 'SS' || h.grade === 'S' || h.grade === 'A') candidates.push({ hero: h, at })
+    for (const h of unmetLocals(state, roster, at)) if (starOf(state, h.id) !== null || h.grade === 'SS' || h.grade === 'S') candidates.push({ hero: h, at })
   }
-  const pickd = pickWeighted(state, candidates, (c) => 0.2 + c.hero.renown)
+  const pickd = pickWeighted(state, candidates, (c) => (0.2 + c.hero.renown) * (starOf(state, c.hero.id) !== null ? SEEK.pull : 1))
   return pickd ? { heroId: pickd.hero.id, at: pickd.at } : null
 }
 
@@ -77,12 +78,15 @@ function rollEncounter(state: GameState, roster: Roster): Encounter {
       return { kind: 'hero', heroId: lead.id, resolved: false }
     }
   }
+  // 첫 달과, 사람 없이 dryMax달을 보낸 뒤에는 반드시 사람을 만난다. 이 땅에 남은 이가 없으면 이웃 땅의 소문을 듣는다
+  const due = w.met.length === 0 || (w.dry ?? 0) >= WANDER.dryMax
   const table = WANDER.encounter
   const kinds = Object.keys(table) as EncounterKind[]
   let kind = pickWeighted(state, kinds, (k) => table[k as keyof typeof table]) ?? 'quiet'
+  if (due) kind = locals.length > 0 ? 'hero' : 'rumor'
   if (kind === 'hero' && locals.length === 0) kind = 'village'
   if (kind === 'hero') {
-    const hero = pickWeighted(state, locals, (h) => (0.3 + h.renown) * (h.grade === 'SS' ? 0.5 : h.grade === 'S' ? 0.7 : 1))!
+    const hero = pickWeighted(state, locals, (h) => (0.3 + h.renown) * (starOf(state, h.id) !== null ? SEEK.pull : h.grade === 'SS' ? 0.5 : h.grade === 'S' ? 0.7 : 1))!
     w.met.push(hero.id)
     return { kind, heroId: hero.id, resolved: false }
   }
@@ -103,7 +107,11 @@ function afterMonth(state: GameState, roster: Roster): void {
   const w = state.wander!
   w.turns += 1
   worldTick(state, roster)
-  if (state.wander) state.wander.encounter = rollEncounter(state, roster)
+  if (state.wander) {
+    const e = rollEncounter(state, roster)
+    state.wander.encounter = e
+    state.wander.dry = e.kind === 'hero' ? 0 : (state.wander.dry ?? 0) + 1
+  }
 }
 
 /** 이웃 영토로 떠난다(한 달). 바닷길은 뱃삯이 든다 */
@@ -152,7 +160,7 @@ export function wanderResolve(prev: GameState, roster: Roster, choice: WanderCho
           w.party.push(hero.id)
           state.heroes[hero.id] = {
             id: hero.id, status: 'companion', faction: null, loc: w.loc, troops: 0, training: 20, loyalty: 80,
-            wound: 0, xp: 0, level: 1, acted: false, task: null, star: null, joinedTurn: state.turn,
+            wound: 0, xp: 0, level: 1, acted: false, task: null, joinedTurn: state.turn,
           }
           e.result = 'joined'
           pushLog(state, 'wander_joined', { hero: hero.id }, true)
@@ -246,8 +254,8 @@ export function canRaiseHere(state: GameState): { ok: boolean; code: string } {
   if (!w) return { ok: false, code: 'not_wandering' }
   const t = state.territories[w.loc]
   if (!t.owner) return { ok: true, code: 'ok' }
-  // 천하에 빈 땅이 하나도 남지 않았으면 도읍이 아닌 고을에서 봉기할 수 있다(오래 떠돌다 설 자리를 잃지 않게)
-  const anyEmpty = Object.values(state.territories).some((x) => !x.owner)
+  // 가까이에 빈 땅이 없으면 도읍이 아닌 고을에서 봉기할 수 있다(오래 떠돌다 설 자리를 잃지 않게)
+  const anyEmpty = neighborsOf(t.id).some((n) => !state.territories[n.id].owner)
   if (!anyEmpty && state.factions[t.owner]?.capital !== t.id) return { ok: true, code: 'uprising' }
   return { ok: false, code: anyEmpty ? 'occupied' : 'capital' }
 }

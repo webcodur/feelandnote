@@ -5,13 +5,13 @@
 'use client'
 
 import { useDeferredValue, useMemo, useState } from 'react'
-import { ArrowLeft, Search, Crown } from 'lucide-react'
+import { ArrowLeft, Crown } from 'lucide-react'
 import { readCodex } from '@/lib/game/suikoden/codex'
 import { starLabel } from '@/lib/game/suikoden/stars'
 import { useCheondo } from '../context'
 import { num } from '../i18n'
 import { useWide } from '../hooks/useWide'
-import { Chip, GameButton, MusicSlot } from '../ui/Frame'
+import { IconButton, MusicSlot, SearchBox, Segmented } from '../ui/Frame'
 import { GradeBadge, Portrait } from '../ui/HeroBits'
 import { INK } from '../ui/theme'
 import { VirtualGrid } from '../ui/VirtualGrid'
@@ -55,29 +55,30 @@ export default function CodexScreen({ onBack }: { onBack: () => void }) {
   const face = wide ? 76 : 60
 
   return (
-    <div className="absolute inset-0 flex flex-col" style={{ background: `radial-gradient(ellipse at 50% -10%, #17161f 0%, ${INK.bg} 60%)` }}>
+    <div className="absolute inset-0 flex flex-col" style={{ background: `radial-gradient(ellipse at 50% -10%, ${INK.raised} 0%, ${INK.bg} 60%)` }}>
       {/* 휴대폰은 설명 대신 모은 수를 제목 아래에 두고, 뒤로는 화살표만 둔다 */}
-      <header className="flex shrink-0 items-center gap-2 border-b px-3 py-3 sm:gap-3 sm:px-6" style={{ borderColor: INK.line }}>
-        <GameButton variant="quiet" size="sm" onClick={onBack} aria-label={T.back} className="max-sm:px-2"><ArrowLeft size={16} /><span className="max-sm:hidden">{T.back}</span></GameButton>
+      <header className="flex shrink-0 items-center gap-2 border-b border-cd-line px-1.5 py-1.5 sm:gap-3 sm:px-4">
+        <IconButton label={T.back} onClick={onBack}><ArrowLeft size={20} /></IconButton>
         <div className="min-w-0 flex-1">
-          <h2 className="text-lg font-black" style={{ color: INK.text }}>{T.codex.title}</h2>
-          <p className="truncate text-[12px] max-sm:hidden" style={{ color: INK.sub }}>{T.codex.desc}</p>
-          <p className="truncate text-[12px] font-bold tabular-nums sm:hidden" style={{ color: INK.text }}>{progress}</p>
+          <h2 className="text-lg font-bold text-cd-text">{T.codex.title}</h2>
+          <p className="truncate text-sm max-sm:hidden text-cd-sub">{T.codex.desc}</p>
+          <p className="truncate text-sm font-medium tabular-nums sm:hidden text-cd-text">{progress}</p>
         </div>
-        <p className="hidden shrink-0 text-[13px] font-bold tabular-nums sm:block" style={{ color: INK.text }}>{progress}</p>
-        <MusicSlot className="w-8 sm:w-9" />
+        <p className="hidden shrink-0 text-sm font-medium tabular-nums sm:block text-cd-text">{progress}</p>
+        <MusicSlot />
       </header>
       <div className="flex shrink-0 flex-wrap items-center gap-2 px-4 py-3 sm:px-6">
-        <Chip active={filter === 'all'} onClick={() => setFilter('all')}>{T.codex.filterAll}</Chip>
-        <Chip active={filter === 'met'} onClick={() => setFilter('met')}>{T.codex.filterMet}</Chip>
-        <Chip active={filter === 'joined'} onClick={() => setFilter('joined')}>{T.codex.filterJoined}</Chip>
-        <label className="flex h-8 w-full items-center gap-2 border px-2.5 sm:ml-auto sm:w-56" style={{ borderColor: INK.line }}>
-          <Search size={13} style={{ color: INK.sub }} aria-hidden />
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={T.select.search} aria-label={T.select.search} className="h-full min-w-0 flex-1 bg-transparent text-[13px] outline-none" style={{ color: INK.text }} />
-        </label>
+        <Segmented
+          label={T.codex.title}
+          value={filter}
+          onChange={setFilter}
+          options={[{ key: 'all', label: T.codex.filterAll }, { key: 'met', label: T.codex.filterMet }, { key: 'joined', label: T.codex.filterJoined }]}
+          className="max-sm:w-full"
+        />
+        <SearchBox value={query} onChange={setQuery} placeholder={T.select.search} clearLabel={T.clear} className="w-full sm:ml-auto sm:w-60" />
       </div>
-      <div className="relative mx-4 mb-4 h-1 overflow-hidden bg-white/[0.06] sm:mx-6" aria-hidden>
-        <div className="absolute inset-y-0 left-0" style={{ width: `${(counts.met / roster.heroes.length) * 100}%`, background: 'rgba(243,213,122,0.35)' }} />
+      <div className="relative mx-4 mb-4 h-1.5 shrink-0 overflow-hidden rounded-full bg-white/[0.09] sm:mx-6" aria-hidden>
+        <div className="absolute inset-y-0 left-0" style={{ width: `${(counts.met / roster.heroes.length) * 100}%`, background: INK.goldDim }} />
         <div className="absolute inset-y-0 left-0" style={{ width: `${(counts.joined / roster.heroes.length) * 100}%`, background: INK.goldBright }} />
       </div>
       <VirtualGrid
@@ -97,21 +98,21 @@ export default function CodexScreen({ onBack }: { onBack: () => void }) {
               type="button"
               disabled={!known}
               onClick={() => openHero(h.id)}
-              className={`flex h-full w-full flex-col items-center gap-1.5 border p-1.5 text-center md:p-2 ${known ? 'border-white/[0.08] bg-white/[0.03] hover:border-[#d4af37]/60' : 'border-white/[0.04] bg-black/20'}`}
+              className={`flex h-full w-full flex-col items-center gap-1.5 rounded-control border p-1.5 text-center md:p-2 ${known ? 'border-cd-hair bg-white/[0.03] hover:border-cd-gold hover:bg-cd-gold/[0.08]' : 'border-white/[0.04] bg-black/20'}`}
             >
               <span className="relative">
                 {known ? (
                   <Portrait hero={h} size={face} dim={e.level < 2} ring={e.level >= 2} />
                 ) : (
-                  <span className="grid place-items-center text-2xl font-black" style={{ width: face, height: face, background: '#0c0d10', color: '#23242a' }} aria-hidden>?</span>
+                  <span className="grid place-items-center rounded-control bg-cd-bg text-2xl font-bold text-cd-line-strong" style={{ width: face, height: face }} aria-hidden>?</span>
                 )}
-                {e?.lord ? <span className="absolute -right-1 -top-1 grid h-5 w-5 place-items-center rounded-full text-[10px] font-black" style={{ background: INK.seal, color: '#fff' }} title={T.codex.lordTimes(e.lord)}><Crown size={12} aria-hidden /></span> : null}
+                {e?.lord ? <span className="absolute -right-1 -top-1 grid size-5 place-items-center rounded-full bg-cd-seal text-cd-text" title={T.codex.lordTimes(e.lord)}><Crown size={12} aria-hidden /></span> : null}
               </span>
-              <span className="w-full truncate text-[12px] font-bold" style={{ color: known ? INK.text : INK.mute }}>{known ? h.name : T.codex.unknown}</span>
+              <span className="w-full truncate text-sm font-semibold" style={{ color: known ? INK.text : INK.mute }}>{known ? h.name : T.codex.unknown}</span>
               {known ? (
                 <span className="flex items-center gap-1">
                   <GradeBadge grade={h.grade} />
-                  {star && <span className="text-[10px] font-bold" style={{ color: INK.gold }}>{star.text}</span>}
+                  {star && <span className="text-xs font-medium text-cd-gold">{star.text}</span>}
                 </span>
               ) : <span className="h-[18px]" />}
             </button>

@@ -1,9 +1,9 @@
 // 천도 v2 — 합전(合戰). 6대6, 전열·후열 3칸씩. 병력이 곧 체력이고 속도가 행동 순서를 정한다.
 
-import { BATTLE, CLASSES, DUEL, NATIVE_DEFENDER, SKILL_POWER, SKILL_TARGET, STARS_BONUS, TERRITORY_PRESET } from './constants'
+import { BATTLE, CLASSES, DUEL, NATIVE_DEFENDER, SIEGE, SKILL_POWER, SKILL_TARGET, TERRITORY_PRESET } from './constants'
 import { TERRITORY_BY_ID, type TerritoryId } from './map'
 import { clamp } from './mutate'
-import { freeHeroesAt, heroMaxTroops, officersAt, PLAYER_ID } from './query'
+import { freeHeroesAt, heroMaxTroops, officersAt, PLAYER_ID, starBonus } from './query'
 import { chance, pick, rand } from './rng'
 import { attackRating, defenseRating, troopFactor } from './power'
 import { levelMultiplier, maxTroopsOf } from './roster'
@@ -112,6 +112,8 @@ export interface BattleSetup {
   defenderIds?: string[]
   playerSide: BattleSide | null
   kind: 'invasion' | 'bandits'
+  /** 공격 쪽이 공성 병기를 끌고 왔다 */
+  siege?: boolean
   /** 산적 같은 이름 없는 적의 병력 */
   banditTroops?: number
 }
@@ -170,7 +172,7 @@ export function createBattle(state: GameState, roster: Roster, setup: BattleSetu
         // 재야 토박이는 향병을 이끌고 나선다
         hs = {
           id, status: 'free', faction: null, loc: setup.territory, troops: 0, training: 30, loyalty: 50,
-          wound: 0, xp: 0, level: 1, acted: false, task: null, star: null, joinedTurn: 0,
+          wound: 0, xp: 0, level: 1, acted: false, task: null, joinedTurn: 0,
         }
       }
       const unit = unitFromHero(hero, hs, 'defender', state, lordOf(setup.defender) === id)
@@ -192,8 +194,8 @@ export function createBattle(state: GameState, roster: Roster, setup: BattleSetu
     const factionId = side === 'attacker' ? setup.attacker : setup.defender
     const f = factionId ? state.factions[factionId] : null
     const lead = units.filter((u) => u.side === side).sort((a, b) => b.stats.charm - a.stats.charm)[0]
-    // 108성이 모인 플레이어 군은 사기가 높은 채로 싸움을 연다
-    const stars = f?.isPlayer && state.stats.stars108 !== null ? STARS_BONUS.morale : 0
+    // 별이 많이 모인 플레이어 군은 사기가 높은 채로 싸움을 연다
+    const stars = f?.isPlayer ? starBonus(state).morale : 0
     const base = BATTLE.startMorale + ((lead?.stats.charm ?? 50) - 50) * 0.2 + (f ? f.fame / 100 : 0) + stars
     return Math.round(clamp(base + (side === 'defender' && t.walls > 300 ? 4 : 0), 30, 95))
   }
@@ -208,7 +210,7 @@ export function createBattle(state: GameState, roster: Roster, setup: BattleSetu
     round: 1,
     maxRounds: BATTLE.maxRounds,
     morale: { attacker: moraleOf('attacker'), defender: moraleOf('defender') },
-    walls: setup.kind === 'invasion' ? t.walls : 0,
+    walls: setup.kind === 'invasion' ? Math.round(t.walls * (setup.siege ? SIEGE.wallsLeft : 1)) : 0,
     log: [],
     fx: null,
     fxSeq: 0,

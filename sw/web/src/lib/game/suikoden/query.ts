@@ -1,6 +1,6 @@
 // 천도 v2 — 상태 읽기 도우미. 상태를 바꾸지 않는다.
 
-import { BUILDING_EFFECT, BUILDINGS, calendarOf, DIFFICULTY, FAME_RANKS, GRADE_INFO } from './constants'
+import { BUILDING_EFFECT, BUILDINGS, calendarOf, DIFFICULTY, FAME_RANKS, GRADE_INFO, MANDATE, STAR_TIERS } from './constants'
 import { neighborsOf, TERRITORY_BY_ID, TERRITORY_IDS, type TerritoryId } from './map'
 import { combatValue } from './power'
 import { maxTroopsOf } from './roster'
@@ -23,7 +23,6 @@ export function heroStateOf(state: GameState, hero: Hero): HeroState {
     level: 1,
     acted: false,
     task: null,
-    star: null,
     joinedTurn: 0,
   }
 }
@@ -54,14 +53,36 @@ export function membersOf(state: GameState, factionId: string): HeroState[] {
   )
 }
 
-/** 지금 이 세력에 몸담고 108성 칭호를 지닌 별 — 떠난 별의 빈자리는 세지 않는다 */
-export function activeStars(state: GameState, factionId: string): string[] {
-  const f = state.factions[factionId]
-  if (!f) return []
-  return f.stars.filter((id) => {
+/** 이 인물이 안고 태어난 별(없으면 null) */
+export function starOf(state: GameState, heroId: string): number | null {
+  const i = state.destiny.indexOf(heroId)
+  return i < 0 ? null : i
+}
+
+/** 지금 플레이어 곁에 모인 별(방랑 중의 길동무 포함). 별 차례대로 */
+export function activeStars(state: GameState): string[] {
+  return state.destiny.filter((id) => {
     const h = state.heroes[id]
-    return !!h && h.faction === factionId && (h.status === 'officer' || h.status === 'lord')
+    return !!h && (h.status === 'lord' || h.status === 'officer' || h.status === 'companion') && (h.faction === PLAYER_ID || h.id === state.lordId || h.status === 'companion')
   })
+}
+
+/** 넘어선 고비의 힘 — 아직이면 1배·0 */
+export function starBonus(state: GameState): { income: number; morale: number } {
+  return STAR_TIERS.filter((t) => state.stats.starPeak >= t.need).at(-1) ?? { income: 1, morale: 0 }
+}
+
+/** 천명이 내린 뒤 쳐야 할 패자의 도읍 */
+export function rivalCapital(state: GameState): TerritoryId | null {
+  return state.mandate ? state.factions[state.mandate.rivalId]?.capital ?? null : null
+}
+
+/** 이 땅에서 플레이어가 칠 수 있는 남의 땅. 천명을 받은 군대는 패자의 도읍까지 곧장 원정한다 */
+export function sortieTargets(state: GameState, from: TerritoryId): TerritoryId[] {
+  const list = marchableNeighbors(state, from).filter((id) => state.territories[id].owner !== PLAYER_ID)
+  const capital = rivalCapital(state)
+  if (capital && state.territories[capital].owner !== PLAYER_ID && !list.includes(capital)) list.push(capital)
+  return list
 }
 
 export function officersAt(state: GameState, territory: TerritoryId, factionId?: string): HeroState[] {
@@ -91,9 +112,15 @@ export function hasBuilding(t: TerritoryState, type: BuildingType): boolean {
   return t.buildings.some((b) => b.type === type && b.progress === 0)
 }
 
+/** 시설이 차지한 자리 수 */
+export function usedSlots(t: TerritoryState): number {
+  return t.buildings.filter((b) => b.type !== 'shipyard').length
+}
+
 export function canBuildHere(t: TerritoryState, type: BuildingType): boolean {
   if (t.buildings.some((b) => b.type === type)) return false
-  if (t.buildings.length >= t.slots) return false
+  // 조선소는 바닷가에 따로 서므로 자리를 차지하지 않는다 — 자리가 다 찬 섬이 갇히지 않게
+  if (type !== 'shipyard' && usedSlots(t) >= t.slots) return false
   if (BUILDINGS[type].coastal && !neighborsOf(t.id).some((n) => n.sea)) return false
   return true
 }
@@ -133,8 +160,14 @@ export function factionPower(state: GameState, roster: Roster, factionId: string
   return Math.round(power + territoriesOf(state, factionId).length * 500)
 }
 
-export function salaryOf(hero: Hero): number {
-  return GRADE_INFO[hero.grade].salary
+/** 만났거나 소식을 아는 별인가 — 아니면 화면이 이름을 숨긴다 */
+export function isStarKnown(state: GameState, id: string): boolean {
+  return state.factions[PLAYER_ID]?.discovered[id] !== undefined || !!state.wander?.met.includes(id) || (state.heroes[id]?.faction ?? null) !== null
+}
+
+/** 달마다 주는 봉록 — 플레이어를 따르는 별은 뜻으로 모인 사이라 받지 않는다. 별을 모을수록 살림이 무너지지 않게 */
+export function salaryOf(state: GameState, hero: Hero, factionId: string | null): number {
+  return factionId === PLAYER_ID && starOf(state, hero.id) !== null ? 0 : GRADE_INFO[hero.grade].salary
 }
 
 export function fameRank(fame: number): number {
@@ -144,7 +177,8 @@ export function fameRank(fame: number): number {
 }
 
 export function turnLimit(state: GameState): number {
-  return DIFFICULTY[state.difficulty].limitYears * 12
+  const limit = DIFFICULTY[state.difficulty].limitYears * 12
+  return state.mandate ? Math.max(limit, state.mandate.turn + MANDATE.extraMonths) : limit
 }
 
 export function calendar(state: GameState) {

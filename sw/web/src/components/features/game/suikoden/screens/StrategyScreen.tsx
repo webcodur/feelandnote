@@ -5,28 +5,33 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { ChevronsRight, Crosshair, Hourglass } from 'lucide-react'
+import { BookOpen, ChevronsRight, Crosshair, Handshake, Hourglass, ScrollText } from 'lucide-react'
 import type { CommandResult } from '@/lib/game/suikoden/commands'
+import { adviceFor, assignIdle, isLandlocked } from '@/lib/game/suikoden/advice'
 import { countIdle } from '@/lib/game/suikoden/commands'
 import { calendarOf } from '@/lib/game/suikoden/constants'
+import { seekStar } from '@/lib/game/suikoden/destiny'
 import { resolveEvent, resolvePrisoner, type EventChoice } from '@/lib/game/suikoden/events'
 import { type TerritoryId } from '@/lib/game/suikoden/map'
-import { officersAt, PLAYER_ID, territoriesOf, turnLimit } from '@/lib/game/suikoden/query'
+import { heroStateOf, isStarKnown, officersAt, PLAYER_ID, territoriesOf } from '@/lib/game/suikoden/query'
 import { endTurn, factionLedger, foodOutlook, foodPurchaseCost, pendingBlocking } from '@/lib/game/suikoden/turn'
 import type { GameState } from '@/lib/game/suikoden/types'
 import { launchPlayerAttack } from '@/lib/game/suikoden/war'
 import { makeNames, useCheondo } from '../context'
 import { useWide } from '../hooks/useWide'
-import { WorldMap, type MapMarker } from '../map/WorldMap'
+import { starMarkers, WorldMap, type MapMarker } from '../map/WorldMap'
+import AdviceCard from '../panels/AdviceCard'
 import { ChronicleModal, TurnReportCard } from '../panels/Chronicle'
 import DiplomacyPanel from '../panels/DiplomacyPanel'
 import EventModal, { nextEvent } from '../panels/EventModal'
+import GoalBar from '../panels/GoalBar'
+import { resultToast } from '../panels/resultText'
 import RosterPanel from '../panels/RosterPanel'
 import SortiePanel from '../panels/SortiePanel'
 import TerritoryPanel, { type Act } from '../panels/TerritoryPanel'
 import TopBar from '../panels/TopBar'
-import { Kbd, Panel } from '../ui/Frame'
-import { INK } from '../ui/theme'
+import { IconButton, Kbd, Panel } from '../ui/Frame'
+import { isShortcut } from '../ui/layers'
 
 interface StrategyScreenProps {
   game: GameState
@@ -43,7 +48,7 @@ export default function StrategyScreen({ game, setGame, onMenu }: StrategyScreen
   // 넓은 화면은 그 땅의 판을 곁에 펼쳐 둔다. 휴대폰은 판이 지도 아래 절반을 덮고 달 넘기기 버튼까지 가리므로 눌러야 연다
   const [selected, setSelected] = useState<TerritoryId | null>(wide ? home : null)
   const [focus, setFocus] = useState<TerritoryId | null>(home)
-  const [sortie, setSortie] = useState<{ target: TerritoryId; from: TerritoryId | null } | null>(null)
+  const [sortie, setSortie] = useState<{ target: TerritoryId; from: TerritoryId | null; preset?: { ids: string[]; siege: boolean } } | null>(null)
   const [panel, setPanel] = useState<'roster' | 'diplomacy' | 'chronicle' | null>(null)
   const [diploFocus, setDiploFocus] = useState<string | null>(null)
   const [reportTurn, setReportTurn] = useState<number | null>(null)
@@ -59,6 +64,12 @@ export default function StrategyScreen({ game, setGame, onMenu }: StrategyScreen
   const ledger = useMemo(() => (player ? factionLedger(game, roster, PLAYER_ID) : null), [game, roster, player])
   const food = useMemo(() => (player ? foodOutlook(game, roster, PLAYER_ID) : null), [game, roster, player])
   const idle = countIdle(game, PLAYER_ID)
+  // 다 맡기고도 남은 사람(다친 이·금 부족)만 있으면 같은 권유를 되풀이하지 않는다
+  const [assignedTurn, setAssignedTurn] = useState(-1)
+  const advice = useMemo(() => {
+    const a = adviceFor(game, roster)
+    return a.kind === 'assign' && assignedTurn === game.turn ? { kind: 'next' as const } : a
+  }, [game, roster, assignedTurn])
   const blocking = pendingBlocking(game)
   const event = nextEvent(game)
   const myLands = useMemo(() => territoriesOf(game, PLAYER_ID), [game])
@@ -69,10 +80,15 @@ export default function StrategyScreen({ game, setGame, onMenu }: StrategyScreen
     const invaded = new Set<TerritoryId>()
     for (const e of game.events) if (!e.resolved && e.kind === 'invaded' && e.territory) invaded.add(e.territory)
     for (const territory of invaded) list.push({ territory, kind: 'battle' })
+    list.push(...starMarkers(game, roster))
     // 지키는 무장이 없는 우리 땅
     for (const t of myLands) if (officersAt(game, t.id, PLAYER_ID).length === 0) list.push({ territory: t.id, kind: 'empty' })
     return list
-  }, [game, myLands])
+  }, [game, roster, myLands])
+
+  const openRoster = () => setPanel('roster')
+  const openDiplomacy = () => { setDiploFocus(null); setPanel('diplomacy') }
+  const openChronicle = () => setPanel('chronicle')
 
   const doEndTurn = useCallback(() => {
     if (blocking.length > 0) { sfx('lose'); return }
@@ -105,9 +121,31 @@ export default function StrategyScreen({ game, setGame, onMenu }: StrategyScreen
     return result
   }, [game, roster, setGame, sfx])
 
-  const launch = useCallback((from: TerritoryId, target: TerritoryId, ids: string[]) => {
+  const seek = useCallback((envoyId: string, targetId: string) => {
+    const r = act((draft) => seekStar(draft, roster, envoyId, targetId))
+    const msg = resultToast(T, names, r)
+    toast(msg.text, msg.tone)
+    sfx(r.code === 'recruit_ok' ? 'confirm' : 'lose')
+  }, [act, roster, T, names, toast, sfx])
+
+  const locate = useCallback((at: TerritoryId) => {
+    setPanel(null)
+    setSelected(at)
+    setFocus(at)
+  }, [])
+
+  const assignAll = useCallback(() => {
     const draft = structuredClone(game)
-    const r = launchPlayerAttack(draft, roster, from, target, ids)
+    assignIdle(draft, roster)
+    toast(T.advice.assigned(countIdle(game, PLAYER_ID) - countIdle(draft, PLAYER_ID)), 'good')
+    sfx('confirm')
+    setAssignedTurn(game.turn)
+    setGame(draft)
+  }, [game, roster, setGame, sfx, toast, T])
+
+  const launch = useCallback((from: TerritoryId, target: TerritoryId, ids: string[], siege: boolean) => {
+    const draft = structuredClone(game)
+    const r = launchPlayerAttack(draft, roster, from, target, ids, siege)
     if (!r.ok) { toast(T.sortie.errors[r.code] ?? T.toast.errors.default, 'bad'); return }
     sfx('deploy')
     setSortie(null)
@@ -126,20 +164,18 @@ export default function StrategyScreen({ game, setGame, onMenu }: StrategyScreen
   // 단축키
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || event || sortie || panel) return
-      const target = e.target as HTMLElement
-      if (target && (target.tagName === 'INPUT' || target.tagName === 'SELECT' || target.tagName === 'TEXTAREA')) return
+      if (!isShortcut(e)) return
       const k = e.key.toLowerCase()
       if (k === 'r') { e.preventDefault(); setPanel('roster') }
       else if (k === 'd') { e.preventDefault(); setDiploFocus(null); setPanel('diplomacy') }
       else if (k === 'l') { e.preventDefault(); setPanel('chronicle') }
       else if (k === 'e') { e.preventDefault(); doEndTurn() }
-      else if (k === 'tab') { e.preventDefault(); cycleIdle() }
+      else if (k === 'n') { e.preventDefault(); cycleIdle() }
       else if (k === 'escape') { e.preventDefault(); if (selected) setSelected(null); else onMenu() }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [event, sortie, panel, doEndTurn, cycleIdle, selected, onMenu])
+  }, [doEndTurn, cycleIdle, selected, onMenu])
 
   const showReport = reportTurn === game.turn && !!game.report
 
@@ -147,9 +183,10 @@ export default function StrategyScreen({ game, setGame, onMenu }: StrategyScreen
     <div className="absolute inset-0 flex flex-col">
       <TopBar
         game={game}
-        onRoster={() => setPanel('roster')}
-        onDiplomacy={() => { setDiploFocus(null); setPanel('diplomacy') }}
-        onChronicle={() => setPanel('chronicle')}
+        // 휴대폰은 엄지가 닿는 아랫줄에 같은 버튼을 둔다
+        onRoster={wide ? openRoster : undefined}
+        onDiplomacy={wide ? openDiplomacy : undefined}
+        onChronicle={wide ? openChronicle : undefined}
         onMenu={onMenu}
         netGold={ledger ? ledger.income.gold - ledger.expense.gold - foodPurchaseCost(game, ledger, PLAYER_ID) : undefined}
         netFood={ledger ? ledger.income.food - ledger.expense.food : undefined}
@@ -166,7 +203,23 @@ export default function StrategyScreen({ game, setGame, onMenu }: StrategyScreen
           inset={selected ? (wide ? { right: 412 } : { bottom: '62%' }) : undefined}
           emptyLabel={T.territory.unguarded}
           labelOf={(id) => names.territory(id)}
+          zoomClassName="left-3 bottom-3 max-md:hidden"
           ownerName={(owner) => (owner ? (owner === PLAYER_ID ? T.ours : names.faction(owner)) : T.neutral)}
+        />
+
+        <GoalBar game={game} onStars={() => setPanel('roster')} onRival={locate} className="absolute left-2 top-2 md:left-3 md:top-3" />
+
+        <AdviceCard
+          advice={advice}
+          names={names}
+          starKnown={advice.kind === 'seek' && isStarKnown(game, advice.targetId)}
+          starAt={advice.kind === 'seek' ? heroStateOf(game, roster.byId.get(advice.targetId)!).loc : null}
+          landlocked={advice.kind === 'assign' && isLandlocked(game)}
+          className={`absolute left-2 md:left-3 md:top-[3.75rem] max-md:bottom-[5.25rem] max-md:right-2 ${selected ? 'max-md:hidden' : ''}`}
+          onMarch={(a) => { setFocus(a.to); setSortie({ target: a.to, from: a.from, preset: { ids: a.ids, siege: a.siege } }) }}
+          onSeek={(a) => seek(a.envoyId, a.targetId)}
+          onAssign={assignAll}
+          onNext={doEndTurn}
         />
 
         {/* 오른쪽 — 영토 */}
@@ -174,7 +227,7 @@ export default function StrategyScreen({ game, setGame, onMenu }: StrategyScreen
           <Panel
             as="aside"
             // flex 열이어야 안쪽 목록이 max-h 안에서 줄어들어 스크롤된다(그냥 블록이면 h-full이 풀리지 않아 아래가 잘린 채 닿지 않았다)
-            className="absolute bottom-0 left-0 right-0 flex max-h-[62%] flex-col overflow-hidden md:bottom-auto md:left-auto md:right-3 md:top-3 md:max-h-[calc(100%-6.5rem)] md:w-[400px]"
+            className="cheondo-drawer absolute bottom-0 left-0 right-0 flex max-h-[62%] flex-col overflow-hidden max-md:rounded-b-none md:bottom-auto md:left-auto md:right-3 md:top-3 md:max-h-[calc(100%-6.5rem)] md:w-[400px]"
           >
             <TerritoryPanel
               game={game}
@@ -190,41 +243,50 @@ export default function StrategyScreen({ game, setGame, onMenu }: StrategyScreen
         {/* 왼쪽 아래 — 결산 */}
         {/* 휴대폰은 아래 서랍·달 넘기기 버튼과 겹치지 않게 지도 위쪽에 띄운다(넓은 화면은 왼쪽 아래) */}
         {showReport && (
-          <div className="absolute inset-x-2 top-2 z-10 max-h-[36dvh] overflow-y-auto md:bottom-24 md:left-3 md:right-auto md:top-auto md:max-h-none md:overflow-visible">
+          <div className="absolute inset-x-2 top-15 z-10 max-h-[36dvh] overflow-y-auto md:bottom-16 md:left-3 md:right-auto md:top-auto md:max-h-none md:overflow-visible">
             <TurnReportCard game={game} onClose={() => setReportTurn(null)} />
           </div>
         )}
 
-        {/* 오른쪽 아래 — 달 넘기기 */}
-        <div className={`absolute bottom-3 right-3 flex items-end gap-2 ${selected ? 'max-md:hidden' : ''}`}>
+        {/* 아랫줄 — 쉬는 사람 찾기와 달 넘기기. 휴대폰은 명부·외교·연대기도 여기 둔다 */}
+        <div className={`absolute bottom-0 right-0 flex items-stretch gap-2 p-3 max-md:left-0 max-md:border-t max-md:border-cd-line max-md:bg-cd-bg/95 max-md:p-2 max-md:pb-[max(0.5rem,env(safe-area-inset-bottom))] ${selected ? 'max-md:hidden' : ''}`}>
+          {!wide && (
+            <div className="flex flex-1 items-center justify-between">
+              <IconButton label={T.hud.roster} onClick={openRoster}><BookOpen size={20} /></IconButton>
+              <IconButton label={T.hud.diplomacy} onClick={openDiplomacy}><Handshake size={20} /></IconButton>
+              <IconButton label={T.hud.chronicle} onClick={openChronicle}><ScrollText size={20} /></IconButton>
+            </div>
+          )}
           <button
             type="button"
             onClick={cycleIdle}
             disabled={idle === 0}
-            title={`${T.hud.idle(idle)} (Tab)`}
-            className="flex h-12 items-center gap-2 border px-3 text-[12px] font-bold text-[#ece6d6] hover:border-[#d4af37]/70 hover:text-[#f3d57a] disabled:opacity-40"
-            style={{ borderColor: INK.line, background: 'rgba(10,11,14,0.9)' }}
+            aria-label={T.hud.idle(idle)}
+            title={`${T.hud.idle(idle)} (N)`}
+            className="flex h-14 min-w-14 items-center justify-center gap-2 rounded-control border border-cd-line bg-cd-bg/90 px-3 text-sm font-medium text-cd-text enabled:hover:border-cd-gold enabled:hover:bg-cd-raised enabled:hover:text-cd-gold-bright disabled:opacity-45 md:self-end"
           >
-            <Crosshair size={15} />{T.hud.idle(idle)}
+            <Crosshair size={18} className="shrink-0 text-cd-gold" aria-hidden />
+            <span className="max-md:hidden">{T.hud.idle(idle)}</span><span className="tabular-nums md:hidden">{idle}</span>
+            <Kbd className="max-md:hidden">N</Kbd>
           </button>
           <button
             type="button"
             onClick={doEndTurn}
-            className={`group flex h-14 items-center gap-3 border-2 px-5 text-left ${blocking.length > 0 ? 'border-[#c8452d] bg-[#c8452d]/25 hover:bg-[#c8452d]/40' : 'border-[#d4af37] bg-[#d4af37] text-[#14110a] hover:border-[#f3d57a] hover:bg-[#f3d57a]'}`}
+            className={`flex h-14 items-center gap-3 rounded-control border-2 px-4 text-left md:px-5 ${blocking.length > 0 ? 'border-cd-seal bg-cd-seal/30 text-cd-seal-text hover:bg-cd-seal/45' : 'border-cd-gold bg-cd-gold text-cd-ink hover:border-cd-gold-bright hover:bg-cd-gold-bright'}`}
           >
-            {blocking.length > 0 ? <Hourglass size={20} className="text-[#ffd9cf]" /> : <ChevronsRight size={22} />}
-            <span className="leading-tight">
-              <span className={`block text-[15px] font-black ${blocking.length > 0 ? 'text-[#ffd9cf]' : ''}`}>{blocking.length > 0 ? T.hud.pending(blocking.length) : T.hud.endTurn}</span>
-              <span className={`hidden text-[10px] font-semibold sm:block ${blocking.length > 0 ? 'text-[#ffd9cf]/70' : 'text-[#14110a]/70'}`}>{blocking.length > 0 ? T.hud.resolveFirst : T.hud.toMonth(calendarOf(game.turn + 1).month)} · <Kbd onLight={blocking.length === 0}>E</Kbd></span>
-              {/* 휴대폰 윗줄에는 날짜 칸이 없어 오늘 날짜와 남은 세월을 여기 적는다(단축키는 쓸 일이 없다) */}
-              <span className={`block text-[10px] font-semibold tabular-nums sm:hidden ${blocking.length > 0 ? 'text-[#ffd9cf]/70' : 'text-[#14110a]/70'}`}>{T.date(calendarOf(game.turn).year, calendarOf(game.turn).month)} · {T.hud.limit(turnLimit(game) - game.turn)}</span>
+            {blocking.length > 0 ? <Hourglass size={20} aria-hidden /> : <ChevronsRight size={22} aria-hidden />}
+            <span className="whitespace-nowrap">
+              <span className="block text-base font-bold leading-5">{blocking.length > 0 ? T.hud.pending(blocking.length) : T.hud.endTurn}</span>
+              <span className="block text-xs font-medium leading-4 max-md:hidden">{blocking.length > 0 ? T.hud.resolveFirst : T.hud.toMonth(calendarOf(game.turn + 1).month)}</span>
+              <span className="block text-xs font-medium leading-4 tabular-nums md:hidden">{T.hud.toMonth(calendarOf(game.turn + 1).month)}</span>
             </span>
+            <Kbd onLight={blocking.length === 0} className="max-md:hidden">E</Kbd>
           </button>
         </div>
       </div>
 
-      <SortiePanel game={game} target={sortie?.target ?? null} from={sortie?.from ?? null} onClose={() => setSortie(null)} onLaunch={launch} />
-      <RosterPanel open={panel === 'roster'} game={game} onClose={() => setPanel(null)} onPrisoner={onPrisoner} />
+      <SortiePanel game={game} target={sortie?.target ?? null} from={sortie?.from ?? null} preset={sortie?.preset} onClose={() => setSortie(null)} onLaunch={launch} />
+      <RosterPanel open={panel === 'roster'} game={game} onClose={() => setPanel(null)} onPrisoner={onPrisoner} onSeek={seek} onLocate={locate} />
       <DiplomacyPanel open={panel === 'diplomacy'} game={game} focus={diploFocus} act={act} onClose={() => setPanel(null)} />
       <ChronicleModal open={panel === 'chronicle'} game={game} onClose={() => setPanel(null)} />
       <EventModal game={game} event={event} onResolve={onResolve} onPrisoner={onPrisoner} />

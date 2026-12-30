@@ -146,6 +146,38 @@
 }
 
 /*
+  천도(수호전 전략 게임) — 먹빛 바탕에 금선, 인주 붉은빛, 비취 초록. 늘 어두운 화면이라 한 벌만 둔다.
+  자바스크립트(지도 SVG·막대)는 같은 토큰을 components/features/game/suikoden/ui/theme.ts로 읽는다.
+  그 파일에서만 쓰는 토큰도 있어 static으로 모두 내보낸다.
+*/
+@theme static {
+  --color-cd-bg: #08090c;
+  --color-cd-panel: #0f1116;
+  --color-cd-raised: #1a1d25;
+  --color-cd-line: rgba(212, 175, 55, 0.22);
+  --color-cd-line-strong: rgba(212, 175, 55, 0.55);
+  --color-cd-hair: rgba(236, 230, 214, 0.09);
+  --color-cd-gold: #d4af37;
+  --color-cd-gold-bright: #f3d57a;
+  --color-cd-gold-dim: #8a732a;
+  --color-cd-ink: #14110a;
+  --color-cd-text: #ece6d6;
+  --color-cd-sub: #b3ad9d;
+  --color-cd-mute: #918b7e;
+  --color-cd-seal: #c8452d;
+  --color-cd-seal-bright: #f0705a;
+  --color-cd-seal-text: #ffd9cf;
+  --color-cd-jade: #3fb9a5;
+  --color-cd-jade-text: #c9f1ea;
+  --color-cd-warn: #ffcf9e;
+  --color-cd-walls: #9aa7b4;
+  --color-cd-farm: #8fc34f;
+  --color-cd-sea: #9cc3e6;
+  --color-cd-ocean: #0a1519;
+  --color-cd-land: #1a211d;
+}
+
+/*
   Tailwind 기본 팔레트의 밝은 단계(100~400)는 어두운 바탕에서 읽히도록 고른 글자색으로 쓰여 왔다
   (text-sky-300·text-emerald-400 등 450여 곳). 라이트에서는 같은 이름이 짙은 단계 값을 가리키게 해
   밝은 바탕에서도 읽히게 한다 — 100→900, 200→800, 300·400→700. 값은 tailwindcss/theme.css에서 옮겼다.

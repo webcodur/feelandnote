@@ -3,15 +3,16 @@
 */
 'use client'
 
-import { UserRound } from 'lucide-react'
+import { Star, UserRound } from 'lucide-react'
 
 import { memo, useMemo, useState } from 'react'
 import { celebAvatarMediumUrl, celebAvatarSmallUrl } from '@feelandnote/shared/constants/celeb-avatar-small'
 import { cn } from '@/lib/utils'
 import { CLASSES, GRADE_INFO } from '@/lib/game/suikoden/constants'
+import { starLabel } from '@/lib/game/suikoden/stars'
 import type { AbilityKey, Grade, Hero, HeroClass } from '@/lib/game/suikoden/types'
 import { useCheondo } from '../context'
-import { INK } from './theme'
+import { alpha, INK } from './theme'
 
 type Tier = 'small' | 'medium' | 'original'
 
@@ -51,7 +52,7 @@ export const Portrait = memo(function Portrait({ hero, size, fluid, className, r
     setKey(hero?.avatar ?? '')
     setTier(hero?.avatar ? tierFor(size) : 'emblem')
   }
-  const radius = rounded === 'full' ? '9999px' : rounded === 'sm' ? '3px' : '0'
+  const radius = rounded === 'full' ? '9999px' : rounded === 'sm' ? '6px' : '0'
   const ringColor = hero && ring ? GRADE_INFO[hero.grade].color : 'transparent'
   const cls = hero ? CLASSES[hero.cls] : CLASSES.ranger
   return (
@@ -60,7 +61,7 @@ export const Portrait = memo(function Portrait({ hero, size, fluid, className, r
       style={{
         width: fluid ? undefined : size, height: fluid ? undefined : size, borderRadius: radius,
         boxShadow: ring ? `0 0 0 2px ${ringColor}` : undefined,
-        background: `linear-gradient(160deg, ${cls.color}33, #0c0d10 70%)`,
+        background: `linear-gradient(160deg, ${alpha(cls.color, 0.2)}, ${INK.bg} 70%)`,
       }}
     >
       {tier !== 'emblem' && hero?.avatar ? (
@@ -78,7 +79,7 @@ export const Portrait = memo(function Portrait({ hero, size, fluid, className, r
           style={{ filter: dim ? 'grayscale(1) brightness(0.55)' : undefined }}
         />
       ) : (
-        <span className="grid h-full w-full place-items-center font-black" style={{ color: cls.color, fontSize: Math.max(10, size * 0.42) }}>
+        <span className="grid h-full w-full place-items-center font-bold" style={{ color: cls.color, fontSize: Math.max(10, size * 0.42) }}>
           <UserRound size={Math.max(16, size * 0.45)} aria-hidden />
         </span>
       )}
@@ -90,10 +91,22 @@ export function GradeBadge({ grade, className }: { grade: Grade; className?: str
   const color = GRADE_INFO[grade].color
   return (
     <span
-      className={cn('inline-flex h-[18px] min-w-[24px] items-center justify-center rounded-[3px] px-1 text-[10px] font-black leading-none', className)}
-      style={{ color: '#0b0b0b', background: color }}
+      className={cn('inline-flex h-[18px] min-w-6 shrink-0 items-center justify-center rounded-[4px] px-1 text-xs font-bold leading-none text-cd-ink', className)}
+      style={{ background: color }}
     >
       {grade}
+    </span>
+  )
+}
+
+/** 108성 표지. 별이 아니면 아무것도 그리지 않는다 */
+export function StarBadge({ index, className }: { index: number | null; className?: string }) {
+  const { locale } = useCheondo()
+  const star = index === null ? null : starLabel(index, locale)
+  if (!star) return null
+  return (
+    <span className={cn('inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap text-xs font-bold', className)} style={{ color: INK.goldBright }}>
+      <Star size={10} fill="currentColor" aria-hidden />{star.text}
     </span>
   )
 }
@@ -102,7 +115,7 @@ export function ClassBadge({ cls, label, className }: { cls: HeroClass; label?: 
   const { T } = useCheondo()
   const def = CLASSES[cls]
   return (
-    <span className={cn('inline-flex items-center gap-1 text-[11px] font-semibold', className)} style={{ color: def.color }}>
+    <span className={cn('inline-flex items-center gap-1 text-xs font-semibold', className)} style={{ color: def.color }}>
       {label ?? T.classes[cls]}
     </span>
   )
@@ -146,16 +159,16 @@ export function AbilityRadar({ stats, labels, size = 160, color = INK.gold }: { 
         return (
           <g key={k}>
             <line x1={cx} y1={c} x2={cx + Math.cos(a) * r} y2={c + Math.sin(a) * r} stroke="rgba(236,230,214,0.08)" />
-            <text x={lx} y={ly - 7} textAnchor="middle" dominantBaseline="middle" fontSize={11} fill={INK.sub} fontWeight={700}>
+            <text x={lx} y={ly - 8} textAnchor="middle" dominantBaseline="middle" fontSize={12} fill={INK.sub} fontWeight={500}>
               {labels[k]}
             </text>
-            <text x={lx} y={ly + 7} textAnchor="middle" dominantBaseline="middle" fontSize={12} fill={INK.text} fontWeight={800}>
+            <text x={lx} y={ly + 8} textAnchor="middle" dominantBaseline="middle" fontSize={14} fill={INK.text} fontWeight={700}>
               {stats[k]}
             </text>
           </g>
         )
       })}
-      <polygon points={points.map((p) => p.join(',')).join(' ')} fill={`${color}33`} stroke={color} strokeWidth={1.5} />
+      <polygon points={points.map((p) => p.join(',')).join(' ')} fill={alpha(color, 0.2)} stroke={color} strokeWidth={1.5} />
       {points.map((p, i) => <circle key={i} cx={p[0]} cy={p[1]} r={2.5} fill={color} />)}
     </svg>
   )
@@ -165,13 +178,13 @@ export function AbilityRadar({ stats, labels, size = 160, color = INK.gold }: { 
 export function StatRow({ label, value, max = 100, color = INK.gold, suffix, labelWidth = '2.5rem' }: { label: string; value: number; max?: number; color?: string; suffix?: string; labelWidth?: string }) {
   const rate = Math.max(0, Math.min(1, value / max))
   return (
-    <div className="flex items-center gap-2 text-[12px]">
+    <div className="flex items-center gap-2 text-sm">
       {/* 영문 덕목 이름(Benevolence 등)은 길어서 부르는 쪽이 폭을 넓힌다 — 줄마다 막대가 나란하도록 고정 폭 */}
       <span className="shrink-0 truncate whitespace-nowrap" style={{ color: INK.sub, width: labelWidth }}>{label}</span>
-      <div className="relative h-1.5 flex-1 overflow-hidden bg-white/[0.07]">
-        <div className="absolute inset-y-0 left-0" style={{ width: `${rate * 100}%`, background: color }} />
+      <div className="relative h-1.5 flex-1 overflow-hidden rounded-full bg-white/[0.09]">
+        <div className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${rate * 100}%`, background: color }} />
       </div>
-      <span className="w-9 shrink-0 text-right font-bold tabular-nums" style={{ color: INK.text }}>{value}{suffix}</span>
+      <span className="w-9 shrink-0 text-right font-bold tabular-nums text-cd-text">{value}{suffix}</span>
     </div>
   )
 }
@@ -180,9 +193,9 @@ export function StatRow({ label, value, max = 100, color = INK.gold, suffix, lab
 export function DispositionRow({ left, right, value, labelWidth = '3rem' }: { left: string; right: string; value: number; labelWidth?: string }) {
   const pos = ((Math.max(-50, Math.min(50, value)) + 50) / 100) * 100
   return (
-    <div className="flex items-center gap-2 text-[11px]">
+    <div className="flex items-center gap-2 text-xs">
       <span className="shrink-0 whitespace-nowrap text-right" style={{ color: value < 0 ? INK.text : INK.mute, width: labelWidth }}>{left}</span>
-      <div className="relative h-1.5 flex-1 bg-white/[0.07]">
+      <div className="relative h-1.5 flex-1 rounded-full bg-white/[0.09]">
         <span className="absolute inset-y-0 left-1/2 w-px bg-white/20" />
         <span className="absolute top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ left: `${pos}%`, background: INK.gold }} />
       </div>

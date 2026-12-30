@@ -20,6 +20,9 @@
 | `lib/game/suikoden/ai.ts`, `turn.ts` | AI·월 진행 |
 | `lib/game/suikoden/battle.ts`, `power.ts`, `war.ts` | 합전·전력·전후 처리 |
 | `lib/game/suikoden/diplomacy.ts`, `events.ts` | 외교와 사건 선택 |
+| `lib/game/suikoden/destiny.ts` | 별의 주인 정하기·사람 보내기·모인 별의 고비 |
+| `lib/game/suikoden/advice.ts` | 다음 할 일 고르기·쉬는 사람에게 일 나누기 |
+| `lib/game/suikoden/mandate.ts` | 천명과 패자 |
 | `lib/game/suikoden/save.ts`, `codex.ts`, `stars.ts` | 저장·인물 기록·성호 |
 | `actions/game/suikoden/index.ts` | locale에 맞춘 명부 캐시와 필요한 인물의 대사 조회 |
 | `components/features/game/suikoden/` | 게임 화면·패널·지도·공용 UI·번역 |
@@ -31,6 +34,15 @@
 `save.ts`가 브라우저 단일 자동 저장을 담당한다. 버전과 자료 구조, 현재 명부의 인물을 확인한 뒤 읽고, 손상된 저장은 이어하지 않는다. 저장 실패는 플레이를 중단하지 않고 경고한다. 나가기·제목 복귀·페이지 종료 때도 마지막 상태를 저장한다.
 
 판의 저장과 판을 넘어가는 성도 기록은 서로 다른 키를 사용한다. 키의 정본은 `constants.ts`다. 게임 상태를 DB나 별도 파일에 보관하지 않는다.
+
+## 화면 부품과 조작
+
+- 색은 `globals.css`의 `--color-cd-*` 토큰, 버튼·칩·스위치·찾기 칸·가로 줄·창 제목과 아랫줄은 `ui/Frame.tsx`가 정본이다. 화면에서 크기와 반응을 따로 정하지 않는다.
+- 손가락으로 쓰는 기기의 누르는 자리는 44px 이상이다. 마우스 화면만 촘촘하게 줄인다.
+- 지금 못 하는 명령은 `blocked`에 까닭을 넘긴다. 흐리게 보이되 누르면 까닭을 알린다.
+- 창은 `ui/layers.ts`의 `useLayer`로 순서에 올린다. Esc와 Tab은 맨 위 창에만 듣고, 창이 떠 있으면 뒤 화면의 단축키는 쉰다. 화면 단축키는 `isShortcut`을 먼저 거친다.
+- 결정 버튼은 `PanelFoot`에 두어 내용이 길어도 보이게 하고, 되돌릴 수 없는 일은 한 번 더 확인한다.
+- 휴대폰과 넓은 화면에 같은 내용을 두 벌 그리지 않는다. 배치가 다르면 `useWide`로 하나만 그린다.
 
 ## 번역
 

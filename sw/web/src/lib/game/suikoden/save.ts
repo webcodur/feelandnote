@@ -17,18 +17,20 @@ function readState(): GameState | null {
     const raw = storage()?.getItem(SAVE_KEY)
     if (!raw) return null
     const value: unknown = JSON.parse(raw)
-    if (!object(value) || value.version !== 2 || !finite(value.seed) || !finite(value.rngState)
+    if (!object(value) || value.version !== 3 || !finite(value.seed) || !finite(value.rngState)
       || !finite(value.turn) || !Number.isInteger(value.turn) || value.turn < 0
       || !Object.hasOwn(DIFFICULTY, String(value.difficulty))
       || !['wander', 'strategy', 'battle', 'result'].includes(String(value.phase))
       || typeof value.lordId !== 'string' || !object(value.territories) || !object(value.factions) || !object(value.heroes)
       || !Array.isArray(value.events) || !Array.isArray(value.log) || !object(value.stats) || !object(value.settings)) return null
     if (![1, 2, 3].includes(Number(value.settings.battleSpeed)) || typeof value.settings.autoBattle !== 'boolean'
-      || !numbers(value.stats, ['battlesWon', 'battlesLost', 'recruited', 'conquered', 'maxTerritories', 'fameRank'])) return null
+      || !numbers(value.stats, ['battlesWon', 'battlesLost', 'recruited', 'conquered', 'maxTerritories', 'starPeak', 'exiles', 'fameRank'])
+      || !strings(value.destiny) || value.destiny[0] !== value.lordId || !finite(value.lastSeek)
+      || (value.mandate !== null && (!object(value.mandate) || !finite(value.mandate.turn) || typeof value.mandate.rivalId !== 'string' || !object(value.factions[value.mandate.rivalId])))) return null
     for (const [id, faction] of Object.entries(value.factions)) {
       if (!object(faction) || faction.id !== id || typeof faction.lordId !== 'string' || !location(faction.capital)
         || !numbers(faction, ['gold', 'food', 'fame', 'foundedTurn', 'lastSortie']) || typeof faction.alive !== 'boolean'
-        || !object(faction.relations) || !object(faction.treaties) || !object(faction.discovered) || !strings(faction.stars)) return null
+        || !object(faction.relations) || !object(faction.treaties) || !object(faction.discovered)) return null
     }
     for (const id of TERRITORY_IDS) {
       const territory = value.territories[id]
@@ -60,7 +62,7 @@ function readState(): GameState | null {
     if (value.events.some(event => !object(event) || !numbers(event, ['id', 'turn']) || typeof event.kind !== 'string' || typeof event.resolved !== 'boolean')) return null
     if (value.log.some(entry => !object(entry) || typeof entry.code !== 'string' || !object(entry.params) || !finite(entry.turn))) return null
     if (value.report !== null && (!object(value.report) || !numbers(value.report.income, ['gold', 'food']) || !numbers(value.report.expense, ['gold', 'food']) || !Array.isArray(value.report.entries))) return null
-    if (value.outcome !== null && (!object(value.outcome) || !['unified', 'fallen', 'timeout'].includes(String(value.outcome.kind)) || !finite(value.outcome.turn))) return null
+    if (value.outcome !== null && (!object(value.outcome) || !['unified', 'mandate', 'fallen', 'timeout'].includes(String(value.outcome.kind)) || !finite(value.outcome.turn))) return null
     if (value.phase === 'result' && !object(value.outcome)) return null
     if (!['wander', 'result'].includes(String(value.phase)) && (typeof value.playerFaction !== 'string' || !object(value.factions[value.playerFaction]))) return null
     return value as unknown as GameState
@@ -77,6 +79,7 @@ export function saveGame(state: GameState): boolean {
 export function loadGame(roster: Roster): GameState | null {
   const state = readState()
   if (!state || !roster.byId.has(state.lordId) || Object.keys(state.heroes).some(id => !roster.byId.has(id))
+    || state.destiny.some(id => !roster.byId.has(id))
     || state.wander?.party.some(id => !roster.byId.has(id)) || Object.values(state.factions).some(faction => !roster.byId.has(faction.lordId))) return null
   return state
 }

@@ -3,6 +3,7 @@
 import {
   CAPITAL_EXTRA_SLOTS, DIFFICULTY, FACTION_COLORS, PLAYER_COLOR, START, START_ORDER, TAG_BONUS, TERRITORY_PRESET, DEV_MAX,
 } from './constants'
+import { drawDestiny } from './destiny'
 import { TERRITORIES, TERRITORY_BY_ID, type TerritoryId } from './map'
 import { fixGovernor, joinFaction, pushLog } from './mutate'
 import { heroMaxTroops, PLAYER_ID } from './query'
@@ -101,7 +102,6 @@ function makeFaction(id: string, lord: Hero, capital: TerritoryId, color: string
     treaties: {},
     discovered: {},
     alive: true,
-    stars: [],
     fallenTurn: null,
     foundedTurn: 0,
     lastSortie: -99,
@@ -149,13 +149,16 @@ export function createGame(roster: Roster, opts: NewGameOptions): GameState {
 
   const territories = Object.fromEntries(TERRITORIES.map((t) => [t.id, makeTerritory(t.id)])) as GameState['territories']
   const state: GameState = {
-    version: 2,
+    version: 3,
     seed,
     rngState: seed,
     turn: 0,
     difficulty: opts.difficulty,
     phase: 'wander',
     lordId: lord.id,
+    destiny: [lord.id],
+    mandate: null,
+    lastSeek: -1,
     playerFaction: null,
     wander: {
       loc: lord.home,
@@ -176,7 +179,7 @@ export function createGame(roster: Roster, opts: NewGameOptions): GameState {
     log: [],
     report: null,
     outcome: null,
-    stats: { battlesWon: 0, battlesLost: 0, recruited: 0, conquered: 0, maxTerritories: 0, stars108: null, fameRank: 0 },
+    stats: { battlesWon: 0, battlesLost: 0, recruited: 0, conquered: 0, maxTerritories: 0, starPeak: 1, exiles: 0, fameRank: 0 },
     settings: { battleSpeed: 1, autoBattle: false },
     rosterSize: roster.heroes.length,
   }
@@ -184,7 +187,7 @@ export function createGame(roster: Roster, opts: NewGameOptions): GameState {
   // 군주는 방랑 중에도 곁의 병사 약간을 거느린다
   state.heroes[lord.id] = {
     id: lord.id, status: 'lord', faction: null, loc: lord.home, troops: 0, training: 30, loyalty: 100,
-    wound: 0, xp: 0, level: 1, acted: false, task: null, star: null, joinedTurn: 0,
+    wound: 0, xp: 0, level: 1, acted: false, task: null, joinedTurn: 0,
   }
 
   // AI 세력
@@ -248,10 +251,11 @@ export function createGame(roster: Roster, opts: NewGameOptions): GameState {
     if (target === hero.home) continue
     state.heroes[hero.id] = {
       id: hero.id, status: 'free', faction: null, loc: target, troops: 0, training: 0, loyalty: 50,
-      wound: 0, xp: 0, level: 1, acted: false, task: null, star: null, joinedTurn: 0,
+      wound: 0, xp: 0, level: 1, acted: false, task: null, joinedTurn: 0,
     }
   }
 
+  state.destiny = drawDestiny(state, roster)
   pushLog(state, 'wander_start', { hero: lord.id, at: lord.home }, true)
   return state
 }

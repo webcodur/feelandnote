@@ -53,7 +53,7 @@ function DiplomacyBody({ game, focus, act }: { game: GameState; focus: string | 
     .sort((a, b) => (b.hero.stats.charm + b.hero.stats.intellect * 0.5) - (a.hero.stats.charm + a.hero.stats.intellect * 0.5))[0] ?? null, [game, roster])
   const sel = factions.find((x) => x.f.id === selected) ?? null
 
-  if (factions.length === 0) return <p className="p-6 text-sm" style={{ color: INK.sub }}>{T.diplomacy.none}</p>
+  if (factions.length === 0) return <p className="p-6 text-sm text-cd-sub">{T.diplomacy.none}</p>
 
   const run = (action: DiploAction) => {
     if (!envoy || !sel) return
@@ -78,29 +78,30 @@ function DiplomacyBody({ game, focus, act }: { game: GameState; focus: string | 
                 key={f.id}
                 type="button"
                 onClick={() => setSelected(f.id)}
-                className={`flex items-center gap-2 border px-2 py-2 text-left sm:gap-3 sm:px-3 ${active ? 'border-[#f3d57a] bg-[#d4af37]/[0.1]' : 'border-white/[0.06] hover:border-[#d4af37]/50'}`}
+                aria-pressed={active}
+                className={`flex items-center gap-2 rounded-control border px-2 py-2 text-left sm:gap-3 sm:px-3 ${active ? 'border-cd-gold-bright bg-cd-gold/15' : 'border-cd-hair bg-white/[0.02] hover:border-cd-gold hover:bg-cd-gold/[0.08]'}`}
               >
                 {/* 좁은 화면은 도장을 빼고 얼굴 테두리에 세력 빛을 둔다 */}
                 <span className="max-sm:hidden"><Seal color={f.color} text={lord?.name ?? ''} size={26} /></span>
-                {lord && <span className="shrink-0 rounded-[3px] sm:shadow-none" style={{ boxShadow: `0 0 0 2px ${f.color}` }}><Portrait hero={lord} size={36} /></span>}
+                {lord && <span className="shrink-0 rounded-control" style={{ boxShadow: `0 0 0 2px ${f.color}` }}><Portrait hero={lord} size={36} /></span>}
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[13px] font-bold" style={{ color: INK.text }}>{names.faction(f.id)}</span>
-                  <span className="block truncate text-[11px]" style={{ color: INK.sub }}>{T.diplomacy.personality[f.personality]} · {T.diplomacy.lands(lands)} · {T.diplomacy.members(members)}</span>
+                  <span className="block truncate text-sm font-bold text-cd-text">{names.faction(f.id)}</span>
+                  <span className="block truncate text-xs text-cd-sub">{T.diplomacy.personality[f.personality]} · {T.diplomacy.lands(lands)} · {T.diplomacy.members(members)}</span>
                 </span>
                 <span className="w-20 shrink-0 sm:w-28">
-                  <span className="flex justify-between text-[10px]" style={{ color: INK.mute }}><span>{T.diplomacy.relation}</span><span className="font-bold tabular-nums" style={{ color: rel >= 0 ? INK.jade : INK.sealBright }}>{rel}</span></span>
-                  <span className="relative mt-1 block h-1.5 bg-white/[0.07]">
+                  <span className="flex justify-between text-xs text-cd-mute"><span>{T.diplomacy.relation}</span><span className="font-bold tabular-nums" style={{ color: rel >= 0 ? INK.jade : INK.sealBright }}>{rel}</span></span>
+                  <span className="relative mt-1 block h-1.5 rounded-full bg-white/[0.09]">
                     <span className="absolute inset-y-0 left-1/2 w-px bg-white/25" />
                     <span className="absolute inset-y-0" style={{ left: rel >= 0 ? '50%' : `${50 + rel / 2}%`, width: `${Math.abs(rel) / 2}%`, background: rel >= 0 ? INK.jade : INK.seal }} />
                   </span>
                 </span>
                 <span className="w-16 shrink-0 text-right leading-tight sm:w-20">
                   {treaty ? (
-                    <span className="text-[11px] font-bold" style={{ color: INK.jade }}>{T.diplomacy.treaty[treaty.kind]}</span>
+                    <span className="text-xs font-bold text-cd-jade">{T.diplomacy.treaty[treaty.kind]}</span>
                   ) : (
                     <>
-                      <span className="block text-[10px]" style={{ color: INK.mute }}>{T.diplomacy.power}</span>
-                      <span className="block text-[12px] font-bold tabular-nums" style={{ color: power > myPower ? '#ffb8a6' : INK.text }}>{num(locale, power)}</span>
+                      <span className="block text-xs text-cd-mute">{T.diplomacy.power}</span>
+                      <span className="block text-sm font-bold tabular-nums" style={{ color: power > myPower ? INK.sealBright : INK.text }}>{num(locale, power)}</span>
                     </>
                   )}
                 </span>
@@ -109,42 +110,45 @@ function DiplomacyBody({ game, focus, act }: { game: GameState; focus: string | 
           })}
         </div>
       </div>
-      <div className="flex min-h-0 flex-col gap-3 overflow-y-auto border-t p-4 md:border-l md:border-t-0" style={{ borderColor: INK.line }}>
+      <div className="flex min-h-0 flex-col gap-3 overflow-y-auto border-t p-4 md:border-l md:border-t-0 border-cd-line">
         {sel ? (
           <>
             <div className="flex items-center gap-3">
               {roster.byId.get(sel.f.lordId) && <Portrait hero={roster.byId.get(sel.f.lordId)!} size={56} ring />}
               <div className="min-w-0">
-                <p className="truncate text-[15px] font-black" style={{ color: INK.text }}>{names.faction(sel.f.id)}</p>
-                <p className="text-[11px]" style={{ color: INK.sub }}>{T.diplomacy.powerVs(num(locale, sel.power), num(locale, myPower))}</p>
+                <p className="truncate text-base font-bold text-cd-text">{names.faction(sel.f.id)}</p>
+                <p className="text-xs text-cd-sub">{T.diplomacy.powerVs(num(locale, sel.power), num(locale, myPower))}</p>
                 {treatyOf(game, PLAYER_ID, sel.f.id) && (
-                  <p className="text-[11px] font-bold" style={{ color: INK.jade }}>
+                  <p className="text-xs font-bold text-cd-jade">
                     {T.diplomacy.treaty[treatyOf(game, PLAYER_ID, sel.f.id)!.kind]} · {T.diplomacy.until(treatyOf(game, PLAYER_ID, sel.f.id)!.until - game.turn)}
                   </p>
                 )}
               </div>
             </div>
-            <p className="text-[11px]" style={{ color: INK.sub }}>{T.diplomacy.envoy}: <b style={{ color: INK.text }}>{envoy ? envoy.hero.name : T.diplomacy.noEnvoy}</b></p>
+            <p className="text-sm text-cd-sub">{T.diplomacy.envoy} · <b className="font-semibold text-cd-text">{envoy ? envoy.hero.name : T.diplomacy.noEnvoy}</b></p>
             {ACTIONS.map((action) => {
               const treaty = treatyOf(game, PLAYER_ID, sel.f.id)
               if (action === 'break' && !treaty) return null
               if ((action === 'alliance' || action === 'ceasefire') && treaty) return null
               const p = envoy ? diplomacyChance(game, roster, envoy.hero, sel.f.id, action) : 0
               const wait = action === 'surrender' ? surrenderWait(game, sel.f.id) : 0
-              const disabled = !envoy || p <= 0 || (action === 'gift' && (game.factions[PLAYER_ID]?.gold ?? 0) < DIPLOMACY.giftGold)
+              const blocked = !envoy ? T.commands.none
+                : action === 'gift' && (game.factions[PLAYER_ID]?.gold ?? 0) < DIPLOMACY.giftGold ? T.toast.errors.not_enough_gold
+                  : p > 0 ? null
+                    : wait > 0 ? T.diplomacy.waitMonths(wait) : action === 'alliance' ? T.diplomacy.needRelation(DIPLOMACY.allianceMin) : T.diplomacy.notYet
               return (
-                <div key={action} className="border p-2.5" style={{ borderColor: INK.line }}>
+                <div key={action} className="rounded-control border border-cd-hair bg-white/[0.02] p-2.5">
                   <div className="flex items-center gap-2">
-                    <span className="flex-1 text-[13px] font-bold" style={{ color: INK.text }}>{T.diplomacy.actions[action]}</span>
-                    <GameButton size="sm" variant={action === 'break' ? 'danger' : action === 'surrender' ? 'primary' : 'ghost'} disabled={disabled} onClick={() => run(action)}>
+                    <span className="flex-1 text-sm font-semibold text-cd-text">{T.diplomacy.actions[action]}</span>
+                    <GameButton size="sm" variant={action === 'break' ? 'danger' : action === 'surrender' ? 'primary' : 'ghost'} blocked={blocked} onClick={() => run(action)}>
                       {action === 'gift' ? T.diplomacy.send
                         : action === 'break' ? T.diplomacy.breakDo
                           : wait > 0 ? T.diplomacy.waitMonths(wait)
-                          : p <= 0 ? (action === 'alliance' ? T.diplomacy.needRelation(DIPLOMACY.allianceMin) : T.diplomacy.notYet)
+                          : p <= 0 ? (action === 'alliance' ? T.diplomacy.needRelation(DIPLOMACY.allianceMin) : T.diplomacy.odds(0))
                             : T.diplomacy.odds(Math.round(p * 100))}
                     </GameButton>
                   </div>
-                  <p className="mt-1 text-[11px] leading-relaxed" style={{ color: INK.sub }}>{T.diplomacy.desc[action]}</p>
+                  <p className="mt-1.5 text-sm leading-snug text-cd-sub">{T.diplomacy.desc[action]}</p>
                 </div>
               )
             })}

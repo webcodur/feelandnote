@@ -8,10 +8,14 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { celebAvatarSmallUrl } from '@feelandnote/shared/constants/celeb-avatar-small'
 import { Delaunay, geoCircle, geoGraticule10, geoNaturalEarth1, geoPath, select, zoom, zoomIdentity, zoomTransform, type ZoomBehavior } from 'd3'
+import { LocateFixed, Minus, Plus } from 'lucide-react'
 import { feature, mesh } from 'topojson-client'
 import type { Topology, GeometryCollection } from 'topojson-specification'
-import { ROUTES, TERRITORIES, type TerritoryId } from '@/lib/game/suikoden/map'
-import type { GameState } from '@/lib/game/suikoden/types'
+import { TERRITORY_BY_ID, ROUTES, TERRITORIES, type TerritoryId } from '@/lib/game/suikoden/map'
+import { activeStars } from '@/lib/game/suikoden/query'
+import type { GameState, Roster } from '@/lib/game/suikoden/types'
+import { useCheondo } from '../context'
+import { IconButton } from '../ui/Frame'
 import { alpha, INK } from '../ui/theme'
 import { clipToConvex, layoutLabels, polygonPath, type Box, type LabelItem, type Pt } from './geometry'
 
@@ -35,7 +39,7 @@ function subscribeHover(onChange: () => void): () => void {
   return () => media.removeEventListener('change', onChange)
 }
 
-const NEUTRAL = '#6d6a60'
+const NEUTRAL = '#7b776c'
 const NODE_R = { l: 6.5, m: 5.2, s: 4.2 } as const
 /** 세력권 반경(도) — 큰 도시일수록 넓게 물든다 */
 const REACH_DEG = { l: 11, m: 8.5, s: 7 } as const
@@ -44,7 +48,7 @@ const TOKEN_R = 15
 export interface MapMarker {
   territory: TerritoryId
   /** empty — 지키는 무장이 없는 우리 땅, lead — 소문·점괘로 알게 된 인물이 있는 땅 */
-  kind: 'party' | 'battle' | 'threat' | 'empty' | 'lead'
+  kind: 'party' | 'battle' | 'threat' | 'empty' | 'lead' | 'star'
   /** 일행 표지에 얹을 얼굴 */
   avatar?: string | null
   name?: string
@@ -85,6 +89,8 @@ interface WorldMapProps {
   /** 빈 성 표지 아래 글씨 */
   emptyLabel?: string
   className?: string
+  /** 확대·축소·제자리 버튼이 설 자리. 없으면 버튼을 두지 않는다 */
+  zoomClassName?: string
 }
 
 /** 첫 초점 배율 — 넓은 화면은 한 대륙, 좁은 화면은 한 나라 둘 정도가 보이게 */
@@ -93,7 +99,27 @@ function initialScale(width: number): number {
   return Math.max(1.6, Math.min(8, 313 / spanDeg))
 }
 
-export const WorldMap = memo(function WorldMap({ state, selected, onSelect, targets, markers, focus, labelOf, ownerName, home, inset, emptyLabel, className }: WorldMapProps) {
+/** 별 수를 적는 자리 — 땅 점의 오른쪽 */
+const STAR_X = 14
+/** 이름표와 표지 글자 크기 — 화면 기준 px */
+const LABEL_PX = 12
+/** 글자 둘레의 어두운 테 */
+const HALO = 'var(--color-cd-bg)'
+
+/** 아직 오지 않은 별이 머무는 땅마다 별 수를 단다 */
+export function starMarkers(state: GameState, roster: Roster): MapMarker[] {
+  const gathered = new Set(activeStars(state))
+  const count = new Map<TerritoryId, number>()
+  for (const id of state.destiny) {
+    if (gathered.has(id)) continue
+    const at = state.heroes[id]?.loc ?? roster.byId.get(id)?.home
+    if (at) count.set(at, (count.get(at) ?? 0) + 1)
+  }
+  return [...count].map(([territory, n]) => ({ territory, kind: 'star' as const, name: String(n) }))
+}
+
+export const WorldMap = memo(function WorldMap({ state, selected, onSelect, targets, markers, focus, labelOf, ownerName, home, inset, emptyLabel, className, zoomClassName }: WorldMapProps) {
+  const { T } = useCheondo()
   const wrapRef = useRef<HTMLDivElement>(null)
   const svgRef = useRef<SVGSVGElement>(null)
   const zoomRef = useRef<ZoomBehavior<SVGSVGElement, unknown> | null>(null)
@@ -210,12 +236,22 @@ export const WorldMap = memo(function WorldMap({ state, selected, onSelect, targ
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [geo, focus, focusOn])
 
+  const zoomBy = (factor: number) => {
+    if (svgRef.current && zoomRef.current) select(svgRef.current).interrupt().transition().duration(220).call(zoomRef.current.scaleBy, factor)
+  }
+  const recenter = () => {
+    const at = focus ?? home ?? selected
+    if (at) focusOn(at, initialScale(size.width), true)
+  }
+
   const ownerColor = useCallback((owner: string | null) => (owner ? state.factions[owner]?.color ?? NEUTRAL : null), [state.factions])
 
   const k = transform.k
   // 점 크기는 확대할수록 조금만 커진다
   const nodeScale = Math.pow(k, 0.3) / k
   const partyAt = markers?.find((m) => m.kind === 'party')?.territory ?? null
+
+  const starred = useMemo(() => new Set(markers?.filter((m) => m.kind === 'star').map((m) => m.territory)), [markers])
 
   // 이름표 자리 — 배율과 강조 대상이 바뀔 때만 다시 잡는다
   const labels = useMemo(() => {
@@ -232,16 +268,17 @@ export const WorldMap = memo(function WorldMap({ state, selected, onSelect, targ
       const base = NODE_R[t.size] * nodeScale
       const r = partyAt === t.id ? (TOKEN_R + 3) / k : isSel ? base * 2.6 : isTarget ? base * 2.2 : base * 1.2
       obstacles.push({ x0: x - r, y0: y - r, x1: x + r, y1: y + r })
+      if (starred.has(t.id)) obstacles.push({ x0: x + 6 / k, y0: y - 9 / k, x1: x + (STAR_X + 26) / k, y1: y + 9 / k })
       const priority = (isSel ? 100 : 0) + (isHome ? 90 : 0) + (isTarget ? 60 : 0) + (isPlayer ? 50 : 0) + (isCapital ? 30 : 0) + (t.size === 'l' ? 12 : t.size === 'm' ? 6 : 0)
       return { id: t.id, x, y, r, text: labelOf(t.id), priority, force: isSel || isHome || isTarget || isPlayer }
     })
     return layoutLabels(items, k, obstacles)
-  }, [geo, state.territories, state.factions, state.playerFaction, selected, targets, home, partyAt, k, nodeScale, labelOf])
+  }, [geo, state.territories, state.factions, state.playerFaction, selected, targets, home, partyAt, starred, k, nodeScale, labelOf])
 
   if (!geo) {
     return (
       <div ref={wrapRef} className={className} style={{ background: INK.ocean }}>
-        {failed && <p className="grid h-full place-items-center text-[12px]" style={{ color: INK.mute }}>—</p>}
+        {failed && <p className="grid h-full place-items-center text-sm text-cd-mute">—</p>}
       </div>
     )
   }
@@ -253,7 +290,7 @@ export const WorldMap = memo(function WorldMap({ state, selected, onSelect, targ
 
   return (
     <div ref={wrapRef} className={className} style={{ background: `radial-gradient(ellipse at 50% 40%, #10222a 0%, ${INK.ocean} 72%)`, position: 'relative', overflow: 'hidden' }}>
-      <svg ref={svgRef} width={size.width} height={size.height} className="block touch-none select-none" style={{ cursor: 'grab' }}>
+      <svg ref={svgRef} width={size.width} height={size.height} className="block cursor-grab touch-none select-none active:cursor-grabbing">
         <defs>
           <clipPath id="cheondo-land-clip"><path d={geo.land} /></clipPath>
           <clipPath id="cheondo-token-clip"><circle r={TOKEN_R - 2} /></clipPath>
@@ -293,7 +330,7 @@ export const WorldMap = memo(function WorldMap({ state, selected, onSelect, targ
               )
             })}
           </g>
-          <path d={geo.borders} fill="none" stroke={INK.landLine} strokeWidth={0.5 / k} pointerEvents="none" />
+          <path d={geo.borders} fill="none" stroke={INK.lineStrong} strokeWidth={0.5 / k} pointerEvents="none" />
           <path d={geo.land} fill="none" stroke="rgba(236,230,214,0.2)" strokeWidth={0.7 / k} pointerEvents="none" />
           {/* 길 */}
           <g pointerEvents="none">
@@ -331,22 +368,24 @@ export const WorldMap = memo(function WorldMap({ state, selected, onSelect, targ
                 onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onSelect(t.id) } }}
                 onMouseEnter={() => setHover(t.id)} onMouseLeave={() => setHover((h) => (h === t.id ? null : h))} style={{ cursor: 'pointer' }}>
                 <circle r={Math.max(r * 2.4, 12 / k)} fill="none" stroke={INK.goldBright} strokeWidth={2 / k} className="pointer-events-none opacity-0 group-focus-visible:opacity-100" />
-                <circle r={Math.max(r * 2.4, 12 / k)} fill="transparent" />
+                {/* 누르는 자리 — 손가락은 지름 44px, 마우스는 28px */}
+                <circle r={Math.max(r * 2.4, (canHover ? 14 : 22) / k)} fill="transparent" />
+                {hover === t.id && !isSel && <circle r={r * 1.9} fill="none" stroke={INK.goldBright} strokeWidth={1.4 / k} pointerEvents="none" />}
                 {isTarget && <circle r={r * 2.2} fill="none" stroke={INK.goldBright} strokeWidth={1.2 / k} strokeDasharray={`${2.5 / k} ${2 / k}`} className="cheondo-spin" />}
                 {isSel && <circle r={r * 2.6} fill="none" stroke={INK.goldBright} strokeWidth={1.4 / k} className="cheondo-pulse" />}
-                <circle r={r} fill={color} stroke={isPlayer ? INK.goldBright : '#0b0c0f'} strokeWidth={(isPlayer ? 1.6 : 1) / k} filter={isSel ? 'url(#cheondo-glow)' : undefined} />
-                {isCapital && <path d={starPath(r * 0.72)} fill="#0b0c0f" />}
-                {ts.threat && <circle cx={r * 1.1} cy={-r * 1.1} r={r * 0.55} fill={INK.seal} stroke="#0b0c0f" strokeWidth={0.6 / k} />}
+                <circle r={r} fill={color} stroke={isPlayer ? INK.goldBright : INK.bg} strokeWidth={(isPlayer ? 1.6 : 1) / k} filter={isSel ? 'url(#cheondo-glow)' : undefined} />
+                {isCapital && <path d={starPath(r * 0.72)} fill={INK.bg} />}
+                {ts.threat && <circle cx={r * 1.1} cy={-r * 1.1} r={r * 0.55} fill={INK.seal} stroke={INK.bg} strokeWidth={0.6 / k} />}
                 {label && (
                   <text
                     x={label.x - x}
                     y={label.y - y}
                     textAnchor={label.anchor}
                     dominantBaseline="central"
-                    fontSize={11 / k}
-                    fontWeight={isSel || isPlayer ? 800 : 600}
-                    fill={isSel ? INK.goldBright : isPlayer || isTarget ? INK.text : 'rgba(236,230,214,0.74)'}
-                    stroke="#07080a"
+                    fontSize={LABEL_PX / k}
+                    fontWeight={isSel || isPlayer ? 700 : 500}
+                    fill={isSel || hover === t.id ? INK.goldBright : isPlayer || isTarget ? INK.text : INK.sub}
+                    stroke={HALO}
                     strokeWidth={3 / k}
                     paintOrder="stroke"
                     pointerEvents="none"
@@ -367,7 +406,7 @@ export const WorldMap = memo(function WorldMap({ state, selected, onSelect, targ
               return (
                 <g key={`${m.kind}-${m.territory}`} transform={`translate(${x},${y}) scale(${1 / k})`} pointerEvents="none">
                   <circle r={TOKEN_R + 6} fill="none" stroke={INK.goldBright} strokeWidth={1.2} className="cheondo-pulse" />
-                  <circle r={TOKEN_R} fill="#0b0c0f" stroke={INK.goldBright} strokeWidth={2} />
+                  <circle r={TOKEN_R} fill={INK.bg} stroke={INK.goldBright} strokeWidth={2} />
                   {src ? (
                     <image href={src} x={-(TOKEN_R - 2)} y={-(TOKEN_R - 2)} width={(TOKEN_R - 2) * 2} height={(TOKEN_R - 2) * 2} clipPath="url(#cheondo-token-clip)" preserveAspectRatio="xMidYMid slice">
                       {m.name && <title>{m.name}</title>}
@@ -383,7 +422,14 @@ export const WorldMap = memo(function WorldMap({ state, selected, onSelect, targ
               return (
                 <g key={`${m.kind}-${m.territory}`} transform={`translate(${x},${y}) scale(${1 / k})`} pointerEvents="none">
                   <circle r={15} fill="none" stroke={INK.goldBright} strokeWidth={1.6} strokeDasharray="4 3" className="cheondo-spin" />
-                  {m.name && <text y={28} textAnchor="middle" fontSize={10} fontWeight={800} fill={INK.goldBright} stroke="#07080a" strokeWidth={3} paintOrder="stroke">{m.name}</text>}
+                  {m.name && <text y={28} textAnchor="middle" fontSize={LABEL_PX} fontWeight={600} fill={INK.goldBright} stroke={HALO} strokeWidth={3} paintOrder="stroke">{m.name}</text>}
+                </g>
+              )
+            }
+            if (m.kind === 'star') {
+              return (
+                <g key={`${m.kind}-${m.territory}`} transform={`translate(${x},${y}) scale(${1 / k})`} pointerEvents="none">
+                  <text x={partyAt === m.territory ? TOKEN_R + 6 : Math.max(STAR_X, NODE_R[TERRITORY_BY_ID[m.territory].size] * nodeScale * k + 7)} y={4} fontSize={LABEL_PX} fontWeight={600} fill={INK.goldBright} stroke={HALO} strokeWidth={3} paintOrder="stroke">★{m.name}</text>
                 </g>
               )
             }
@@ -392,7 +438,7 @@ export const WorldMap = memo(function WorldMap({ state, selected, onSelect, targ
               return (
                 <g key={`${m.kind}-${m.territory}`} transform={`translate(${x},${y}) scale(${1 / k})`} pointerEvents="none">
                   <circle r={13} fill="none" stroke={INK.sealBright} strokeWidth={1.6} strokeDasharray="3 3" />
-                  {emptyLabel && <text y={24} textAnchor="middle" fontSize={10} fontWeight={800} fill="#ffb8a6" stroke="#07080a" strokeWidth={3} paintOrder="stroke">{emptyLabel}</text>}
+                  {emptyLabel && <text y={24} textAnchor="middle" fontSize={LABEL_PX} fontWeight={600} fill={INK.sealBright} stroke={HALO} strokeWidth={3} paintOrder="stroke">{emptyLabel}</text>}
                 </g>
               )
             }
@@ -407,17 +453,21 @@ export const WorldMap = memo(function WorldMap({ state, selected, onSelect, targ
       </svg>
       {hovered && hoverPos && (
         <div
-          className="pointer-events-none absolute whitespace-nowrap border px-2.5 py-1.5 text-[12px]"
+          className="pointer-events-none absolute whitespace-nowrap rounded-control border border-cd-line bg-cd-raised px-3 py-1.5 text-sm text-cd-text"
           style={{
             left: Math.min(size.width - 160, Math.max(8, hoverPos[0] + 16)),
             top: Math.max(8, hoverPos[1] - 46),
-            background: 'rgba(10,11,14,0.94)',
-            borderColor: INK.line,
-            color: INK.text,
           }}
         >
           <div className="font-bold">{labelOf(hovered.id)}</div>
-          <div style={{ color: INK.sub }}>{ownerName ? ownerName(hovered.owner) : hovered.owner ?? '—'}</div>
+          <div className="text-cd-sub">{ownerName ? ownerName(hovered.owner) : hovered.owner ?? '—'}</div>
+        </div>
+      )}
+      {zoomClassName && (
+        <div className={`absolute flex gap-0.5 rounded-control border border-cd-line bg-cd-bg/90 p-0.5 ${zoomClassName}`}>
+          <IconButton dense label={T.zoomOut} disabled={k <= 1} onClick={() => zoomBy(1 / 1.6)} className="disabled:opacity-40"><Minus size={18} /></IconButton>
+          <IconButton dense label={T.zoomIn} disabled={k >= 12} onClick={() => zoomBy(1.6)} className="disabled:opacity-40"><Plus size={18} /></IconButton>
+          <IconButton dense label={T.recenter} onClick={recenter}><LocateFixed size={18} /></IconButton>
         </div>
       )}
     </div>

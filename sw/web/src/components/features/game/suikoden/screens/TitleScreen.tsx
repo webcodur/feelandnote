@@ -12,8 +12,8 @@ import type { SaveMeta } from '@/lib/game/suikoden/save'
 import { useCheondo } from '../context'
 import { num } from '../i18n'
 import { MusicSlot } from '../ui/Frame'
+import { isLayerOpen } from '../ui/layers'
 import { Portrait } from '../ui/HeroBits'
-import { INK } from '../ui/theme'
 
 interface TitleScreenProps {
   saveMeta: SaveMeta | null
@@ -63,7 +63,7 @@ export default function TitleScreen({ saveMeta, onContinue, onNew, onCodex, onHo
   // 위아래 화살표로 차림표를 오간다
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return
+      if (isLayerOpen() || (e.key !== 'ArrowDown' && e.key !== 'ArrowUp')) return
       const buttons = Array.from(listRef.current?.querySelectorAll('button') ?? [])
       if (buttons.length === 0) return
       e.preventDefault()
@@ -89,11 +89,11 @@ export default function TitleScreen({ saveMeta, onContinue, onNew, onCodex, onHo
           style={{ opacity: shown ? 1 : 0, transform: shown ? 'none' : 'translateY(8px)', transition: 'opacity 900ms ease-out, transform 900ms ease-out' }}
         >
           <div className="flex flex-col gap-3 pt-3 sm:pt-6">
-            <h1 className="text-5xl font-black leading-tight sm:text-7xl" style={{ color: INK.text }}>{T.appName}</h1>
-            <p className="text-[11px] font-bold tracking-[0.5em]" style={{ color: INK.gold }}>{T.appEn}</p>
-            <p className="max-w-[15rem] text-sm leading-relaxed sm:text-base" style={{ color: INK.text }}>{T.tagline}</p>
-            <p className="mt-2 inline-flex w-fit items-center gap-2 border px-2.5 py-1 text-[11px] font-semibold" style={{ borderColor: INK.line, color: INK.sub, background: 'rgba(8,9,12,0.6)' }}>
-              <span aria-hidden style={{ color: INK.goldBright }}>✦</span>
+            <h1 className="text-5xl font-bold leading-tight sm:text-7xl text-cd-text">{T.appName}</h1>
+            <p className="text-sm font-medium text-cd-gold">{T.appEn}</p>
+            <p className="max-w-[15rem] text-sm leading-relaxed sm:text-base text-cd-text">{T.tagline}</p>
+            <p className="mt-2 inline-flex w-fit items-center gap-2 rounded-full border border-cd-line bg-cd-bg/70 px-3 py-1 text-xs text-cd-sub">
+              <Star size={12} className="text-cd-gold" aria-hidden />
               {T.rosterCount(num(locale, roster.heroes.length))}
             </p>
           </div>
@@ -114,17 +114,17 @@ export default function TitleScreen({ saveMeta, onContinue, onNew, onCodex, onHo
                 type="button"
                 autoFocus={item.primary}
                 onClick={() => { sfx(item.key === 'exit' ? 'click' : 'confirm'); item.onClick() }}
-                className={`group flex items-center gap-4 border px-4 py-3 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#f3d57a] ${item.primary ? 'border-[#d4af37]/70 bg-[#d4af37]/[0.12] hover:bg-[#d4af37]/25 hover:border-[#f3d57a]' : 'border-white/10 bg-black/35 hover:border-[#d4af37]/60 hover:bg-black/55'}`}
+                className={`group flex min-h-16 items-center gap-4 rounded-control border px-4 py-2.5 text-left ${item.primary ? 'border-cd-gold bg-cd-gold/20 hover:border-cd-gold-bright hover:bg-cd-gold/35' : 'border-cd-hair bg-cd-bg/70 hover:border-cd-gold hover:bg-cd-raised'}`}
               >
                 <span
                   aria-hidden
-                  className={`grid h-10 w-10 shrink-0 place-items-center border text-lg font-black ${item.primary ? 'border-[#f3d57a] text-[#f3d57a]' : 'border-white/15 text-[#a8a293] group-hover:border-[#d4af37]/70 group-hover:text-[#f3d57a]'}`}
+                  className={`grid size-10 shrink-0 place-items-center ${item.primary ? 'text-cd-gold-bright' : 'text-cd-sub group-hover:text-cd-gold-bright'}`}
                 >
                   <Icon size={22} />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className={`block text-[15px] font-extrabold ${item.primary ? 'text-[#f3d57a]' : 'text-[#ece6d6] group-hover:text-[#f3d57a]'}`}>{item.label}</span>
-                  <span className="block truncate text-[12px]" style={{ color: INK.sub }}>{item.sub}</span>
+                  <span className={`block text-base font-bold ${item.primary ? 'text-cd-gold-bright' : 'text-cd-text group-hover:text-cd-gold-bright'}`}>{item.label}</span>
+                  <span className="block truncate text-sm text-cd-sub">{item.sub}</span>
                 </span>
                 {lord && <Portrait hero={lord} size={40} ring priority />}
               </button>

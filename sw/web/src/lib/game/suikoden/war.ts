@@ -1,11 +1,12 @@
 // 천도 v2 — 출진과 전후 처리: 점령·퇴각·포로·세력 멸망
 
 import { autoResolve, createBattle, pickDefenders } from './battle'
-import { BATTLE, FAME_GAIN, RECRUIT } from './constants'
+import { BATTLE, FAME_GAIN, RECRUIT, SIEGE } from './constants'
 import { isAdjacent, neighborsOf, type TerritoryId } from './map'
+import { passMandate } from './mandate'
 import { addFame, checkOutcome, clamp, ensureHero, fixGovernor, gainXp, joinFaction, pushEvent, pushLog, releaseHero, setOwner } from './mutate'
 import {
-  heroMaxTroops, isAlliedOrTruce, marchableNeighbors, membersOf, officersAt, PLAYER_ID, territoriesOf,
+  heroMaxTroops, isAlliedOrTruce, marchableNeighbors, membersOf, officersAt, PLAYER_ID, rivalCapital, starOf, territoriesOf,
 } from './query'
 import { chance, rand } from './rng'
 import type { BattleSide, GameEvent, GameState, Hero, HeroState, Roster } from './types'
@@ -20,15 +21,17 @@ export function checkAttack(state: GameState, factionId: string, from: Territory
   const dst = state.territories[to]
   if (src.owner !== factionId) return { ok: false, code: 'not_own_territory' }
   if (dst.owner === factionId) return { ok: false, code: 'own_target' }
-  if (!isAdjacent(from, to)) return { ok: false, code: 'not_adjacent' }
-  if (!marchableNeighbors(state, from).includes(to)) return { ok: false, code: 'need_shipyard' }
+  const expedition = factionId === PLAYER_ID && rivalCapital(state) === to
+  if (!expedition && !isAdjacent(from, to)) return { ok: false, code: 'not_adjacent' }
+  if (!expedition && !marchableNeighbors(state, from).includes(to)) return { ok: false, code: 'need_shipyard' }
   if (dst.owner && isAlliedOrTruce(state, factionId, dst.owner)) return { ok: false, code: 'treaty' }
   return { ok: true, code: 'ok' }
 }
 
-/** 출진할 수 있는 무장(아직 움직이지 않았고 병력이 있는) */
-export function sortieCandidates(state: GameState, factionId: string, from: TerritoryId): HeroState[] {
-  return officersAt(state, from, factionId).filter((h) => !h.acted && h.troops >= BATTLE.minTroopsToFight)
+/** 출진할 수 있는 무장(아직 움직이지 않았고 병력이 있는). 패자의 도읍을 치는 결전에는 온 땅의 무장이 나설 수 있다 */
+export function sortieCandidates(state: GameState, factionId: string, from: TerritoryId, to?: TerritoryId): HeroState[] {
+  const all = to !== undefined && factionId === PLAYER_ID && rivalCapital(state) === to
+  return (all ? membersOf(state, factionId) : officersAt(state, from, factionId)).filter((h) => !h.acted && h.troops >= BATTLE.minTroopsToFight)
 }
 
 function markSortie(state: GameState, factionId: string, ids: string[]): void {
@@ -48,18 +51,26 @@ export function sortieFood(state: GameState, ids: string[]): number {
   return Math.round(ids.reduce((sum, id) => sum + (state.heroes[id]?.troops ?? 0), 0) * BATTLE.supplyPerTroop)
 }
 
+/** 공성 병기 값 — 성벽이 높을수록 비싸다 */
+export function siegeCost(state: GameState, to: TerritoryId): number {
+  return Math.max(SIEGE.minGold, Math.round(state.territories[to].walls * SIEGE.goldPerWall))
+}
+
 /** 플레이어 출진 — 전투 화면이 열린다 */
-export function launchPlayerAttack(state: GameState, roster: Roster, from: TerritoryId, to: TerritoryId, heroIds: string[]): AttackCheck {
+export function launchPlayerAttack(state: GameState, roster: Roster, from: TerritoryId, to: TerritoryId, heroIds: string[], siege = false): AttackCheck {
   const check = checkAttack(state, PLAYER_ID, from, to)
   if (!check.ok) return check
-  const ready = new Set(sortieCandidates(state, PLAYER_ID, from).map((h) => h.id))
+  const ready = new Set(sortieCandidates(state, PLAYER_ID, from, to).map((h) => h.id))
   const ids = heroIds.filter((id) => ready.has(id)).slice(0, BATTLE.maxUnits)
   if (ids.length === 0) return { ok: false, code: 'no_units' }
   if (state.factions[PLAYER_ID].food < sortieFood(state, ids)) return { ok: false, code: 'not_enough_food' }
+  const cost = siege ? siegeCost(state, to) : 0
+  if (state.factions[PLAYER_ID].gold < cost) return { ok: false, code: 'not_enough_gold' }
+  state.factions[PLAYER_ID].gold -= cost
   markSortie(state, PLAYER_ID, ids)
   const defender = state.territories[to].owner
   state.battle = createBattle(state, roster, {
-    territory: to, from, attacker: PLAYER_ID, defender, attackerIds: ids, playerSide: 'attacker', kind: 'invasion',
+    territory: to, from, attacker: PLAYER_ID, defender, attackerIds: ids, playerSide: 'attacker', kind: 'invasion', siege,
   })
   if (defender) {
     // 침공당한 쪽은 플레이어를 원망한다
@@ -73,19 +84,22 @@ export function launchPlayerAttack(state: GameState, roster: Roster, from: Terri
 }
 
 /** AI 출진. 플레이어 영토면 침공 사건을 남기고, 아니면 그 자리에서 결판낸다 */
-export function launchAiAttack(state: GameState, roster: Roster, factionId: string, from: TerritoryId, to: TerritoryId, heroIds: string[]): void {
+export function launchAiAttack(state: GameState, roster: Roster, factionId: string, from: TerritoryId, to: TerritoryId, heroIds: string[], siege = false): void {
   const check = checkAttack(state, factionId, from, to)
   if (!check.ok || heroIds.length === 0) return
   if (state.factions[factionId].food < sortieFood(state, heroIds)) return
+  const cost = siege ? siegeCost(state, to) : 0
+  if (state.factions[factionId].gold < cost) return
+  state.factions[factionId].gold -= cost
   markSortie(state, factionId, heroIds)
   const defender = state.territories[to].owner
   if (defender === PLAYER_ID) {
-    pushEvent(state, { kind: 'invaded', territory: to, from, factionId, attackers: heroIds })
+    pushEvent(state, { kind: 'invaded', territory: to, from, factionId, attackers: heroIds, siege })
     pushLog(state, 'invaded', { faction: factionId, at: to, from }, true)
     return
   }
   const battle = createBattle(state, roster, {
-    territory: to, from, attacker: factionId, defender, attackerIds: heroIds, playerSide: null, kind: 'invasion',
+    territory: to, from, attacker: factionId, defender, attackerIds: heroIds, playerSide: null, kind: 'invasion', siege,
   })
   autoResolve(battle, state)
   state.battle = battle
@@ -112,6 +126,7 @@ export function openInvasion(state: GameState, roster: Roster, event: GameEvent,
     attackerIds: attackers,
     playerSide: command ? 'defender' : null,
     kind: 'invasion',
+    siege: event.siege,
   })
   state.battle = battle
   if (!command) {
@@ -155,7 +170,6 @@ function imprison(state: GameState, hero: Hero, captor: string, at: TerritoryId)
   hs.loc = state.territories[at].owner === captor ? at : state.factions[captor]?.capital ?? at
   hs.acted = true
   for (const t of Object.values(state.territories)) if (t.governor === hero.id) t.governor = null
-  if (hs.star !== null && hs.formerFaction === PLAYER_ID) hs.star = null
 }
 
 /** AI는 붙잡은 포로를 바로 등용하거나 가두거나 풀어 준다 */
@@ -191,6 +205,7 @@ export function prisonerRecruitChance(state: GameState, roster: Roster, captor: 
   const lord = roster.byId.get(f.lordId)
   const p = RECRUIT.prisonerBase
     + (100 - hs.loyalty) * 0.005
+    + (captor === PLAYER_ID && starOf(state, hero.id) !== null ? RECRUIT.star : 0)
     + f.fame * 0.0002
     + (lord?.stats.charm ?? 50) * 0.002
     - hero.stats.loyalty * 0.003
@@ -252,6 +267,7 @@ export function checkFactionFall(state: GameState, roster: Roster): void {
       }
     }
     for (const other of Object.values(state.factions)) delete other.treaties[f.id]
+    passMandate(state, roster)
     pushLog(state, 'faction_fell', { faction: f.id, lord: f.lordId }, true)
     if (state.playerFaction) pushEvent(state, { kind: 'faction_fell', factionId: f.id, heroId: f.lordId })
   }
@@ -334,6 +350,7 @@ export function finishBattle(state: GameState, roster: Roster): BattleSummary | 
         else if (!isPlayerLord) { imprison(state, hero, attackerFaction, b.territory); captured.push(hero.id) }
       }
     }
+    if (attackerFaction === PLAYER_ID && state.mandate && rivalCapital(state) === b.territory) state.mandate.won = true
     setOwner(state, b.territory, attackerFaction)
     t.order = Math.max(10, t.order - 10)
     t.population = Math.round(t.population * 0.95)
@@ -361,9 +378,9 @@ export function finishBattle(state: GameState, roster: Roster): BattleSummary | 
       // 향병이 버텨 냈다 — 향병 수가 줄어든 만큼 다음엔 쉽다
       const militiaLeft = b.units.filter((u) => u.militia && u.side === 'defender').reduce((s, u) => s + u.troops, 0)
       t.militia = Math.max(0, militiaLeft)
-    } else {
-      t.walls = Math.min(t.walls, b.walls)
     }
+    // 막아 내도 성벽은 상한다 — 거듭 치면 무너진다
+    t.walls = Math.round(Math.min(t.walls, b.walls) * BATTLE.repelledWalls)
     if (defenderFaction) addFame(state, defenderFaction, FAME_GAIN.battleWin)
     if (attackerFaction) addFame(state, attackerFaction, FAME_GAIN.battleLose)
     pushLog(state, 'repelled', { faction: attackerFaction ?? '', at: b.territory, defender: defenderFaction ?? '' }, mine)
@@ -386,6 +403,8 @@ export function finishBattle(state: GameState, roster: Roster): BattleSummary | 
   for (const id of [attackerFaction, defenderFaction]) if (id) fixGovernor(state, roster, state.factions[id]?.capital ?? b.territory)
 
   state.battle = null
+  // 직접 지휘한 수비전은 전투 국면으로 들어왔다 — 되돌리지 않으면 달도 사건도 더 넘어가지 않는다
+  if (state.phase === 'battle') state.phase = 'strategy'
   checkFactionFall(state, roster)
   // 플레이어가 낀 싸움이면 그 자리에서 판정한다 — 마지막 적을 꺾었거나 마지막 땅을 잃었으면 곧바로 결과 화면
   if (mine) checkOutcome(state)

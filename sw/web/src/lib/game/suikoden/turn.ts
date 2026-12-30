@@ -4,13 +4,14 @@ import { aiRelations, aiTurn } from './ai'
 import { runDelegation } from './commands'
 import { factionLedger, foodBuyPrice, type FactionLedger } from './economy'
 import {
-  BUILDING_EFFECT, calendarOf, DEV_MAX, ECONOMY, FAME_RANKS, GRADE_INFO, LOYALTY, THREATS, TERRITORY_PRESET, WOUND_HEAL,
+  BUILDING_EFFECT, calendarOf, DEV_MAX, ECONOMY, FAME_RANKS, GRADE_INFO, LOYALTY, SEEK, THREATS, TERRITORY_PRESET, WOUND_HEAL,
 } from './constants'
+import { updateStars } from './destiny'
+import { updateMandate } from './mandate'
 import { TERRITORY_BY_ID } from './map'
 import { addFame, checkOutcome, clamp, pushEvent, pushLog, releaseHero, fixGovernor } from './mutate'
-import { activeStars, fameRank, hasBuilding, heroMaxTroops, membersOf, PLAYER_ID, territoriesOf, freeHeroesAt } from './query'
+import { fameRank, hasBuilding, heroMaxTroops, membersOf, PLAYER_ID, starOf, territoriesOf, freeHeroesAt } from './query'
 import { chance, pick, pickWeighted, randInt, shuffleInPlace } from './rng'
-import { STAR_COUNT } from './stars'
 import type { GameState, Roster, ThreatType } from './types'
 
 // 판정은 싸움·항복 뒤에도 부르므로 mutate에 둔다. 예전처럼 여기서도 꺼내 쓸 수 있게 다시 내보낸다
@@ -130,7 +131,7 @@ function updateHeroes(state: GameState, roster: Roster): void {
       const target = 68 + ((lord?.stats.charm ?? 50) - 50) * 0.3 + (f ? f.fame / 60 : 0) + (hero.stats.loyalty - 60) * 0.2
       if (hs.loyalty < target) hs.loyalty = Math.min(100, hs.loyalty + LOYALTY.drift)
       else if (hs.loyalty > target + 5) hs.loyalty = Math.max(0, hs.loyalty - LOYALTY.drift)
-      if (hs.loyalty < LOYALTY.defectBelow && chance(state, LOYALTY.defectChance)) {
+      if (hs.loyalty < LOYALTY.defectBelow && !(f?.isPlayer && starOf(state, hs.id) !== null) && chance(state, LOYALTY.defectChance)) {
         const wasPlayer = hs.faction === PLAYER_ID
         const factionId = hs.faction
         releaseHero(state, hero)
@@ -171,10 +172,10 @@ function monthlyEvents(state: GameState, roster: Roster): void {
       for (const t of Object.values(state.territories)) {
         if (t.owner && t.owner !== PLAYER_ID) continue
         for (const h of freeHeroesAt(state, roster, t.id)) {
-          if (GRADE_INFO[h.grade].fameReq <= player.fame + 60) pool.push(h)
+          if (starOf(state, h.id) !== null || GRADE_INFO[h.grade].fameReq <= player.fame + 60) pool.push(h)
         }
       }
-      const visitor = pickWeighted(state, pool, (h) => 0.2 + h.renown)
+      const visitor = pickWeighted(state, pool, (h) => (0.2 + h.renown) * (starOf(state, h.id) !== null ? SEEK.pull : 1))
       if (visitor) pushEvent(state, { kind: 'visitor', heroId: visitor.id, territory: at.id })
     }
     // 충성이 흔들리는 무장
@@ -184,12 +185,8 @@ function monthlyEvents(state: GameState, roster: Roster): void {
       pushEvent(state, { kind: 'discontent', heroId: hs.id })
       break
     }
-    // 108성 집결
-    if (state.stats.stars108 === null && activeStars(state, PLAYER_ID).length >= STAR_COUNT) {
-      state.stats.stars108 = state.turn
-      pushEvent(state, { kind: 'stars108' })
-      pushLog(state, 'stars108', {}, true)
-    }
+    updateStars(state)
+    updateMandate(state, roster)
     // 명성 칭호
     const rank = fameRank(player.fame)
     if (rank > state.stats.fameRank) {

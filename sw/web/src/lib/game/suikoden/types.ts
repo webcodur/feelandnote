@@ -49,7 +49,6 @@ export interface HeroState {
   level: number
   acted: boolean
   task: OfficerTask | null
-  star: number | null
   joinedTurn: number
   recruitAfter?: number
   formerFaction?: string | null
@@ -86,7 +85,6 @@ export interface FactionState {
   treaties: Record<string, { kind: 'alliance' | 'ceasefire'; until: number }>
   discovered: Record<string, number>
   alive: boolean
-  stars: string[]
   fallenTurn: number | null
   foundedTurn: number
   lastSortie: number
@@ -112,6 +110,10 @@ export interface WanderState {
   met: string[]
   turns: number
   lead?: { heroId: string; at: TerritoryId } | null
+  /** 사람을 만나지 못하고 보낸 달 */
+  dry?: number
+  /** 마지막 땅을 잃고 다시 나선 길이면 그 땅 */
+  exiledFrom?: TerritoryId
 }
 export interface LogEntry {
   turn: number
@@ -123,26 +125,32 @@ export interface GameEvent {
   id: number
   turn: number
   resolved: boolean
-  kind: 'invaded' | 'prisoners' | 'visitor' | 'discontent' | 'proposal' | 'faction_fell' | 'defected' | 'stars108'
+  kind: 'invaded' | 'prisoners' | 'visitor' | 'discontent' | 'proposal' | 'faction_fell' | 'defected' | 'stars' | 'mandate'
   territory?: TerritoryId
   from?: TerritoryId
   factionId?: string
-  attackers?: string[]
+  attackers?: string[]; siege?: boolean
   prisoners?: string[]
   heroId?: string
   heroes?: string[]
   code?: string
   amount?: number
 }
-export type Outcome = { kind: 'unified' | 'fallen' | 'timeout'; turn: number }
+export type Outcome = { kind: 'unified' | 'mandate' | 'fallen' | 'timeout'; turn: number }
 export interface GameState {
-  version: 2
+  version: 3
   seed: number
   rngState: number
   turn: number
   difficulty: Difficulty
   phase: 'wander' | 'strategy' | 'battle' | 'result'
   lordId: string
+  /** 별의 주인. destiny[0]은 주군(천괴성), 1~35 천강성, 36~107 지살성 */
+  destiny: string[]
+  /** 천명이 내린 뒤 — 맞서 이겨야 할 패자 */
+  mandate: { turn: number; rivalId: string; won?: boolean } | null
+  /** 별을 찾아 사람을 보낸 마지막 달 */
+  lastSeek: number
   playerFaction: string | null
   wander: WanderState | null
   territories: Record<TerritoryId, TerritoryState>
@@ -155,7 +163,7 @@ export interface GameState {
   log: LogEntry[]
   report: { turn: number; income: { gold: number; food: number }; expense: { gold: number; food: number }; entries: LogEntry[] } | null
   outcome: Outcome | null
-  stats: { battlesWon: number; battlesLost: number; recruited: number; conquered: number; maxTerritories: number; stars108: number | null; fameRank: number }
+  stats: { battlesWon: number; battlesLost: number; recruited: number; conquered: number; maxTerritories: number; starPeak: number; exiles: number; fameRank: number }
   settings: { battleSpeed: 1 | 2 | 3; autoBattle: boolean }
   rosterSize: number
 }

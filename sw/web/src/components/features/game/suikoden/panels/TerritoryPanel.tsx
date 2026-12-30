@@ -6,10 +6,10 @@
 
 import { MapPin } from 'lucide-react'
 
-import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
-  ArrowLeft, Beer, Castle, Coins, Crown, Drama, Gift, GraduationCap, Hammer, HandHeart, Landmark, MoveRight,
-  Search, ShieldAlert, Ship, Sprout, Store, Swords, Target, Tent, UserCheck, UserPlus, Wheat, X,
+  ArrowLeft, Beer, Castle, Coins, Crown, Drama, Gift, GraduationCap, Hammer, HandHeart, Handshake, Landmark, MoveRight,
+  Search, ShieldAlert, Ship, Sprout, Store, Swords, Target, Tent, UserCheck, UserPlus, UsersRound, Wheat, X,
 } from 'lucide-react'
 import { defensePower } from '@/lib/game/suikoden/ai'
 import { pickDefenders } from '@/lib/game/suikoden/battle'
@@ -19,16 +19,17 @@ import {
 import { BUILDINGS, COMMANDS, DEV_MAX, GRADE_INFO, BUILDING_EFFECT, LOYALTY } from '@/lib/game/suikoden/constants'
 import { isSeaRoute, neighborsOf, REGIONS, TERRITORY_BY_ID, type TerritoryId } from '@/lib/game/suikoden/map'
 import {
-  canBuildHere, freeHeroesAt, hasBuilding, heroMaxTroops, marchableNeighbors, officersAt, PLAYER_ID,
+  canBuildHere, freeHeroesAt, hasBuilding, heroMaxTroops, marchableNeighbors, officersAt, PLAYER_ID, sortieTargets, starOf, usedSlots,
 } from '@/lib/game/suikoden/query'
 import { territoryIncome } from '@/lib/game/suikoden/turn'
 import type { BuildingType, GameState, Hero, HeroState } from '@/lib/game/suikoden/types'
 import { sortieCandidates } from '@/lib/game/suikoden/war'
 import { makeNames, useCheondo } from '../context'
 import { num } from '../i18n'
-import { Chip, GameButton, Meter, Seal } from '../ui/Frame'
+import { Chip, CommandTile, GameButton, Heading, IconButton, Meter, Seal, Toggle } from '../ui/Frame'
+import { isLayerOpen } from '../ui/layers'
 import { territoryArt } from '../ui/art'
-import { ClassBadge, GradeBadge, Portrait } from '../ui/HeroBits'
+import { ClassBadge, GradeBadge, Portrait, StarBadge } from '../ui/HeroBits'
 import { INK } from '../ui/theme'
 import { resultToast } from './resultText'
 
@@ -44,8 +45,8 @@ interface TerritoryPanelProps {
 }
 
 export const BUILDING_ICON: Record<BuildingType, ReactNode> = {
-  farmland: <Wheat size={15} />, market: <Store size={15} />, barracks: <Tent size={15} />, fortress: <Castle size={15} />,
-  tavern: <Beer size={15} />, academy: <GraduationCap size={15} />, temple: <Landmark size={15} />, theater: <Drama size={15} />, shipyard: <Ship size={15} />,
+  farmland: <Wheat size={16} />, market: <Store size={16} />, barracks: <Tent size={16} />, fortress: <Castle size={16} />,
+  tavern: <Beer size={16} />, academy: <GraduationCap size={16} />, temple: <Landmark size={16} />, theater: <Drama size={16} />, shipyard: <Ship size={16} />,
 }
 
 type Mode =
@@ -76,18 +77,18 @@ export default function TerritoryPanel({ game, territory, act, onSortie, onDiplo
             <span aria-hidden className="pointer-events-none absolute inset-0" style={{ background: 'linear-gradient(90deg, rgba(13,15,19,0.96) 0%, rgba(13,15,19,0.75) 45%, rgba(13,15,19,0.35) 100%), linear-gradient(0deg, rgba(13,15,19,0.9), transparent 60%)' }} />
           </>
         )}
-        {owner ? <Seal color={owner.color} text={roster.byId.get(owner.lordId)?.name ?? '?'} size={34} className="relative" /> : <span className="relative grid h-[34px] w-[34px] place-items-center border text-sm font-black" style={{ borderColor: INK.line, color: INK.mute, background: 'rgba(13,15,19,0.8)' }} aria-hidden><MapPin size={18} /></span>}
+        {owner ? <Seal color={owner.color} text={roster.byId.get(owner.lordId)?.name ?? '?'} size={34} className="relative" /> : <span className="relative grid size-[34px] place-items-center rounded-control border text-sm font-bold" style={{ borderColor: INK.line, color: INK.mute, background: 'rgba(13,15,19,0.8)' }} aria-hidden><MapPin size={18} /></span>}
         <div className="relative min-w-0 flex-1">
-          <p className="text-[11px] font-bold" style={{ color: INK.gold }}>{REGIONS[def.region][locale]}{isCapital ? ` · ${T.territory.capital}` : ''}</p>
-          <h2 className="truncate text-xl font-black leading-tight" style={{ color: INK.text }}>{names.territory(territory)}</h2>
-          <p className="truncate text-[12px]" style={{ color: INK.sub }}>{owner ? (isMine ? T.ours : names.faction(owner.id)) : T.neutral}</p>
+          <Heading>{REGIONS[def.region][locale]}{isCapital ? ` · ${T.territory.capital}` : ''}</Heading>
+          <h2 className="truncate text-xl font-bold leading-tight text-cd-text">{names.territory(territory)}</h2>
+          <p className="truncate text-sm text-cd-sub">{owner ? (isMine ? T.ours : names.faction(owner.id)) : T.neutral}</p>
         </div>
-        <button type="button" onClick={onClose} aria-label={T.close} className="relative grid h-8 w-8 place-items-center text-[#a8a293] hover:bg-white/[0.06] hover:text-[#f3d57a]"><X size={16} /></button>
+        <IconButton label={T.close} onClick={onClose} className="relative -mr-2 -mt-1 bg-cd-panel/60"><X size={18} /></IconButton>
       </div>
       {/* 휴대폰 아래 가장자리(홈 표시줄)에 마지막 줄이 붙지 않게 조금 띄운다 */}
       <div className="min-h-0 flex-1 overflow-y-auto max-md:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         {isMine ? (
-          <OwnTerritory game={game} territory={territory} act={act} onSortie={onSortie} names={names} />
+          <OwnTerritory key={territory} game={game} territory={territory} act={act} onSortie={onSortie} names={names} />
         ) : (
           <ForeignTerritory game={game} territory={territory} onSortie={onSortie} onDiplomacy={onDiplomacy} names={names} />
         )}
@@ -101,33 +102,34 @@ export default function TerritoryPanel({ game, territory, act, onSortie, onDiplo
 function StatCell({ label, value, max, color, hint }: { label: string; value: number; max?: number; color?: string; hint?: string }) {
   const { locale } = useCheondo()
   return (
-    <div className="border px-2.5 py-2" style={{ borderColor: INK.line }} title={hint}>
+    <div className="rounded-control border border-cd-hair bg-white/[0.025] px-2.5 py-2" title={hint}>
       <div className="flex items-baseline justify-between gap-1">
-        <span className="text-[10px] font-semibold" style={{ color: INK.mute }}>{label}</span>
-        <span className="text-[13px] font-bold tabular-nums" style={{ color: INK.text }}>{num(locale, value)}</span>
+        <span className="shrink-0 text-xs text-cd-sub">{label}</span>
+        <span className="truncate text-sm font-semibold tabular-nums text-cd-text">{num(locale, value)}</span>
       </div>
-      {max !== undefined && <Meter value={value} max={max} color={color} className="mt-1.5" height={3} />}
+      {max !== undefined && <Meter value={value} max={max} color={color} className="mt-1.5" height={4} />}
     </div>
   )
 }
 
-function OfficerRow({ hero, hs, right, onClick, dim }: { hero: Hero; hs: HeroState; right?: ReactNode; onClick?: () => void; dim?: boolean }) {
+function OfficerRow({ hero, hs, right, onClick, dim, lead, actLabel }: { hero: Hero; hs: HeroState; right?: ReactNode; onClick?: () => void; dim?: boolean; /** 이름 앞에 붙는 작은 표지 */ lead?: ReactNode; actLabel?: string }) {
   const { T, locale, openHero } = useCheondo()
   return (
-    <div className={`flex items-center gap-2.5 border px-2 py-1.5 ${dim ? 'opacity-55' : ''}`} style={{ borderColor: 'rgba(236,230,214,0.06)' }}>
-      <button type="button" onClick={() => openHero(hero.id)} className="shrink-0" aria-label={hero.name}>
-        <Portrait hero={hero} size={36} ring={hs.status === 'lord'} />
+    <div className={`flex items-center gap-1 rounded-control border border-cd-hair bg-white/[0.02] pr-1.5 ${dim ? 'opacity-60' : ''} has-[button[data-row]:hover]:border-cd-gold/70 has-[button[data-row]:hover]:bg-cd-gold/[0.08]`}>
+      <button type="button" onClick={() => openHero(hero.id)} className="grid size-13 shrink-0 place-items-center rounded-control hover:brightness-125" aria-label={hero.name} title={hero.name}>
+        <Portrait hero={hero} size={40} ring={hs.status === 'lord'} />
       </button>
-      <button type="button" onClick={onClick ?? (() => openHero(hero.id))} className="min-w-0 flex-1 text-left">
+      <button type="button" data-row onClick={onClick ?? (() => openHero(hero.id))} aria-label={actLabel} className="min-w-0 flex-1 self-stretch rounded-control py-1.5 text-left">
         <span className="flex items-center gap-1.5">
-          <span className="truncate text-[13px] font-bold" style={{ color: INK.text }}>{hero.name}</span>
+          {lead}
+          <span className="truncate text-sm font-semibold text-cd-text">{hero.name}</span>
           <GradeBadge grade={hero.grade} />
-          <ClassBadge cls={hero.cls} />
+          <ClassBadge cls={hero.cls} className="shrink-0" />
         </span>
-        <span className="flex items-center gap-2 text-[11px]" style={{ color: INK.sub }}>
-          <span className="tabular-nums">{T.officer.troops} {num(locale, hs.troops)}</span>
-          <span className="tabular-nums" style={{ color: hs.loyalty < 40 ? INK.sealBright : INK.sub }}>{T.officer.loyalty} {hs.loyalty}</span>
-          {hs.wound > 0 && <span style={{ color: INK.sealBright }}>{T.officer.wound} {hs.wound}</span>}
+        <span className="mt-0.5 flex items-center gap-2 whitespace-nowrap text-xs tabular-nums text-cd-sub">
+          <span>{T.officer.troops} {num(locale, hs.troops)}</span>
+          {hs.status !== 'lord' && <span className={hs.loyalty < 40 ? 'text-cd-seal-bright' : undefined}>{T.officer.loyalty} {hs.loyalty}</span>}
+          {hs.wound > 0 && <span className="text-cd-seal-bright">{T.officer.wound} {hs.wound}</span>}
         </span>
       </button>
       {right}
@@ -137,8 +139,11 @@ function OfficerRow({ hero, hs, right, onClick, dim }: { hero: Hero; hs: HeroSta
 
 // ── 우리 땅 ──
 
+/** 그 사람만의 사정이라 다음 사람으로 넘어가면 되는 거절 */
+const PERSONAL_STOPS = new Set(['troops_full', 'training_max', 'no_troops', 'already_acted'])
+
 function OwnTerritory({ game, territory, act, onSortie, names }: { game: GameState; territory: TerritoryId; act: Act; onSortie: (target: TerritoryId, from?: TerritoryId) => void; names: ReturnType<typeof makeNames> }) {
-  const { T, locale, roster, toast, sfx } = useCheondo()
+  const { T, roster, toast, sfx } = useCheondo()
   const [mode, setMode] = useState<Mode>(null)
   const t = game.territories[territory]
   const f = game.factions[PLAYER_ID]
@@ -166,6 +171,27 @@ function OwnTerritory({ game, territory, act, onSortie, names }: { game: GameSta
     return r
   }
 
+  /** 여러 사람에게 한꺼번에 — 한도에 닿거나 금·군량이 떨어지면 거기서 멈춘다 */
+  const runAll = (task: DevTask | 'search', heroIds: string[]) => {
+    let done = 0
+    let found = 0
+    let stop = 'default'
+    act((draft) => {
+      for (const heroId of heroIds) {
+        if (task === 'search' && freeHeroesAt(draft, roster, territory).every((h) => draft.factions[PLAYER_ID].discovered[h.id] !== undefined)) break
+        const r = runCommand(draft, roster, PLAYER_ID, task === 'search' ? { kind: 'search', heroId } : { kind: task, heroId })
+        if (r.ok) { done++; found += r.found?.length ?? 0; continue }
+        stop = r.code
+        if (!PERSONAL_STOPS.has(r.code)) break
+      }
+      return { ok: done > 0, code: stop }
+    })
+    if (done === 0) { toast(T.toast.errors[stop] ?? T.toast.errors.default, 'bad'); sfx('lose'); return }
+    toast(task === 'search' ? `${T.commands.allDone(T.commands.search, done)} ${found > 0 ? T.commands.allFound(found) : T.toast.search_none}` : T.commands.allDone(T.commands[task], done), 'good')
+    sfx(found > 0 ? 'reveal' : 'confirm')
+  }
+  const leavePicker = useCallback(() => setMode(null), [])
+
   if (mode) {
     return (
       <CommandPicker
@@ -175,119 +201,123 @@ function OwnTerritory({ game, territory, act, onSortie, names }: { game: GameSta
         idle={idle}
         known={known}
         onRun={run}
-        onBack={() => setMode(null)}
+        onRunAll={runAll}
+        onBack={leavePicker}
         names={names}
       />
     )
   }
 
-  const cmd = (kind: DevTask | 'search' | 'recruit' | 'move' | 'build' | 'reward', icon: ReactNode, label: string, disabled?: boolean) => (
-    <button
-      key={kind}
-      type="button"
-      disabled={disabled}
-      onClick={() => { sfx('click'); setMode(kind === 'search' || kind === 'recruit' || kind === 'move' || kind === 'build' || kind === 'reward' ? { kind } as Mode : { kind: 'dev', task: kind }) }}
-      className="flex h-14 flex-col items-center justify-center gap-1 border border-white/[0.07] bg-white/[0.02] text-[12px] font-semibold text-[#ece6d6] hover:border-[#d4af37]/60 hover:bg-[#d4af37]/10 hover:text-[#f3d57a] disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:border-white/[0.07] disabled:hover:bg-white/[0.02] disabled:hover:text-[#ece6d6]"
-      title={T.commands.desc[kind]}
-    >
-      <span style={{ color: INK.gold }}>{icon}</span>
-      {label}
-    </button>
-  )
+  const err = T.toast.errors
   const noIdle = idle.length === 0
+  const rewardable = officers.some((o) => o.hs.status === 'officer')
+  const lacks = (gold: number, food: number) => (f.gold < gold ? err.not_enough_gold : f.food < food ? err.not_enough_food : null)
+  /** 지금 이 명령을 못 내리는 까닭. 없으면 null */
+  const why = (kind: DevTask | 'search' | 'recruit' | 'move' | 'build' | 'reward'): string | null => {
+    if (kind === 'reward') return rewardable ? lacks(LOYALTY.rewardGold, 0) : T.commands.noReward
+    if (kind === 'search' && hiddenLeft === 0) return T.territory.noTalent
+    if (kind === 'recruit' && known.length === 0) return T.commands.noKnown
+    if (kind === 'build' && !(Object.keys(BUILDINGS) as BuildingType[]).some((b) => canBuildHere(t, b))) return err.cannot_build
+    if ((kind === 'farm' || kind === 'commerce') && t[kind] >= DEV_MAX) return err.dev_max
+    if (kind === 'walls' && t.walls >= wallsCap) return err.dev_max
+    if (kind === 'relief' && t.order >= 100) return err.order_max
+    if (noIdle) return T.commands.none
+    return kind === 'move' || kind === 'build' ? null : lacks(COMMANDS[kind].gold, 'food' in COMMANDS[kind] ? COMMANDS[kind].food : 0)
+  }
+  const cmd = (kind: DevTask | 'search' | 'recruit' | 'move' | 'build' | 'reward', icon: ReactNode) => (
+    <CommandTile
+      key={kind}
+      icon={icon}
+      label={T.commands[kind]}
+      title={T.commands.desc[kind]}
+      blocked={why(kind)}
+      onClick={() => { sfx('click'); setMode(kind === 'search' || kind === 'recruit' || kind === 'move' || kind === 'build' || kind === 'reward' ? { kind } as Mode : { kind: 'dev', task: kind }) }}
+    />
+  )
 
   return (
     <div className="flex flex-col gap-4 p-4">
       <div className="grid grid-cols-3 gap-1.5">
         <StatCell label={T.territory.population} value={t.population} />
         <StatCell label={T.territory.order} value={t.order} max={100} color={t.order < 40 ? INK.seal : INK.jade} />
-        <StatCell label={T.territory.walls} value={t.walls} max={wallsCap} color="#9aa7b4" />
-        <StatCell label={T.territory.farm} value={t.farm} max={DEV_MAX} color="#8fc34f" />
+        <StatCell label={T.territory.walls} value={t.walls} max={wallsCap} color={INK.walls} />
+        <StatCell label={T.territory.farm} value={t.farm} max={DEV_MAX} color={INK.farm} />
         <StatCell label={T.territory.commerce} value={t.commerce} max={DEV_MAX} color={INK.gold} />
-        <div className="border px-2.5 py-2" style={{ borderColor: INK.line }}>
-          <div className="text-[10px] font-semibold" style={{ color: INK.mute }}>{T.territory.income}</div>
-          <div className="flex items-center gap-2 text-[12px] font-bold tabular-nums" style={{ color: INK.text }}>
-            <span className="flex items-center gap-0.5"><Coins size={11} style={{ color: INK.gold }} />{income.gold}</span>
-            <span className="flex items-center gap-0.5"><Wheat size={11} style={{ color: '#8fc34f' }} />{income.food}</span>
+        <div className="rounded-control border border-cd-hair bg-white/[0.025] px-2.5 py-2">
+          <div className="text-xs text-cd-sub">{T.territory.income}</div>
+          <div className="flex items-center gap-2 text-sm font-semibold tabular-nums text-cd-text">
+            <span className="flex items-center gap-1"><Coins size={12} style={{ color: INK.gold }} />{income.gold}</span>
+            <span className="flex items-center gap-1"><Wheat size={12} style={{ color: INK.farm }} />{income.food}</span>
           </div>
         </div>
       </div>
 
       {t.threat && (
-        <div className="flex items-center gap-2 border px-3 py-2 text-[12px]" style={{ borderColor: 'rgba(200,69,45,0.6)', background: 'rgba(200,69,45,0.12)', color: '#ffd9cf' }}>
-          <ShieldAlert size={15} />
+        <div className="flex items-center gap-2 rounded-control border border-cd-seal/60 bg-cd-seal/15 py-1.5 pl-3 pr-1.5 text-sm text-cd-seal-text">
+          <ShieldAlert size={18} className="shrink-0" aria-hidden />
           <span className="flex-1 font-semibold">{T.threats[t.threat.type]} · {T.territory.threat} {t.threat.power}</span>
-          <GameButton size="sm" variant="danger" disabled={noIdle} onClick={() => setMode({ kind: 'dev', task: 'subdue' })}>{T.commands.subdue}</GameButton>
+          <GameButton size="sm" variant="danger" blocked={why('subdue')} onClick={() => setMode({ kind: 'dev', task: 'subdue' })}>{T.commands.subdue}</GameButton>
         </div>
       )}
 
       {/* 시설 */}
       <section>
-        <h3 className="mb-1.5 text-[11px] font-bold" style={{ color: INK.gold }}>{T.territory.buildings} {t.buildings.length} / {t.slots}</h3>
+        <Heading className="mb-1.5">{T.territory.buildings} {usedSlots(t)} / {t.slots}</Heading>
         <div className="flex flex-wrap gap-1.5">
           {t.buildings.map((b) => (
-            <span key={b.type} className="flex h-9 items-center gap-1.5 border px-2 text-[12px] font-semibold" title={T.buildingDesc[b.type]} style={{ borderColor: b.progress > 0 ? 'rgba(236,230,214,0.12)' : INK.lineStrong, color: b.progress > 0 ? INK.sub : INK.text }}>
-              <span style={{ color: b.progress > 0 ? INK.mute : INK.gold }}>{BUILDING_ICON[b.type]}</span>
+            <span key={b.type} className={`flex h-9 items-center gap-1.5 rounded-control border px-2.5 text-sm font-medium ${b.progress > 0 ? 'border-dashed border-cd-line text-cd-sub' : 'border-cd-line bg-cd-gold/[0.08] text-cd-text'}`} title={T.buildingDesc[b.type]}>
+              <span className={b.progress > 0 ? 'text-cd-mute' : 'text-cd-gold'} aria-hidden>{BUILDING_ICON[b.type]}</span>
               {T.buildings[b.type]}
-              {b.progress > 0 && <span className="text-[10px]" style={{ color: INK.mute }}>{T.territory.months(b.progress)}</span>}
+              {b.progress > 0 && <span className="text-xs text-cd-warn">{T.territory.months(b.progress)}</span>}
             </span>
           ))}
-          {Array.from({ length: Math.max(0, t.slots - t.buildings.length) }, (_, i) => (
-            <button key={i} type="button" disabled={noIdle} onClick={() => setMode({ kind: 'build' })} className="flex h-9 items-center gap-1 border border-dashed px-2 text-[11px] text-[#6f6a60] hover:border-[#d4af37]/60 hover:text-[#f3d57a] disabled:hover:border-white/15 disabled:hover:text-[#6f6a60]" style={{ borderColor: 'rgba(236,230,214,0.15)' }}>
-              <Hammer size={12} />{T.territory.emptySlot}
-            </button>
-          ))}
+          {/* 빈 터는 몇 자리든 할 일이 같다 — 버튼 하나로 */}
+          {t.slots > usedSlots(t) && (
+            <GameButton size="sm" blocked={why('build')} onClick={() => setMode({ kind: 'build' })} className="border-dashed">
+              <Hammer size={16} aria-hidden />{T.territory.emptySlot} {t.slots - usedSlots(t)}
+            </GameButton>
+          )}
         </div>
         {seaOnly && (
-          <p className="mt-2 flex items-start gap-1.5 text-[11px] leading-snug" style={{ color: INK.goldBright }}>
-            <Ship size={12} className="mt-px shrink-0" />{T.territory.seaOnly}
+          <p className="mt-2 flex items-start gap-1.5 text-sm leading-snug text-cd-gold-bright">
+            <Ship size={16} className="mt-0.5 shrink-0" aria-hidden />{T.territory.seaOnly}
           </p>
         )}
       </section>
 
       {/* 명령 */}
       <section className="flex flex-col gap-1.5">
-        <div className="flex items-center justify-between">
-          <h3 className="text-[11px] font-bold" style={{ color: INK.gold }}>{T.commands.groups.develop} · {T.commands.groups.military} · {T.commands.groups.people}</h3>
-          <label className="flex cursor-pointer items-center gap-1.5 text-[11px]" style={{ color: t.delegate ? INK.jade : INK.sub }} title={t.delegate ? T.territory.delegateOn : T.territory.delegateOff}>
-            <input
-              type="checkbox"
-              checked={t.delegate}
-              onChange={(e) => run({ kind: 'delegate', territory, on: e.target.checked })}
-              className="h-3.5 w-3.5 accent-[#3fb9a5]"
-            />
-            {T.territory.delegate}
-          </label>
-        </div>
+        <Heading right={<Toggle on={t.delegate} onChange={(on) => run({ kind: 'delegate', territory, on })} title={t.delegate ? T.territory.delegateOn : T.territory.delegateOff}>{T.territory.delegate}</Toggle>}>
+          {T.commands.groups.develop} · {T.commands.groups.military} · {T.commands.groups.people}
+        </Heading>
         <div className="grid grid-cols-4 gap-1.5">
-          {cmd('farm', <Sprout size={16} />, T.commands.farm, noIdle || t.farm >= DEV_MAX)}
-          {cmd('commerce', <Coins size={16} />, T.commands.commerce, noIdle || t.commerce >= DEV_MAX)}
-          {cmd('walls', <Castle size={16} />, T.commands.walls, noIdle || t.walls >= wallsCap)}
-          {cmd('relief', <HandHeart size={16} />, T.commands.relief, noIdle || t.order >= 100)}
-          {cmd('conscript', <UserPlus size={16} />, T.commands.conscript, noIdle)}
-          {cmd('train', <Target size={16} />, T.commands.train, noIdle)}
-          <button
-            type="button"
-            disabled={enemyNeighbors.length === 0}
-            onClick={() => { sfx('click'); onSortie(enemyNeighbors[0], territory) }}
-            className="flex h-14 flex-col items-center justify-center gap-1 border border-[#c8452d]/40 bg-[#c8452d]/10 text-[12px] font-semibold text-[#ffd9cf] hover:border-[#e2583c] hover:bg-[#c8452d]/25 disabled:cursor-not-allowed disabled:opacity-35"
+          {cmd('farm', <Sprout size={18} />)}
+          {cmd('commerce', <Coins size={18} />)}
+          {cmd('walls', <Castle size={18} />)}
+          {cmd('relief', <HandHeart size={18} />)}
+          {cmd('conscript', <UserPlus size={18} />)}
+          {cmd('train', <Target size={18} />)}
+          {cmd('build', <Hammer size={18} />)}
+          <CommandTile
+            danger
+            icon={<Swords size={18} />}
+            label={T.commands.sortie}
             title={T.commands.desc.sortie}
-          >
-            <Swords size={16} />{T.commands.sortie}
-          </button>
-          {cmd('search', <Search size={16} />, T.commands.search, noIdle || hiddenLeft === 0)}
-          {cmd('recruit', <UserCheck size={16} />, T.commands.recruit, noIdle || known.length === 0)}
-          {cmd('move', <MoveRight size={16} />, T.commands.move, noIdle)}
-          {cmd('build', <Hammer size={16} />, T.commands.build, noIdle || t.buildings.length >= t.slots)}
-          {cmd('reward', <Gift size={16} />, T.commands.reward, officers.filter((o) => o.hs.status === 'officer').length === 0)}
+            blocked={enemyNeighbors.length > 0 ? null : seaOnly ? err.need_shipyard : T.sortie.noSource}
+            onClick={() => { sfx('click'); onSortie(enemyNeighbors[0], territory) }}
+          />
+          {cmd('search', <Search size={18} />)}
+          {cmd('recruit', <UserCheck size={18} />)}
+          {cmd('reward', <Gift size={18} />)}
+          {cmd('move', <MoveRight size={18} />)}
         </div>
       </section>
 
       {/* 무장 */}
       <section>
-        <h3 className="mb-1.5 text-[11px] font-bold" style={{ color: INK.gold }}>{T.territory.officers} {officers.length} · {T.hud.idle(idle.length)}</h3>
+        <Heading className="mb-1.5">{T.territory.officers} {officers.length} · {T.hud.idle(idle.length)}</Heading>
         {officers.length === 0 ? (
-          <p className="text-[12px]" style={{ color: INK.mute }}>{T.territory.noOfficers}</p>
+          <p className="text-sm text-cd-mute">{T.territory.noOfficers}</p>
         ) : (
           <div className="flex flex-col gap-1">
             {officers.map(({ hs, hero }) => (
@@ -297,13 +327,13 @@ function OwnTerritory({ game, territory, act, onSortie, names }: { game: GameSta
                 hs={hs}
                 dim={hs.acted}
                 right={
-                  <span className="flex items-center gap-1">
+                  <span className="flex shrink-0 items-center">
+                    <span className={`whitespace-nowrap text-xs font-medium ${hs.acted ? 'text-cd-mute' : 'text-cd-jade'}`}>{hs.acted ? (hs.task ? T.officer.tasks[hs.task] : '—') : T.officer.ready}</span>
                     {t.governor === hs.id ? (
-                      <span className="text-[10px] font-bold" style={{ color: INK.gold }} title={T.territory.governor}><Crown size={13} /></span>
+                      <span className="grid size-9 place-items-center text-cd-gold-bright pointer-coarse:size-11" title={T.territory.governor}><Crown size={18} fill="currentColor" aria-label={T.territory.governor} /></span>
                     ) : (
-                      <button type="button" onClick={() => run({ kind: 'governor', territory, target: hs.id })} className="text-[#6f6a60] hover:text-[#f3d57a]" title={`${T.commands.governor} — ${T.territory.governorHint}`} aria-label={`${hero.name} ${T.commands.governor}`}><Crown size={13} /></button>
+                      <IconButton dense label={`${hero.name} — ${T.commands.governor}`} title={T.territory.governorHint} onClick={() => run({ kind: 'governor', territory, target: hs.id })} className="text-cd-mute"><Crown size={18} /></IconButton>
                     )}
-                    <span className="min-w-10 whitespace-nowrap text-right text-[10px] font-semibold" style={{ color: hs.acted ? INK.mute : INK.jade }}>{hs.acted ? (hs.task ? T.officer.tasks[hs.task] : '—') : T.officer.ready}</span>
                   </span>
                 }
               />
@@ -314,16 +344,14 @@ function OwnTerritory({ game, territory, act, onSortie, names }: { game: GameSta
 
       {/* 재야 인재 */}
       <section>
-        <h3 className="mb-1.5 text-[11px] font-bold" style={{ color: INK.gold }}>{T.territory.talent}</h3>
-        <p className="mb-2 text-[11px]" style={{ color: INK.sub }}>{T.territory.known(known.length, natives)} · {hiddenLeft > 0 ? T.territory.unknownTalent : T.territory.noTalent}</p>
+        <Heading className="mb-1.5">{T.territory.talent}</Heading>
+        <p className="mb-2 text-sm text-cd-sub">{T.territory.known(known.length, natives)} · {hiddenLeft > 0 ? T.territory.unknownTalent : T.territory.noTalent}</p>
         <div className="flex flex-wrap gap-1.5">
           {known.slice(0, 24).map((h) => (
             <TalentChip key={h.id} hero={h} game={game} onRecruit={() => setMode({ kind: 'recruit' })} />
           ))}
         </div>
-        {enemyNeighbors.length > 0 && <p className="mt-3 text-[11px]" style={{ color: INK.mute }}>{T.sortie.title}: {enemyNeighbors.map((id) => names.territory(id)).join(' · ')}</p>}
       </section>
-      <span className="sr-only">{num(locale, f.gold)}</span>
     </div>
   )
 }
@@ -338,12 +366,12 @@ function TalentChip({ hero, game, onRecruit }: { hero: Hero; game: GameState; on
       type="button"
       onClick={() => (fameOk && !cooling ? onRecruit() : openHero(hero.id))}
       title={hero.name}
-      className="flex items-center gap-1.5 border py-0.5 pl-0.5 pr-2 text-[11px] font-semibold hover:border-[#d4af37]/60"
-      style={{ borderColor: 'rgba(236,230,214,0.08)', color: fameOk && !cooling ? INK.text : INK.mute }}
+      className={`flex h-9 items-center gap-1.5 rounded-control border border-cd-hair bg-white/[0.02] pl-1 pr-2 text-sm font-medium hover:border-cd-gold hover:bg-cd-gold/10 pointer-coarse:h-11 ${fameOk && !cooling ? 'text-cd-text' : 'text-cd-mute'}`}
     >
-      <Portrait hero={hero} size={26} dim={!fameOk || cooling} />
+      <Portrait hero={hero} size={28} dim={!fameOk || cooling} />
       <span className="max-w-[6.5rem] truncate">{hero.name}</span>
       <GradeBadge grade={hero.grade} />
+      <StarBadge index={starOf(game, hero.id)} />
     </button>
   )
 }
@@ -357,12 +385,14 @@ interface PickerProps {
   idle: { hs: HeroState; hero: Hero }[]
   known: Hero[]
   onRun: (cmd: Command) => CommandResult
+  /** 고른 차례대로 여러 사람에게 같은 일을 맡긴다 */
+  onRunAll: (task: DevTask | 'search', heroIds: string[]) => void
   onBack: () => void
   names: ReturnType<typeof makeNames>
 }
 
-function CommandPicker({ game, territory, mode, idle, known, onRun, onBack, names }: PickerProps) {
-  const { T, locale, roster } = useCheondo()
+function CommandPicker({ game, territory, mode, idle, known, onRun, onRunAll, onBack, names }: PickerProps) {
+  const { T, locale, roster, openHero } = useCheondo()
   const [dest, setDest] = useState<TerritoryId | null>(null)
   // 명령 버튼까지 서랍을 내려 둔 채 들어오면 그 스크롤이 남아 헤더가 가려진다 → 들어올 때 맨 위로
   const topRef = useRef<HTMLDivElement>(null)
@@ -379,15 +409,26 @@ function CommandPicker({ game, territory, mode, idle, known, onRun, onBack, name
 
   // 무장 목록이 길어 내려도 뒤로 가기·비용이 보이게 헤더를 붙여 둔다
   const header = (
-    <div ref={topRef} className="sticky top-0 z-10 flex items-center gap-2 border-b px-3 py-2.5" style={{ borderColor: INK.line, background: INK.panelSolid }}>
-      <button type="button" onClick={onBack} className="grid h-8 w-8 place-items-center text-[#a8a293] hover:bg-white/[0.06] hover:text-[#f3d57a]" aria-label={T.back}><ArrowLeft size={16} /></button>
+    <div ref={topRef} className="sticky top-0 z-10 flex items-center gap-1 border-b border-cd-line bg-cd-panel py-1.5 pl-1.5 pr-4">
+      <IconButton label={`${T.back} (Esc)`} onClick={onBack}><ArrowLeft size={20} /></IconButton>
       <div className="min-w-0 flex-1">
-        <p className="text-[15px] font-extrabold" style={{ color: INK.text }}>{title}</p>
-        <p className="truncate text-[11px]" style={{ color: INK.sub }}>{T.commands.desc[descKey]}{cost ? ` · ${cost}` : ''}</p>
+        <p className="flex items-baseline gap-2 text-base font-bold text-cd-text">{title}{cost && <span className="truncate text-xs font-medium text-cd-sub">{cost}</span>}</p>
+        <p className="truncate text-xs text-cd-sub">{T.commands.desc[descKey]}</p>
       </div>
-      <span className="text-[11px] font-bold tabular-nums" style={{ color: INK.gold }}>{T.hud.gold} {num(locale, f.gold)}</span>
+      <span className="flex shrink-0 items-center gap-1 text-sm font-semibold tabular-nums text-cd-gold-bright" title={T.hud.gold}><Coins size={14} aria-hidden />{num(locale, f.gold)}</span>
     </div>
   )
+  // Esc는 판을 닫기 전에 명령 고르기부터 한 단계 물린다
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || isLayerOpen()) return
+      e.preventDefault()
+      e.stopPropagation()
+      onBack()
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [onBack])
 
   if (mode.kind === 'build') {
     const builder = idle.slice().sort((a, b) => Number(b.hero.cls === 'artisan') - Number(a.hero.cls === 'artisan'))[0]
@@ -395,7 +436,7 @@ function CommandPicker({ game, territory, mode, idle, known, onRun, onBack, name
       <div>
         {header}
         <div className="flex flex-col gap-1.5 p-3">
-          {builder && <p className="text-[11px]" style={{ color: INK.sub }}>{T.commands.pickOfficer}: <b style={{ color: INK.text }}>{builder.hero.name}</b></p>}
+          <p className="text-sm text-cd-sub">{builder ? <>{T.commands.pickOfficer} · <b className="font-semibold text-cd-text">{builder.hero.name}</b></> : T.commands.none}</p>
           {(Object.keys(BUILDINGS) as BuildingType[]).map((type) => {
             const b = BUILDINGS[type]
             const ok = canBuildHere(t, type) && !!builder && f.gold >= b.gold
@@ -406,15 +447,14 @@ function CommandPicker({ game, territory, mode, idle, known, onRun, onBack, name
                 type="button"
                 disabled={!ok}
                 onClick={() => { if (builder) { onRun({ kind: 'build', heroId: builder.hs.id, building: type }); onBack() } }}
-                className="flex items-center gap-3 border px-3 py-2 text-left hover:border-[#d4af37]/60 hover:bg-[#d4af37]/[0.08] disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:border-white/[0.07] disabled:hover:bg-transparent"
-                style={{ borderColor: 'rgba(236,230,214,0.07)' }}
+                className="flex items-center gap-3 rounded-control border border-cd-hair bg-white/[0.02] p-2 pr-3 text-left enabled:hover:border-cd-gold enabled:hover:bg-cd-gold/10 disabled:cursor-not-allowed disabled:opacity-45"
               >
-                <span className="grid h-9 w-9 place-items-center border" style={{ borderColor: INK.line, color: INK.gold }}>{BUILDING_ICON[type]}</span>
+                <span className="grid size-10 shrink-0 place-items-center rounded-control bg-cd-gold/10 text-cd-gold" aria-hidden>{BUILDING_ICON[type]}</span>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[13px] font-bold" style={{ color: INK.text }}>{T.buildings[type]}</span>
-                  <span className="block truncate text-[11px]" style={{ color: INK.sub }}>{T.buildingDesc[type]}</span>
+                  <span className="block text-sm font-bold text-cd-text">{T.buildings[type]}</span>
+                  <span className="block text-xs leading-snug text-cd-sub">{T.buildingDesc[type]}</span>
                 </span>
-                <span className="text-right text-[11px] tabular-nums" style={{ color: INK.sub }}>{T.commands.cost(b.gold, 0)}<br />{T.territory.months(months)}</span>
+                <span className="shrink-0 text-right text-xs tabular-nums"><span className={f.gold < b.gold ? 'text-cd-seal-bright' : 'text-cd-gold-bright'}>{T.commands.cost(b.gold, 0)}</span><br /><span className="text-cd-sub">{T.territory.months(months)}</span></span>
               </button>
             )
           })}
@@ -429,23 +469,23 @@ function CommandPicker({ game, territory, mode, idle, known, onRun, onBack, name
       <div>
         {header}
         <div className="flex flex-col gap-1.5 p-3">
-          {recruiter ? <p className="text-[11px]" style={{ color: INK.sub }}>{T.commands.pickOfficer}: <b style={{ color: INK.text }}>{recruiter.hero.name}</b> ({T.abilities.charm} {recruiter.hero.stats.charm})</p> : <p className="text-[12px]" style={{ color: INK.mute }}>{T.commands.none}</p>}
-          {known.length === 0 && <p className="text-[12px]" style={{ color: INK.mute }}>{T.territory.noTalent}</p>}
+          {recruiter ? <p className="text-sm text-cd-sub">{T.commands.pickOfficer} · <b className="font-semibold text-cd-text">{recruiter.hero.name}</b> ({T.abilities.charm} {recruiter.hero.stats.charm})</p> : <p className="text-sm text-cd-mute">{T.commands.none}</p>}
+          {known.length === 0 && <p className="text-sm text-cd-mute">{T.territory.noTalent}</p>}
           {known.map((h) => {
             const fameOk = canRecruitByFame(game, PLAYER_ID, h)
             const cooling = (f.discovered[h.id] ?? 0) > game.turn
             const p = recruiter ? recruitChance(game, roster, PLAYER_ID, recruiter.hero, h) : 0
             return (
-              <div key={h.id} className="flex items-center gap-2.5 border px-2 py-1.5" style={{ borderColor: 'rgba(236,230,214,0.07)' }}>
-                <Portrait hero={h} size={40} />
+              <div key={h.id} className="flex items-center gap-2 rounded-control border border-cd-hair bg-white/[0.02] py-1.5 pl-1.5 pr-2">
+                <button type="button" onClick={() => openHero(h.id)} aria-label={h.name} title={h.name} className="shrink-0 rounded-control hover:brightness-125"><Portrait hero={h} size={44} /></button>
                 <div className="min-w-0 flex-1">
-                  <p className="flex items-center gap-1.5"><span className="truncate text-[13px] font-bold" style={{ color: INK.text }}>{h.name}</span><GradeBadge grade={h.grade} /><ClassBadge cls={h.cls} /></p>
-                  <p className="truncate text-[11px]" style={{ color: INK.sub }}>{h.title}</p>
+                  <p className="flex items-center gap-1.5"><span className="truncate text-sm font-bold text-cd-text">{h.name}</span><GradeBadge grade={h.grade} /><StarBadge index={starOf(game, h.id)} /><ClassBadge cls={h.cls} /></p>
+                  <p className="truncate text-xs text-cd-sub">{h.title}</p>
                 </div>
                 {!fameOk ? (
-                  <span className="text-right text-[10px] leading-tight" style={{ color: INK.sealBright }}>{T.toast.errors.fame_low}<br />{T.hud.fame} {GRADE_INFO[h.grade].fameReq}</span>
+                  <span className="text-right text-xs leading-tight text-cd-seal-bright">{T.toast.errors.fame_low}<br />{T.hud.fame} {GRADE_INFO[h.grade].fameReq}</span>
                 ) : cooling ? (
-                  <span className="text-[10px]" style={{ color: INK.mute }}>{T.toast.errors.target_cooldown}</span>
+                  <span className="text-xs text-cd-mute">{T.toast.errors.target_cooldown}</span>
                 ) : (
                   <GameButton size="sm" variant="primary" disabled={!recruiter} onClick={() => recruiter && onRun({ kind: 'recruit', heroId: recruiter.hs.id, target: h.id })}>
                     {T.commands.recruit} {Math.round(p * 100)}%
@@ -465,16 +505,16 @@ function CommandPicker({ game, territory, mode, idle, known, onRun, onBack, name
       <div>
         {header}
         <div className="flex flex-col gap-2 p-3">
-          <p className="text-[11px] font-bold" style={{ color: INK.gold }}>{T.commands.pickDest}</p>
+          <Heading>{T.commands.pickDest}</Heading>
           <div className="flex flex-wrap gap-1.5">
-            {dests.length === 0 && <p className="text-[12px]" style={{ color: INK.mute }}>{T.toast.errors.not_adjacent}</p>}
+            {dests.length === 0 && <p className="text-sm text-cd-mute">{T.toast.errors.not_adjacent}</p>}
             {dests.map((id) => <Chip key={id} active={dest === id} onClick={() => setDest(id)}>{names.territory(id)}</Chip>)}
           </div>
           {dest && (
             <div className="flex flex-col gap-1">
-              <p className="mt-1 text-[11px] font-bold" style={{ color: INK.gold }}>{T.commands.pickOfficer}</p>
+              <Heading>{T.commands.pickOfficer}</Heading>
               {idle.map(({ hs, hero }) => (
-                <OfficerRow key={hs.id} hero={hero} hs={hs} onClick={() => onRun({ kind: 'move', heroId: hs.id, to: dest })} right={<GameButton size="sm" onClick={() => onRun({ kind: 'move', heroId: hs.id, to: dest })}><MoveRight size={13} />{names.territory(dest)}</GameButton>} />
+                <OfficerRow key={hs.id} hero={hero} hs={hs} onClick={() => onRun({ kind: 'move', heroId: hs.id, to: dest })} right={<GameButton size="sm" onClick={() => onRun({ kind: 'move', heroId: hs.id, to: dest })}><MoveRight size={16} aria-hidden />{names.territory(dest)}</GameButton>} />
               ))}
             </div>
           )}
@@ -490,7 +530,7 @@ function CommandPicker({ game, territory, mode, idle, known, onRun, onBack, name
         {header}
         <div className="flex flex-col gap-1 p-3">
           {list.map(({ hs, hero }) => (
-            <OfficerRow key={hs.id} hero={hero} hs={hs} right={<GameButton size="sm" disabled={hs.loyalty >= 100 || f.gold < LOYALTY.rewardGold} onClick={() => onRun({ kind: 'reward', target: hs.id })}><Gift size={13} />{T.commands.reward}</GameButton>} />
+            <OfficerRow key={hs.id} hero={hero} hs={hs} right={<GameButton size="sm" blocked={hs.loyalty >= 100 ? T.toast.errors.loyalty_max : f.gold < LOYALTY.rewardGold ? T.toast.errors.not_enough_gold : null} onClick={() => onRun({ kind: 'reward', target: hs.id })}><Gift size={16} aria-hidden />{T.commands.reward}</GameButton>} />
           ))}
         </div>
       </div>
@@ -507,8 +547,13 @@ function CommandPicker({ game, territory, mode, idle, known, onRun, onBack, name
     <div>
       {header}
       <div className="flex flex-col gap-1 p-3">
-        <p className="text-[11px] font-bold" style={{ color: INK.gold }}>{T.commands.pickOfficer}</p>
-        {scored.length === 0 && <p className="text-[12px]" style={{ color: INK.mute }}>{T.commands.none}</p>}
+        <Heading
+          className="mb-1 min-h-9"
+          right={scored.length > 1 && task !== 'subdue' && <GameButton size="sm" onClick={() => onRunAll(task, scored.map((o) => o.hs.id))}><UsersRound size={16} aria-hidden />{T.commands.all(scored.length)}</GameButton>}
+        >
+          {T.commands.pickOfficer}
+        </Heading>
+        {scored.length === 0 && <p className="text-sm text-cd-mute">{T.commands.none}</p>}
         {scored.map(({ hs, hero, score }) => {
           const label = task === 'search' || task === 'subdue' ? T.commands.chance(score / 100) : task === 'conscript' ? `+${num(locale, score)}` : T.commands.expect(score)
           const disabled = task === 'conscript' && hs.troops >= heroMaxTroops(hero, hs, game)
@@ -519,7 +564,7 @@ function CommandPicker({ game, territory, mode, idle, known, onRun, onBack, name
               hs={hs}
               onClick={disabled ? undefined : () => onRun(task === 'search' ? { kind: 'search', heroId: hs.id } : { kind: task, heroId: hs.id })}
               right={
-                <GameButton size="sm" variant="primary" disabled={disabled} onClick={() => onRun(task === 'search' ? { kind: 'search', heroId: hs.id } : { kind: task, heroId: hs.id })}>
+                <GameButton size="sm" variant="primary" blocked={disabled ? T.toast.errors.troops_full : null} className="tabular-nums" onClick={() => onRun(task === 'search' ? { kind: 'search', heroId: hs.id } : { kind: task, heroId: hs.id })}>
                   {label}
                 </GameButton>
               }
@@ -542,9 +587,9 @@ function ForeignTerritory({ game, territory, onSortie, onDiplomacy, names }: { g
   const defenders = !owner ? pickDefenders(game, roster, territory, null).map((id) => roster.byId.get(id)!).filter(Boolean) : []
   const natives = roster.byHome.get(territory)?.length ?? 0
   const sources = game.playerFaction
-    ? Object.values(game.territories).filter((src) => src.owner === PLAYER_ID && marchableNeighbors(game, src.id).includes(territory))
+    ? Object.values(game.territories).filter((src) => src.owner === PLAYER_ID && sortieTargets(game, src.id).includes(territory))
     : []
-  const readySource = sources.find((src) => sortieCandidates(game, PLAYER_ID, src.id).length > 0)
+  const readySource = sources.find((src) => sortieCandidates(game, PLAYER_ID, src.id, territory).length > 0)
   // 바닷길로만 닿는데 조선소가 없어 못 가는 경우 — 어디에 지으면 되는지 짚어 준다
   const portNeeded = game.playerFaction && sources.length === 0
     ? Object.values(game.territories).find((src) => src.owner === PLAYER_ID && isSeaRoute(src.id, territory) && !hasBuilding(src, 'shipyard'))
@@ -553,31 +598,31 @@ function ForeignTerritory({ game, territory, onSortie, onDiplomacy, names }: { g
     <div className="flex flex-col gap-4 p-4">
       <div className="grid grid-cols-3 gap-1.5">
         <StatCell label={T.territory.population} value={t.population} />
-        <StatCell label={T.territory.walls} value={t.walls} max={DEV_MAX} color="#9aa7b4" />
+        <StatCell label={T.territory.walls} value={t.walls} max={DEV_MAX} color={INK.walls} />
         {owner ? <StatCell label={T.territory.order} value={t.order} max={100} color={INK.jade} /> : <StatCell label={T.territory.militia} value={t.militia} />}
       </div>
-      <div className="flex items-center justify-between border px-3 py-2" style={{ borderColor: INK.line }}>
-        <span className="text-[11px] font-semibold" style={{ color: INK.sub }}>{T.territory.defense}</span>
-        <span className="text-[15px] font-black tabular-nums" style={{ color: INK.text }}>{num(locale, defense)}</span>
+      <div className="flex items-center justify-between rounded-control border border-cd-hair bg-white/[0.025] px-3 py-2">
+        <span className="text-sm text-cd-sub">{T.territory.defense}</span>
+        <span className="text-base font-bold tabular-nums text-cd-text">{num(locale, defense)}</span>
       </div>
       {owner && (
         <section>
-          <h3 className="mb-1.5 text-[11px] font-bold" style={{ color: INK.gold }}>{T.territory.officers} {stationed.length}</h3>
+          <Heading className="mb-1.5">{T.territory.officers} {stationed.length}</Heading>
           <div className="flex flex-wrap gap-1.5">
             {stationed.slice(0, 18).map((h) => (
-              <button key={h.id} type="button" onClick={() => openHero(h.id)} title={h.name}><Portrait hero={h} size={34} ring={owner.lordId === h.id} /></button>
+              <button key={h.id} type="button" onClick={() => openHero(h.id)} title={h.name} aria-label={h.name} className="rounded-control hover:brightness-125"><Portrait hero={h} size={44} ring={owner.lordId === h.id} /></button>
             ))}
           </div>
         </section>
       )}
       {!owner && defenders.length > 0 && (
         <section>
-          <h3 className="mb-1.5 text-[11px] font-bold" style={{ color: INK.gold }}>{T.battle.enemy}</h3>
+          <Heading className="mb-1.5">{T.territory.defending} {defenders.length}</Heading>
           <div className="flex flex-col gap-1">
             {defenders.map((h) => (
-              <button key={h.id} type="button" onClick={() => openHero(h.id)} className="flex items-center gap-2 border px-2 py-1.5 text-left hover:border-[#d4af37]/50" style={{ borderColor: 'rgba(236,230,214,0.06)' }}>
-                <Portrait hero={h} size={32} />
-                <span className="truncate text-[13px] font-bold" style={{ color: INK.text }}>{h.name}</span>
+              <button key={h.id} type="button" onClick={() => openHero(h.id)} className="flex min-h-11 items-center gap-2 rounded-control border border-cd-hair bg-white/[0.02] px-1.5 py-1 text-left hover:border-cd-gold hover:bg-cd-gold/10">
+                <Portrait hero={h} size={36} />
+                <span className="truncate text-sm font-bold text-cd-text">{h.name}</span>
                 <GradeBadge grade={h.grade} />
                 <ClassBadge cls={h.cls} />
               </button>
@@ -585,23 +630,22 @@ function ForeignTerritory({ game, territory, onSortie, onDiplomacy, names }: { g
           </div>
         </section>
       )}
-      <p className="text-[11px]" style={{ color: INK.sub }}>{T.territory.nativeCount(natives)}</p>
+      <p className="text-sm text-cd-sub">{T.territory.nativeCount(natives)}</p>
       <div className="flex flex-col gap-2">
         {game.playerFaction && (
-          <GameButton variant="danger" disabled={!readySource} onClick={() => readySource && onSortie(territory, readySource.id)} className="w-full">
-            <Swords size={15} />{T.commands.sortie}
+          <GameButton variant="danger" blocked={readySource ? null : portNeeded ? T.sortie.needShipyard(names.territory(portNeeded.id)) : T.sortie.noSource} onClick={() => readySource && onSortie(territory, readySource.id)} className="w-full">
+            <Swords size={18} aria-hidden />{T.commands.sortie}
           </GameButton>
         )}
         {!readySource && game.playerFaction && (
-          <p className="text-[11px] leading-snug" style={{ color: portNeeded ? INK.goldBright : INK.mute }}>
+          <p className={`text-sm leading-snug ${portNeeded ? 'text-cd-gold-bright' : 'text-cd-sub'}`}>
             {portNeeded ? T.sortie.needShipyard(names.territory(portNeeded.id)) : T.sortie.noSource}
           </p>
         )}
         {owner && game.playerFaction && (
-          <GameButton onClick={() => onDiplomacy(owner.id)} className="w-full">{T.hud.diplomacy}</GameButton>
+          <GameButton onClick={() => onDiplomacy(owner.id)} className="w-full"><Handshake size={18} aria-hidden />{T.hud.diplomacy}</GameButton>
         )}
       </div>
-      <span className="sr-only">{names.territory(territory)}</span>
     </div>
   )
 }

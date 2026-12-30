@@ -1,13 +1,13 @@
 // 천도 v2 — 무장 명령. 플레이어와 AI가 같은 함수를 쓴다(초안 상태를 제자리에서 바꾼다).
 
 import {
-  BUILDING_EFFECT, BUILDINGS, CLASS_DEV_BONUS, COMMANDS, DEV_MAX, ECONOMY, FAME_GAIN, GRADE_INFO, LOYALTY, RECRUIT, SEARCH, TROOPS,
+  BUILDING_EFFECT, BUILDINGS, CLASS_DEV_BONUS, COMMANDS, DEV_MAX, ECONOMY, FAME_GAIN, GRADE_INFO, LOYALTY, RECRUIT, SEARCH, SEEK, TROOPS,
 } from './constants'
 import { foodTrend } from './economy'
 import { isAdjacent, type TerritoryId } from './map'
 import { addFame, clamp, ensureHero, fixGovernor, gainXp, joinFaction, pushLog, releaseHero } from './mutate'
 import {
-  canBuildHere, freeHeroesAt, hasBuilding, heroMaxTroops, marchableNeighbors, PLAYER_ID,
+  canBuildHere, freeHeroesAt, hasBuilding, heroMaxTroops, marchableNeighbors, PLAYER_ID, starOf,
 } from './query'
 import { chance, pickWeighted, rand } from './rng'
 import { levelMultiplier, sameEra } from './roster'
@@ -80,11 +80,13 @@ export function recruitChance(state: GameState, roster: Roster, factionId: strin
   if (recruiter.prof === target.prof) p += RECRUIT.sameProfession
   if (lord && sameEra(lord, target)) p += RECRUIT.sameEra
   if (lord && lord.stats.benevolence >= 75) p += 0.04
+  if (factionId === PLAYER_ID && starOf(state, target.id) !== null) p += RECRUIT.star
   return clamp(p, RECRUIT.min, RECRUIT.max)
 }
 
 export function canRecruitByFame(state: GameState, factionId: string, target: Hero): boolean {
-  return state.factions[factionId].fame >= GRADE_INFO[target.grade].fameReq
+  // 별의 인연은 명성을 묻지 않는다
+  return (factionId === PLAYER_ID && starOf(state, target.id) !== null) || state.factions[factionId].fame >= GRADE_INFO[target.grade].fameReq
 }
 
 export function searchChance(state: GameState, hero: Hero, territory: TerritoryId): number {
@@ -228,7 +230,7 @@ export function runCommand(state: GameState, roster: Roster, factionId: string, 
       if ('ok' in ready) return ready
       const { hs, hero } = ready
       const t = state.territories[hs.loc]
-      const pool = freeHeroesAt(state, roster, t.id).filter((h) => f.discovered[h.id] === undefined)
+      const pool = freeHeroesAt(state, roster, t.id).filter((h) => f.discovered[h.id] === undefined && (mine || starOf(state, h.id) === null))
       if (pool.length === 0) {
         finish(state, hs, 'search', 4)
         return { ok: true, code: 'search_exhausted', params: { hero: hero.id, at: t.id }, heroId: hero.id, found: [] }
@@ -240,7 +242,7 @@ export function runCommand(state: GameState, roster: Roster, factionId: string, 
         const tries = chance(state, SEARCH.extraFind) ? 2 : 1
         for (let i = 0; i < tries; i++) {
           const left = pool.filter((h) => !found.includes(h.id))
-          const pickHero = pickWeighted(state, left, (h) => 0.35 + h.renown)
+          const pickHero = pickWeighted(state, left, (h) => (0.35 + h.renown) * (starOf(state, h.id) !== null ? SEEK.pull : 1))
           if (!pickHero) break
           found.push(pickHero.id)
           f.discovered[pickHero.id] = state.turn
@@ -395,7 +397,8 @@ export function autoCommandTerritory(state: GameState, roster: Roster, factionId
   // 3) 인재 — AI만, 세력마다 달마다 정해진 횟수 안에서
   const talent = opts.talent
   if (talent) {
-    const candidates = freeHeroesAt(state, roster, territory)
+    // 별의 주인은 플레이어의 몫이다 — 다른 세력은 찾아다니지 않는다
+    const candidates = freeHeroesAt(state, roster, territory).filter((h) => f.isPlayer || starOf(state, h.id) === null)
     const known = candidates.filter((h) => f.discovered[h.id] !== undefined && f.discovered[h.id] <= state.turn && canRecruitByFame(state, factionId, h))
     for (const target of known.sort((a, b) => b.score - a.score)) {
       if (talent.recruits <= 0 || f.gold < opts.reserve + 60) break

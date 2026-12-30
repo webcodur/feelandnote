@@ -2,7 +2,16 @@
 
 const CHEONDO_CSS = `
 .cheondo-root { font-feature-settings: "tnum" 0; -webkit-tap-highlight-color: transparent; word-break: keep-all; overflow-wrap: break-word; }
-.cheondo-root ::selection { background: rgba(212,175,55,0.35); }
+.cheondo-root :is(button, a, select, label, [role="button"]) { touch-action: manipulation; }
+.cheondo-root svg.touch-none [role="button"] { touch-action: none; }
+/* 누름 — 손을 대는 즉시 가라앉는다 */
+.cheondo-root :is(button:not(:disabled):not([aria-disabled="true"]), a):active { filter: brightness(.78); }
+/* 자판으로 옮겨 왔을 때만 금빛 테두리 */
+.cheondo-root :is(button, a, select, [tabindex="0"]):not(g):focus-visible { outline: 2px solid var(--color-cd-gold-bright); outline-offset: 1px; }
+/* 음악 재생기 버튼은 사이트 것이라 그림이 32px다 — 누르는 자리만 칸(44px)만큼 넓힌다 */
+.cheondo-root [data-music-slot] > button { position: relative; }
+.cheondo-root [data-music-slot] > button::before { content: ""; position: absolute; inset: -6px; }
+.cheondo-root ::selection { background: var(--color-cd-line-strong); }
 @keyframes cheondo-toast-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 .cheondo-root .cheondo-toast { animation: cheondo-toast-in 180ms ease-out; }
 @keyframes cheondo-pulse { 0% { opacity: .9; transform: scale(.75); } 100% { opacity: 0; transform: scale(1.35); } }

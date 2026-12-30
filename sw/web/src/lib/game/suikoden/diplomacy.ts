@@ -15,6 +15,7 @@ export function diplomacyChance(state: GameState, roster: Roster, envoy: Hero, t
   if (!player || !target?.alive || targetId === PLAYER_ID) return 0
   if (action === 'gift') return 1
   if (action === 'break') return treatyOf(state, PLAYER_ID, targetId) ? 1 : 0
+  if (state.mandate?.rivalId === targetId && action !== 'surrender') return 0
   const rel = relationOf(state, PLAYER_ID, targetId)
   if (action === 'alliance' && (rel < DIPLOMACY.allianceMin || treatyOf(state, PLAYER_ID, targetId)?.kind === 'alliance')) return 0
   const ratio = factionPower(state, roster, PLAYER_ID) / Math.max(1, factionPower(state, roster, targetId))

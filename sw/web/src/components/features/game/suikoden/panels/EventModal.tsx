@@ -5,21 +5,21 @@
 
 import { useMemo, useState } from 'react'
 import { Swords, Handshake } from 'lucide-react'
-import { LOYALTY } from '@/lib/game/suikoden/constants'
+import { LOYALTY, STAR_TIERS } from '@/lib/game/suikoden/constants'
 import type { EventChoice } from '@/lib/game/suikoden/events'
-import { officersAt, PLAYER_ID } from '@/lib/game/suikoden/query'
+import { officersAt, PLAYER_ID, starOf, turnLimit } from '@/lib/game/suikoden/query'
 import type { GameEvent, GameState } from '@/lib/game/suikoden/types'
 import { prisonerRecruitChance } from '@/lib/game/suikoden/war'
 import { sortieRatio } from '@/lib/game/suikoden/ai'
 import { pickDefenders } from '@/lib/game/suikoden/battle'
 import { makeNames, useCheondo } from '../context'
 import { pickLine, useLines } from '../hooks/useCheondoData'
-import { GameButton, PanelTitle, Seal } from '../ui/Frame'
-import { ClassBadge, GradeBadge, Portrait } from '../ui/HeroBits'
+import { GameButton, PanelBody, PanelFoot, PanelTitle, Seal } from '../ui/Frame'
+import { ClassBadge, GradeBadge, Portrait, StarBadge } from '../ui/HeroBits'
 import { Modal } from '../ui/Overlay'
 import { INK } from '../ui/theme'
 
-const SHOWN = new Set(['invaded', 'visitor', 'discontent', 'proposal', 'prisoners', 'defected', 'faction_fell', 'stars108'])
+const SHOWN = new Set(['invaded', 'visitor', 'discontent', 'proposal', 'prisoners', 'defected', 'faction_fell', 'stars', 'mandate'])
 
 export function nextEvent(game: GameState): GameEvent | null {
   return game.events.find((e) => !e.resolved && SHOWN.has(e.kind)) ?? null
@@ -40,7 +40,7 @@ export default function EventModal({ game, event, onResolve, onPrisoner }: Event
   )
 }
 
-function HeroCard({ id }: { id: string }) {
+function HeroCard({ id, star = null }: { id: string; star?: number | null }) {
   const { roster, T, openHero } = useCheondo()
   const hero = roster.byId.get(id)
   const lines = useLines([id])
@@ -48,12 +48,12 @@ function HeroCard({ id }: { id: string }) {
   if (!hero) return null
   return (
     <div className="flex gap-3">
-      <button type="button" onClick={() => openHero(id)} className="shrink-0"><Portrait hero={hero} size={88} ring /></button>
+      <button type="button" onClick={() => openHero(id)} aria-label={hero.name} className="shrink-0 self-start rounded-control hover:brightness-125"><Portrait hero={hero} size={88} ring /></button>
       <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-1.5"><GradeBadge grade={hero.grade} /><ClassBadge cls={hero.cls} label={T.classes[hero.cls]} /></div>
-        <p className="mt-1 text-lg font-black" style={{ color: INK.text }}>{hero.name}</p>
-        <p className="text-[12px]" style={{ color: INK.sub }}>{hero.title}</p>
-        {greet && <p className="mt-2 text-[13px] leading-relaxed" style={{ color: INK.text }}>「{greet.text}」</p>}
+        <div className="flex items-center gap-1.5"><GradeBadge grade={hero.grade} /><ClassBadge cls={hero.cls} label={T.classes[hero.cls]} /><StarBadge index={star} /></div>
+        <p className="mt-1 text-lg font-bold text-cd-text">{hero.name}</p>
+        <p className="text-sm text-cd-sub">{hero.title}</p>
+        {greet && <p className="mt-2 text-sm leading-relaxed text-cd-text">「{greet.text}」</p>}
       </div>
     </div>
   )
@@ -77,47 +77,47 @@ function EventBody({ game, event, onResolve, onPrisoner }: Omit<EventModalProps,
       const fighters = event.territory ? pickDefenders(game, roster, event.territory, PLAYER_ID) : []
       // 적의 승산 비로 본 수비 형세
       const threat = event.territory && fighters.length > 0
-        ? sortieRatio(game, roster, (event.attackers ?? []).map((id) => game.heroes[id]).filter(Boolean), event.territory)
+        ? sortieRatio(game, roster, (event.attackers ?? []).map((id) => game.heroes[id]).filter(Boolean), event.territory, event.siege)
         : null
       const outlook = threat === null ? 3 : threat < 0.85 ? 0 : threat < 1.05 ? 1 : threat < 1.5 ? 2 : 3
       return (
         <>
           <PanelTitle title={T.events.invadedTitle} sub={event.territory ? names.territory(event.territory) : ''} />
-          <div className="flex flex-col gap-4 p-5">
+          <PanelBody>
             <div className="flex items-center gap-3">
               {faction && <Seal color={faction.color} text={roster.byId.get(faction.lordId)?.name ?? ''} size={40} />}
-              <p className="text-[15px] font-bold leading-snug" style={{ color: INK.text }}>{T.events.invaded(names.faction(event.factionId ?? ''), names.territory(event.territory ?? ''))}</p>
+              <p className="text-base font-bold leading-snug text-cd-text">{T.events.invaded(names.faction(event.factionId ?? ''), names.territory(event.territory ?? ''))}</p>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <p className="mb-1.5 text-[11px] font-bold" style={{ color: INK.sealBright }}>{T.events.invadedCount(attackers.length)}</p>
-                <div className="flex flex-wrap gap-1">{attackers.map((h) => <button key={h!.id} type="button" onClick={() => openHero(h!.id)} title={h!.name}><Portrait hero={h!} size={40} /></button>)}</div>
+                <p className="mb-1.5 text-xs font-semibold text-cd-seal-bright">{T.events.invadedCount(attackers.length)}</p>
+                <div className="flex flex-wrap gap-1">{attackers.map((h) => <button key={h!.id} type="button" onClick={() => openHero(h!.id)} title={h!.name} aria-label={h!.name} className="rounded-control hover:brightness-125"><Portrait hero={h!} size={44} /></button>)}</div>
               </div>
               <div>
-                <p className="mb-1.5 text-[11px] font-bold" style={{ color: INK.jade }}>{T.battle.ours} {defenders.length}</p>
-                <div className="flex flex-wrap gap-1">{defenders.slice(0, 12).map((h) => <button key={h!.id} type="button" onClick={() => openHero(h!.id)} title={h!.name}><Portrait hero={h!} size={40} /></button>)}</div>
+                <p className="mb-1.5 text-xs font-semibold text-cd-jade">{T.battle.ours} {defenders.length}</p>
+                <div className="flex flex-wrap gap-1">{defenders.slice(0, 12).map((h) => <button key={h!.id} type="button" onClick={() => openHero(h!.id)} title={h!.name} aria-label={h!.name} className="rounded-control hover:brightness-125"><Portrait hero={h!} size={44} /></button>)}</div>
               </div>
             </div>
             {fighters.length === 0 ? (
-              <p className="border px-3 py-2 text-[13px] font-semibold leading-relaxed" style={{ borderColor: 'rgba(200,69,45,0.6)', background: 'rgba(200,69,45,0.12)', color: '#ffd9cf' }}>
+              <p className="rounded-control border border-cd-seal/60 bg-cd-seal/15 px-3 py-2 text-sm leading-relaxed text-cd-seal-text">
                 {T.events.noDefenders(names.territory(event.territory ?? ''))}
               </p>
             ) : (
-              <p className="text-[12px] font-bold" style={{ color: outlook <= 1 ? INK.jade : outlook === 2 ? '#ffcf9e' : INK.sealBright }}>
+              <p className="text-sm font-bold" style={{ color: outlook <= 1 ? INK.jade : outlook === 2 ? INK.warn : INK.sealBright }}>
                 {T.events.outlookLabel} · {T.events.outlook[outlook]}
               </p>
             )}
-            <div className="flex flex-wrap justify-end gap-2">
+          </PanelBody>
+          <PanelFoot>
               {fighters.length === 0 ? (
                 <GameButton variant="danger" onClick={() => resolve('auto')}>{T.events.yield}</GameButton>
               ) : (
                 <>
                   <GameButton onClick={() => resolve('auto')}>{T.events.auto}</GameButton>
-                  <GameButton variant="danger" onClick={() => resolve('command')}><Swords size={15} />{T.events.command}</GameButton>
+                  <GameButton variant="danger" onClick={() => resolve('command')}><Swords size={18} aria-hidden />{T.events.command}</GameButton>
                 </>
               )}
-            </div>
-          </div>
+            </PanelFoot>
         </>
       )
     }
@@ -125,14 +125,14 @@ function EventBody({ game, event, onResolve, onPrisoner }: Omit<EventModalProps,
       return (
         <>
           <PanelTitle title={T.events.visitorTitle} sub={event.territory ? names.territory(event.territory) : ''} />
-          <div className="flex flex-col gap-4 p-5">
-            <p className="text-[13px]" style={{ color: INK.sub }}>{T.events.visitor(names.territory(event.territory ?? ''))}</p>
-            {event.heroId && <HeroCard id={event.heroId} />}
-            <div className="flex justify-end gap-2">
+          <PanelBody>
+            <p className="text-sm text-cd-sub">{T.events.visitor(names.territory(event.territory ?? ''))}</p>
+            {event.heroId && <HeroCard id={event.heroId} star={starOf(game, event.heroId)} />}
+          </PanelBody>
+          <PanelFoot>
               <GameButton variant="quiet" onClick={() => resolve('decline')}>{T.events.decline}</GameButton>
               <GameButton variant="primary" onClick={() => resolve('accept')}>{T.events.welcome}</GameButton>
-            </div>
-          </div>
+            </PanelFoot>
         </>
       )
     case 'discontent': {
@@ -140,15 +140,15 @@ function EventBody({ game, event, onResolve, onPrisoner }: Omit<EventModalProps,
       return (
         <>
           <PanelTitle title={T.events.discontentTitle} />
-          <div className="flex flex-col gap-4 p-5">
+          <PanelBody>
             {event.heroId && <HeroCard id={event.heroId} />}
-            <p className="text-[13px]" style={{ color: INK.text }}>{T.events.discontent(hs?.loyalty ?? 0)}</p>
-            <div className="flex flex-wrap justify-end gap-2">
+            <p className="text-sm text-cd-text">{T.events.discontent(hs?.loyalty ?? 0)}</p>
+          </PanelBody>
+          <PanelFoot>
               <GameButton variant="quiet" onClick={() => resolve('release')}>{T.events.release}</GameButton>
               <GameButton onClick={() => resolve('persuade')}>{T.events.persuade}</GameButton>
-              <GameButton variant="primary" disabled={(game.factions[PLAYER_ID]?.gold ?? 0) < LOYALTY.rewardGold} onClick={() => resolve('reward')}>{T.events.reward}</GameButton>
-            </div>
-          </div>
+              <GameButton variant="primary" blocked={(game.factions[PLAYER_ID]?.gold ?? 0) < LOYALTY.rewardGold ? T.toast.errors.not_enough_gold : null} onClick={() => resolve('reward')}>{T.events.reward}</GameButton>
+            </PanelFoot>
         </>
       )
     }
@@ -159,18 +159,18 @@ function EventBody({ game, event, onResolve, onPrisoner }: Omit<EventModalProps,
       return (
         <>
           <PanelTitle title={alliance ? T.events.proposalAlliance : T.events.proposalCeasefire} sub={faction ? names.faction(faction.id) : ''} />
-          <div className="flex flex-col gap-4 p-5">
+          <PanelBody>
             <div className="flex items-center gap-3">
               {lord && <Portrait hero={lord} size={64} ring />}
-              <p className="text-[14px] leading-relaxed" style={{ color: INK.text }}>
+              <p className="text-sm leading-relaxed text-cd-text">
                 {alliance ? T.events.alliance(names.faction(event.factionId ?? '')) : T.events.ceasefire(names.faction(event.factionId ?? ''), event.amount ?? 0)}
               </p>
             </div>
-            <div className="flex justify-end gap-2">
+          </PanelBody>
+          <PanelFoot>
               <GameButton variant="quiet" onClick={() => resolve('decline')}>{T.events.refuseOffer}</GameButton>
-              <GameButton variant="jade" onClick={() => resolve('accept')}><Handshake size={15} />{T.events.accept}</GameButton>
-            </div>
-          </div>
+              <GameButton variant="jade" onClick={() => resolve('accept')}><Handshake size={18} aria-hidden />{T.events.accept}</GameButton>
+            </PanelFoot>
         </>
       )
     }
@@ -179,21 +179,21 @@ function EventBody({ game, event, onResolve, onPrisoner }: Omit<EventModalProps,
       return (
         <>
           <PanelTitle title={T.events.prisonersTitle} sub={T.events.prisoners} />
-          <div className="flex flex-col gap-2 overflow-y-auto p-4">
+          <PanelBody className="gap-2">
             {list.map((id) => {
               const hero = roster.byId.get(id)!
               const hs = game.heroes[id]
               const done = results[id]
               const p = hs && hs.status === 'prisoner' ? prisonerRecruitChance(game, roster, PLAYER_ID, hero, hs) : 0
               return (
-                <div key={id} className="flex items-center gap-3 border px-2 py-2" style={{ borderColor: 'rgba(236,230,214,0.07)' }}>
-                  <button type="button" onClick={() => openHero(id)}><Portrait hero={hero} size={44} /></button>
+                <div key={id} className="flex items-center gap-3 rounded-control border px-2 py-2 border-cd-hair">
+                  <button type="button" onClick={() => openHero(id)} aria-label={hero.name} className="shrink-0 rounded-control hover:brightness-125"><Portrait hero={hero} size={44} /></button>
                   <div className="min-w-0 flex-1">
-                    <p className="flex items-center gap-1.5"><span className="truncate text-[13px] font-bold" style={{ color: INK.text }}>{hero.name}</span><GradeBadge grade={hero.grade} /></p>
-                    <p className="truncate text-[11px]" style={{ color: INK.sub }}>{hs?.formerFaction ? names.faction(hs.formerFaction) : T.neutral}</p>
+                    <p className="flex items-center gap-1.5"><span className="truncate text-sm font-bold text-cd-text">{hero.name}</span><GradeBadge grade={hero.grade} /><StarBadge index={starOf(game, id)} /></p>
+                    <p className="truncate text-xs text-cd-sub">{hs?.formerFaction ? names.faction(hs.formerFaction) : T.unaffiliated}</p>
                   </div>
                   {done ? (
-                    <span className="text-[12px] font-bold" style={{ color: done === 'joined' ? INK.jade : INK.sub }}>{T.events[done as 'joined' | 'refused' | 'released' | 'kept']}</span>
+                    <span className="text-sm font-bold" style={{ color: done === 'joined' ? INK.jade : INK.sub }}>{T.events[done as 'joined' | 'refused' | 'released' | 'kept']}</span>
                   ) : hs?.status === 'prisoner' ? (
                     <div className="flex flex-wrap justify-end gap-1">
                       {/* 처분(판을 바꾸는 일)은 누를 때 한 번만 — 상태 갱신 함수 안에서 부르면 그리는 도중에 판이 바뀌고, 개발 모드에서는 두 번 굴린다 */}
@@ -204,10 +204,8 @@ function EventBody({ game, event, onResolve, onPrisoner }: Omit<EventModalProps,
                 </div>
               )
             })}
-            <div className="mt-2 flex justify-end">
-              <GameButton variant="primary" onClick={() => resolve('ok')}>{T.ok}</GameButton>
-            </div>
-          </div>
+          </PanelBody>
+          <PanelFoot><GameButton data-autofocus variant="primary" onClick={() => resolve('ok')}>{T.ok}</GameButton></PanelFoot>
         </>
       )
     }
@@ -216,24 +214,24 @@ function EventBody({ game, event, onResolve, onPrisoner }: Omit<EventModalProps,
       return (
         <>
           <PanelTitle title={gone.length > 1 ? T.events.defectedMany(gone.length) : T.events.defectedTitle} />
-          <div className="flex flex-col gap-4 p-5">
+          <PanelBody>
             {gone.length === 1 && <HeroCard id={gone[0]} />}
             {gone.length > 1 && (
               <ul className="flex max-h-64 flex-wrap gap-2 overflow-y-auto">
                 {gone.map((id) => {
                   const h = roster.byId.get(id)
                   return h ? (
-                    <li key={id} className="flex w-[8.5rem] items-center gap-2 border px-2 py-1.5" style={{ borderColor: INK.line }}>
+                    <li key={id} className="flex w-[8.5rem] items-center gap-2 rounded-control border px-2 py-1.5 border-cd-line">
                       <Portrait hero={h} size={28} />
-                      <span className="truncate text-[12px] font-semibold" style={{ color: INK.text }}>{h.name}</span>
+                      <span className="truncate text-sm font-semibold text-cd-text">{h.name}</span>
                     </li>
                   ) : null
                 })}
               </ul>
             )}
-            <p className="text-[13px]" style={{ color: INK.sub }}>{T.events.defected}</p>
-            <div className="flex justify-end"><GameButton onClick={() => resolve('ok')}>{T.ok}</GameButton></div>
-          </div>
+            <p className="text-sm text-cd-sub">{T.events.defected}</p>
+          </PanelBody>
+          <PanelFoot><GameButton data-autofocus variant="primary" onClick={() => resolve('ok')}>{T.ok}</GameButton></PanelFoot>
         </>
       )
     }
@@ -242,30 +240,54 @@ function EventBody({ game, event, onResolve, onPrisoner }: Omit<EventModalProps,
       return (
         <>
           <PanelTitle title={T.events.fellTitle} />
-          <div className="flex flex-col gap-4 p-5">
+          <PanelBody>
             <div className="flex items-center gap-3">
               {lord && <Portrait hero={lord} size={64} dim />}
-              <p className="text-[14px]" style={{ color: INK.text }}>{T.events.fell(lord ? T.faction(lord.name) : '')}</p>
+              <p className="text-sm text-cd-text">{T.events.fell(lord ? T.faction(lord.name) : '')}</p>
             </div>
-            <div className="flex justify-end"><GameButton onClick={() => resolve('ok')}>{T.ok}</GameButton></div>
-          </div>
+          </PanelBody>
+          <PanelFoot><GameButton data-autofocus variant="primary" onClick={() => resolve('ok')}>{T.ok}</GameButton></PanelFoot>
         </>
       )
     }
-    case 'stars108':
+    case 'stars': {
+      const tier = STAR_TIERS.find((x) => x.need === event.amount) ?? STAR_TIERS[0]
       return (
         <>
-          <PanelTitle title={T.events.starsTitle} />
-          <div className="flex flex-col items-center gap-4 p-6 text-center">
-            <p className="cheondo-stamp text-5xl font-black" style={{ color: INK.goldBright }}>108</p>
-            <p className="text-[14px] leading-relaxed" style={{ color: INK.text }}>{T.events.stars}</p>
-            <GameButton variant="primary" onClick={() => resolve('ok')}>{T.ok}</GameButton>
-          </div>
+          <PanelTitle title={T.events.starsTitle(tier.need)} />
+          <PanelBody className="items-center py-6 text-center">
+            <p className="cheondo-stamp text-5xl font-bold text-cd-gold-bright">{tier.need}</p>
+            <p className="text-sm leading-relaxed text-cd-text">{T.events.stars[tier.need]}</p>
+            <p className="text-sm text-cd-sub">{T.events.starsGain(Math.round((tier.income - 1) * 100), tier.morale, tier.fame)}</p>
+          </PanelBody>
+          <PanelFoot><GameButton data-autofocus variant="primary" onClick={() => resolve('ok')}>{T.ok}</GameButton></PanelFoot>
         </>
       )
+    }
+    case 'mandate': {
+      const lord = event.heroId ? roster.byId.get(event.heroId) : null
+      const player = roster.byId.get(game.lordId)
+      const rival = names.faction(event.factionId ?? '')
+      const place = names.territory(event.territory ?? '')
+      return (
+        <>
+          <PanelTitle title={T.events.mandateTitle} />
+          <PanelBody className="items-center text-center">
+            <div className="flex items-center gap-4">
+              {player && <Portrait hero={player} size={88} ring />}
+              <Swords size={28} style={{ color: INK.sealBright }} aria-hidden />
+              {lord && <Portrait hero={lord} size={88} ring />}
+            </div>
+            <p className="text-sm leading-relaxed text-cd-text">{T.events.mandate(rival)}</p>
+            <p className="text-sm font-bold leading-relaxed text-cd-gold-bright">{T.events.mandateGoal(place, turnLimit(game) - game.turn)}</p>
+          </PanelBody>
+          <PanelFoot><GameButton data-autofocus variant="primary" onClick={() => resolve('ok')}>{T.events.mandateOk}</GameButton></PanelFoot>
+        </>
+      )
+    }
     default:
       return (
-        <div className="flex justify-end p-5"><GameButton onClick={() => resolve('ok')}>{T.ok}</GameButton></div>
+        <div className="flex justify-end p-4"><GameButton data-autofocus variant="primary" onClick={() => resolve('ok')}>{T.ok}</GameButton></div>
       )
   }
 }

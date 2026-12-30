@@ -28,14 +28,14 @@ interface TopBarProps {
 
 function Resource({ icon, label, value, delta, title, className }: { icon: ReactNode; label: string; value: string; delta?: number; title?: string; className?: string }) {
   return (
-    <div className={`flex shrink-0 items-center gap-1 px-1 sm:gap-1.5 sm:px-2 ${className ?? ''}`} title={title ?? label}>
+    <div className={`flex shrink-0 items-center gap-1.5 px-1.5 sm:px-2 ${className ?? ''}`} title={title ?? label}>
       <span style={{ color: INK.gold }} aria-hidden>{icon}</span>
       <span className="sr-only">{label}</span>
       {/* 휴대폰은 폭이 모자라 이달 증감을 값 아래 둘째 줄로 내린다 */}
       <span className="flex flex-col leading-none sm:flex-row sm:items-baseline sm:gap-1.5">
-        <span className="text-[13px] font-bold tabular-nums" style={{ color: INK.text }}>{value}</span>
+        <span className="text-sm font-semibold tabular-nums text-cd-text">{value}</span>
         {delta !== undefined && delta !== 0 && (
-          <span className="text-[10px] font-bold tabular-nums max-sm:mt-0.5" style={{ color: delta > 0 ? INK.jade : INK.sealBright }}>{delta > 0 ? '+' : ''}{delta}</span>
+          <span className="text-xs font-medium tabular-nums max-sm:mt-0.5" style={{ color: delta > 0 ? INK.jade : INK.sealBright }}>{delta > 0 ? '+' : ''}{delta}</span>
         )}
       </span>
     </div>
@@ -48,7 +48,8 @@ function BarButton({ icon, label, hotkey, onClick }: { icon: ReactNode; label: s
     <button
       type="button"
       onClick={onClick}
-      className="flex h-9 items-center gap-1.5 border border-transparent px-2 text-[12px] font-semibold text-[#a8a293] hover:border-[#d4af37]/40 hover:bg-white/[0.04] hover:text-[#f3d57a] sm:px-2.5"
+      className="flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-control px-2 text-sm font-medium text-cd-sub hover:bg-white/[0.08] hover:text-cd-gold-bright"
+      aria-label={label}
       title={hotkey ? `${label} (${hotkey})` : label}
     >
       {icon}
@@ -69,26 +70,26 @@ export default function TopBar({ game, onRoster, onDiplomacy, onChronicle, onMen
   const fame = f ? f.fame : game.wander?.fame ?? 0
   const gold = f ? f.gold : game.wander?.gold ?? 0
   return (
-    <header className="relative z-10 flex h-12 shrink-0 items-center gap-2 border-b px-2 sm:px-3" style={{ borderColor: INK.line, background: 'linear-gradient(180deg, rgba(10,11,14,0.97), rgba(10,11,14,0.88))' }}>
+    <header className="relative z-10 flex h-14 shrink-0 items-center gap-2 border-b border-cd-line bg-cd-bg px-2 sm:px-3">
       <div className="flex min-w-0 shrink-0 items-center gap-2">
         {/* 아주 좁은 휴대폰(380px 미만)은 도장까지 접어 자원과 버튼을 한 줄에 지킨다 */}
         <Seal color={f?.color ?? INK.goldDim} text={lord?.name ?? '?'} size={28} className="max-[380px]:hidden" />
         {/* 좁은 화면에서는 도장만 두고 자원 칸에 자리를 내준다 */}
         <div className="hidden min-w-0 leading-tight sm:block">
-          <p className="truncate text-[13px] font-extrabold" style={{ color: INK.text }}>{f ? T.faction(lord?.name ?? '') : `${lord?.name ?? ''} · ${T.hud.wander}`}</p>
-          <p className="truncate text-[10px] font-semibold" style={{ color: INK.gold }}>{T.fameRanks[fameRank(fame)]}</p>
+          <p className="truncate text-sm font-bold text-cd-text">{f ? T.faction(lord?.name ?? '') : `${lord?.name ?? ''} · ${T.hud.wander}`}</p>
+          <p className="truncate text-xs font-semibold text-cd-gold">{T.fameRanks[fameRank(fame)]}</p>
         </div>
       </div>
       <div className="mx-1 hidden h-6 w-px bg-white/10 sm:block" />
-      {/* 방랑 중에는 휴대폰 자원 칸이 비어 날짜를 윗줄에 둔다(세력을 세우면 휴대폰 날짜는 달 넘기기 버튼으로 간다) */}
-      <div className={`${f ? 'hidden sm:flex' : 'flex min-w-0'} items-baseline gap-2`}>
-        <span className="shrink-0 text-[13px] font-bold" style={{ color: INK.text }}>{T.date(year, month)}</span>
-        <span className="shrink-0 text-[11px] font-semibold max-sm:hidden" style={{ color: INK.sub }}>{T.seasons[season]}</span>
-        <span className="truncate text-[10px]" style={{ color: INK.mute }}>{T.hud.limit(left)}</span>
+      {/* 휴대폰은 자원 칸에 자리를 내주려고 날짜와 남은 세월을 두 줄로 쌓는다 */}
+      <div className="flex min-w-0 items-baseline gap-2 max-sm:flex-col max-sm:gap-0 max-sm:leading-tight">
+        <span className="shrink-0 whitespace-nowrap text-sm font-semibold text-cd-text">{T.date(year, month)}</span>
+        <span className="shrink-0 text-xs font-semibold max-sm:hidden text-cd-sub">{T.seasons[season]}</span>
+        <span className="truncate text-xs text-cd-sub max-sm:max-w-full">{T.hud.limit(left)}</span>
       </div>
       {/* 군량 경고까지 붙어 폭이 모자라면 자원 칸만 옆으로 밀어 보고, 오른쪽 버튼 줄은 제자리를 지킨다.
           세력을 세운 뒤 태블릿(1024px 미만)은 금·군량·경고만 — 명성·무장·영토까지 두면 768px에서 숫자가 잘렸다 */}
-      <div className="ml-auto flex min-w-0 items-center overflow-x-auto">
+      <div className="scrollbar-hide ml-auto flex min-w-0 items-center overflow-x-auto">
 
         <Resource icon={<Coins size={14} />} label={T.hud.gold} value={num(locale, gold)} delta={netGold} />
         {f && <Resource icon={<Wheat size={14} />} label={T.hud.food} value={num(locale, f.food)} delta={netFood} />}
@@ -97,8 +98,8 @@ export default function TopBar({ game, onRoster, onDiplomacy, onChronicle, onMen
           <span
             role="status"
             title={T.hud.foodWarn}
-            className="mr-1 shrink-0 whitespace-nowrap border px-1.5 py-0.5 text-[10px] font-bold"
-            style={{ borderColor: 'rgba(200,69,45,0.7)', background: 'rgba(200,69,45,0.18)', color: '#ffd9cf' }}
+            className="mr-1 shrink-0 whitespace-nowrap rounded-control border px-1.5 py-0.5 text-xs font-medium border-cd-seal/70 bg-cd-seal/20 text-cd-seal-text"
+
           >
             <span className="max-lg:hidden">{T.hud.foodLeft(food.months)}</span>
             <span className="lg:hidden">{T.hud.foodLeftShort(food.months)}</span>
@@ -107,8 +108,8 @@ export default function TopBar({ game, onRoster, onDiplomacy, onChronicle, onMen
         {f && food?.kind === 'buying' && (
           <span
             title={T.hud.foodBuyingWarn}
-            className="mr-1 shrink-0 whitespace-nowrap border px-1.5 py-0.5 text-[10px] font-bold"
-            style={{ borderColor: 'rgba(212,175,55,0.55)', background: 'rgba(212,175,55,0.12)', color: INK.goldBright }}
+            className="mr-1 shrink-0 whitespace-nowrap rounded-control border px-1.5 py-0.5 text-xs font-medium border-cd-line-strong bg-cd-gold/15 text-cd-gold-bright"
+
           >
             <span className="max-lg:hidden">{T.hud.foodBuying(num(locale, food.goldPerMonth))}</span>
             <span className="lg:hidden">{T.hud.foodBuyingShort(num(locale, food.goldPerMonth))}</span>
@@ -120,11 +121,11 @@ export default function TopBar({ game, onRoster, onDiplomacy, onChronicle, onMen
       </div>
       <div className="mx-1 hidden h-6 w-px bg-white/10 md:block" />
       <nav className="flex shrink-0 items-center">
-        <BarButton icon={<BookOpen size={15} />} label={T.hud.roster} hotkey="R" onClick={onRoster} />
-        <BarButton icon={<Handshake size={15} />} label={T.hud.diplomacy} hotkey="D" onClick={onDiplomacy} />
-        <BarButton icon={<ScrollText size={15} />} label={T.hud.chronicle} hotkey="L" onClick={onChronicle} />
-        <MusicSlot className="w-8 sm:w-9" />
-        <BarButton icon={<Menu size={15} />} label={T.menu} hotkey="Esc" onClick={onMenu} />
+        <BarButton icon={<BookOpen size={18} />} label={T.hud.roster} hotkey="R" onClick={onRoster} />
+        <BarButton icon={<Handshake size={18} />} label={T.hud.diplomacy} hotkey="D" onClick={onDiplomacy} />
+        <BarButton icon={<ScrollText size={18} />} label={T.hud.chronicle} hotkey="L" onClick={onChronicle} />
+        <MusicSlot />
+        <BarButton icon={<Menu size={18} />} label={T.menu} hotkey="Esc" onClick={onMenu} />
       </nav>
     </header>
   )
