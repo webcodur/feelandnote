@@ -11,6 +11,7 @@ import {
   getPublicViewerContents,
 } from "@/actions/contents/getUserContents";
 import { getPublicCelebContentIndex } from "@/actions/contents/getCelebContentExpand";
+import { useNearSection } from "@/components/ui/pending/nearSection";
 import type { ContentTypeCounts } from "@/types/content";
 
 import { mapPublicToUserContent } from "./contentLibraryTypes";
@@ -45,6 +46,7 @@ export function useContentLibraryData(options: ContentLibraryDataOptions) {
     targetUserId,
     viewMode,
   } = options;
+  const isNear = useNearSection();
   const [seed] = useState(() => createLibrarySeed(options));
   // 조회 조건별로 받은 자료를 붙들어, 같은 조건으로 돌아올 때 다시 요청하지 않는다.
   const datasetCacheRef = useRef<Map<string, ContentDatasetSnapshot> | null>(null);
@@ -158,10 +160,10 @@ export function useContentLibraryData(options: ContentLibraryDataOptions) {
   const hasInitialSeedQuery = isInitialSeedQuery(options);
 
   useEffect(() => {
-    if (hasSeedForInitialQueryRef.current && hasInitialSeedQuery) return;
+    if (!isNear || (hasSeedForInitialQueryRef.current && hasInitialSeedQuery)) return;
     hasSeedForInitialQueryRef.current = false;
     void loadContents(true);
-  }, [hasInitialSeedQuery, loadContents]);
+  }, [hasInitialSeedQuery, isNear, loadContents]);
 
   const loadTypeCounts = useCallback(async () => {
     const requestId = ++countRequestIdRef.current;
@@ -193,16 +195,17 @@ export function useContentLibraryData(options: ContentLibraryDataOptions) {
   }, [isViewer, ownerKind, reviewFilter, t, targetUserId]);
 
   useEffect(() => {
+    if (!isNear) return;
     let active = true;
     void Promise.resolve().then(() => { if (active) return loadTypeCounts(); });
     return () => {
       active = false;
       countRequestIdRef.current += 1;
     };
-  }, [loadTypeCounts]);
+  }, [isNear, loadTypeCounts]);
 
   useEffect(() => {
-    if (!isViewer || contents.length === 0 || isStaleExpandDatasetForList) {
+    if (!isNear || !isViewer || contents.length === 0 || isStaleExpandDatasetForList) {
       return;
     }
     if (contentsMode === "expand") return;
@@ -220,7 +223,7 @@ export function useContentLibraryData(options: ContentLibraryDataOptions) {
       if (active) setSavedContentIds(ids);
     });
     return () => { active = false; };
-  }, [contents, contentsMode, isStaleExpandDatasetForList, isViewer]);
+  }, [contents, contentsMode, isStaleExpandDatasetForList, isNear, isViewer]);
 
   const reloadContents = useCallback(() => {
     datasetCacheRef.current?.clear();

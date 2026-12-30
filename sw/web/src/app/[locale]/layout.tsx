@@ -19,6 +19,7 @@ import { GameAudioProvider } from "@/contexts/GameAudioContext";
 import { FactionMusicProvider } from "@/contexts/FactionMusicContext";
 import ServiceWorkerRegistrar from "@/components/pwa/ServiceWorkerRegistrar";
 import DeploymentNotice from "@/components/layout/DeploymentNotice";
+import NavigationProgress from "@/components/layout/NavigationProgress";
 import UiXray from "@/components/shared/ui-xray/UiXray";
 import { serializeJsonLd } from "@/lib/jsonLd";
 import { DEFAULT_THEME, THEME_BOOT_SCRIPT, THEME_BROWSER_COLOR } from "@/constants/theme";
@@ -184,6 +185,7 @@ export default async function LocaleLayout({
               <WebFontLoader />
               <ServiceWorkerRegistrar />
               <DeploymentNotice />
+              <NavigationProgress />
               <UiXray />
               {children}
               <Footer />

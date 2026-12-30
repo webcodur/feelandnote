@@ -759,6 +759,10 @@ const CACHED_HTML_FILES = new Set([
   // 구획 대기 경계는 인물·작품 상세와 연표가 함께 쓴다.
   'sw/web/src/components/ui/pending/Lane.tsx',
   'sw/web/src/components/ui/pending/PendingBlock.tsx',
+  // 책장 자동 요청을 미루는 신호와 이동 막대는 모든 보관 화면의 스크립트에 들어간다.
+  'sw/web/src/components/ui/pending/nearSection.ts',
+  'sw/web/src/instrumentation-client.ts',
+  'sw/web/src/lib/navigation/navigationPending.ts',
   // 바닥글은 [locale]/layout.tsx에 있어 보관 대상 화면에도 그대로 실린다.
   // 로고와 워드마크는 공통 Header와 정책·인증 화면에서 함께 쓴다.
   'sw/web/src/components/ui/Layout/Footer.tsx',

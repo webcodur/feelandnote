@@ -9,6 +9,7 @@
 import { useEffect, useState } from "react";
 
 import { findCelebsByNames, type CelebNameMatch } from "@/actions/celebs/findCelebsByNames";
+import { useNearSection } from "@/components/ui/pending/nearSection";
 import { normalizeCreatorName } from "@/lib/utils/creator-names";
 
 export type CelebNameMatchMap = Record<string, CelebNameMatch[]>;
@@ -33,10 +34,11 @@ async function ask(locale: string, keys: string[]): Promise<void> {
 export function useCelebNameMatches(names: string[], locale: string): CelebNameMatchMap {
   const keys = [...new Set(names.map(normalizeCreatorName).filter(Boolean))].sort();
   const cacheKey = `${locale}|${keys.join("|")}`;
+  const isNear = useNearSection();
   const [, setTick] = useState(0);
 
   useEffect(() => {
-    if (keys.length === 0) return;
+    if (!isNear || keys.length === 0) return;
 
     const unasked = keys.filter((key) => !answered.has(seatOf(locale, key)));
     if (unasked.length === 0) return;
@@ -58,7 +60,7 @@ export function useCelebNameMatches(names: string[], locale: string): CelebNameM
     };
     // keys는 cacheKey로 압축해 담는다
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cacheKey, locale]);
+  }, [cacheKey, locale, isNear]);
 
   const map: CelebNameMatchMap = {};
   for (const key of keys) {

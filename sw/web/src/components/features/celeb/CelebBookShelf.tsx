@@ -60,18 +60,6 @@ function CelebBookShelfBody({ celebId, celebName, appeared, authored, profession
     }).catch(error => { console.error('[CelebBookShelf:profession]', error); if (alive.current) setProfessionState('failed') })
       .finally(() => { pending.current.profession = false })
   }, [profession, locale])
-  useEffect(() => {
-    // 통합 책장에서는 숨겨진 패널 대신 책장 구획이 화면에 들어올 때 직군 책 수를 채운다.
-    const target = root.current?.closest<HTMLElement>('[data-celeb-shelf]') ?? root.current
-    if (professionState !== 'idle' || !target) return
-    const observer = new IntersectionObserver((entries) => {
-      if (!entries.some((entry) => entry.isIntersecting)) return
-      observer.disconnect()
-      loadProfession()
-    })
-    observer.observe(target)
-    return () => observer.disconnect()
-  }, [professionState, loadProfession])
   const loadFactions = useCallback(() => {
     if (pending.current.faction) return
     pending.current.faction = true; setFactionState('loading')
@@ -80,7 +68,19 @@ function CelebBookShelfBody({ celebId, celebName, appeared, authored, profession
     }).catch(error => { console.error('[CelebBookShelf:faction]', error); if (alive.current) setFactionState('failed') })
       .finally(() => { pending.current.faction = false })
   }, [celebId, locale])
-  useEffect(() => { if (factionState === 'idle') loadFactions() }, [factionState, loadFactions])
+  useEffect(() => {
+    // 통합 책장에서는 숨겨진 패널 대신 책장 구획이 화면에 들어올 때 직군·주제 책 수를 채운다.
+    const target = root.current?.closest<HTMLElement>('[data-celeb-shelf]') ?? root.current
+    if ((professionState !== 'idle' && factionState !== 'idle') || !target) return
+    const observer = new IntersectionObserver((entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return
+      observer.disconnect()
+      if (professionState === 'idle') loadProfession()
+      if (factionState === 'idle') loadFactions()
+    })
+    observer.observe(target)
+    return () => observer.disconnect()
+  }, [professionState, factionState, loadProfession, loadFactions])
   const [factionId, setFactionId] = useState(factionGroups[0]?.factionId)
   const selectedFaction = factionGroups.find((group) => group.factionId === factionId) ?? factionGroups[0]
   const showReading = readBooks !== undefined

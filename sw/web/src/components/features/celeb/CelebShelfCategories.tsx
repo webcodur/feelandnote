@@ -1,6 +1,6 @@
 'use client'
 
-import { Activity, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Activity, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import type { ContentTypeCounts } from '@/actions/user/getCelebBySlug'
 import ShelfCategoryTabs from '@/components/shared/ShelfCategoryTabs/ShelfCategoryTabs'
@@ -8,6 +8,8 @@ import { SHELF_DIRECT_TYPES } from '@/components/shared/ShelfCategoryTabs/shelfC
 import { SHELF_CATEGORY_ICONS } from '@/components/shared/ShelfCategoryTabs/shelfCategoryIcons'
 import slab from '@/components/shared/BookShelf/BookShelfSlab.module.css'
 import { CATEGORIES } from '@/constants/categories'
+import { NearSectionContext } from '@/components/ui/pending/nearSection'
+import { useNearViewport } from '@/components/ui/pending/useNearViewport'
 import { LIBRARY_CONTROL_LAYOUT as layout } from '@/components/shared/libraryControlLayout'
 import { LibraryShelfLeadingContext } from '@/components/shared/LibraryShelfLeadingContext'
 import { CELEB_SHELF_EXPLORE_KEYS, CelebShelfContext, type CelebShelfExploreState } from './CelebShelfContext'
@@ -26,7 +28,7 @@ export default function CelebShelfCategories({ directCounts, librarySlot, booksS
 }) {
   const t = useTranslations('celebPage')
   const tCategory = useTranslations('content.category')
-  const rootRef = useRef<HTMLDivElement>(null)
+  const { ref: rootRef, isNear } = useNearViewport()
   const [picked, setPicked] = useState<string>(() => SHELF_DIRECT_TYPES.find(type => (directCounts?.[type] ?? 0) > 0) ?? FIRST_EXPLORE)
   const [choice, setChoice] = useState<string>()
   const [explore, setExplore] = useState<CelebShelfExploreState | null>(null)
@@ -40,7 +42,7 @@ export default function CelebShelfCategories({ directCounts, librarySlot, booksS
   const select = useCallback((key: string) => {
     rootRef.current?.querySelectorAll<HTMLMediaElement>('audio, video').forEach(media => media.pause())
     setPicked(key)
-  }, [])
+  }, [rootRef])
   const reportExplore = useCallback((next: CelebShelfExploreState) => {
     setExplore(current => JSON.stringify(current) === JSON.stringify(next) ? current : next)
   }, [])
@@ -92,10 +94,10 @@ export default function CelebShelfCategories({ directCounts, librarySlot, booksS
           ? { label: t('groupProfession'), options: explore.choices, value: activeChoice, onChange: setChoice } : undefined} />
       </div>
       {librarySlot && <div data-shelf-pane="reviews" hidden={!direct} inert={!direct}>
-        <Activity mode={direct ? 'visible' : 'hidden'}>{librarySlot}</Activity>
+        <Activity mode={direct ? 'visible' : 'hidden'}><NearSectionContext.Provider value={isNear}>{librarySlot}</NearSectionContext.Provider></Activity>
       </div>}
-      {/* 인물 탐색의 책 수를 선택기에 채우도록 처음부터 마운트하고 숨기기만 한다. */}
-      <div data-shelf-pane="references" hidden={direct} inert={direct}>{booksSlot}</div>
+      {/* 인물 탐색의 책 수를 선택기에 채우도록 처음부터 마운트하고 숨기기만 한다. 책 상세는 이 칸을 열었을 때 받는다. */}
+      <div data-shelf-pane="references" hidden={direct} inert={direct}><NearSectionContext.Provider value={isNear && !direct}>{booksSlot}</NearSectionContext.Provider></div>
     </div>
   </LibraryShelfLeadingContext.Provider></CelebShelfContext.Provider>
 }

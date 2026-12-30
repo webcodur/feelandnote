@@ -9,6 +9,7 @@ import { useLocale } from "next-intl";
 
 import { getContentBriefResult, type ContentBrief, type ContentBriefResult } from "@/actions/contents/getContentBrief";
 import { beginOperation } from "@/lib/analytics/operation";
+import { useNearSection } from "@/components/ui/pending/nearSection";
 import { RequestTimeoutError, withTimeout } from "@/lib/withTimeout";
 
 const MAX_REQUEST_ATTEMPTS = 3;
@@ -50,6 +51,7 @@ export function useContentBrief(
   contentLocale?: string,
 ): ContentBriefState {
   const displayLocale = useLocale();
+  const isNear = useNearSection();
   const locale = contentLocale ?? displayLocale;
   const initialContentId = initialBrief?.contentId ?? null;
   const initialCacheKey = initialContentId ? `${locale}:${initialContentId}` : null;
@@ -140,7 +142,7 @@ export function useContentBrief(
     const currentId = contentIds[at];
     // useDeferredValue가 아직 이전 선택을 가리키는 동안에는 중간 요청을 승격하지 않는다.
     // 선택이 다시 바뀌면 cleanup이 이전 응답의 카드 커밋도 취소한다.
-    if (!enabled || !currentId || currentId !== activeContentId) return;
+    if (!isNear || !enabled || !currentId || currentId !== activeContentId) return;
 
     const currentKey = `${locale}:${currentId}`;
     let cancelled = false;
@@ -168,13 +170,13 @@ export function useContentBrief(
     return () => {
       cancelled = true;
     };
-  }, [activeContentId, at, contentIds, enabled, isActiveContent, load, locale, retryToken]);
+  }, [activeContentId, at, contentIds, enabled, isActiveContent, isNear, load, locale, retryToken]);
 
   useEffect(() => {
-    if (!enabled || !prefetchNext || contentIds.length <= 1 || contentIds[at] !== activeContentId) return;
+    if (!isNear || !enabled || !prefetchNext || contentIds.length <= 1 || contentIds[at] !== activeContentId) return;
     const nextId = contentIds[(at + 1) % contentIds.length];
     if (nextId) void load(nextId, false);
-  }, [activeContentId, at, contentIds, enabled, load, prefetchNext]);
+  }, [activeContentId, at, contentIds, enabled, isNear, load, prefetchNext]);
 
   const activeKey = activeContentId ? `${locale}:${activeContentId}` : null;
   const localeCommitted = committed?.locale === locale ? committed : null;

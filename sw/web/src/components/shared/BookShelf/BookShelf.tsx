@@ -10,6 +10,7 @@ import { LIBRARY_CONTROL_LAYOUT as layout } from '@/components/shared/libraryCon
 import { availableShelfBooks, type BookShelfGroup } from './types'
 import styles from './BookShelf.module.css'
 import { RetryBlock } from '@/components/ui/pending'
+import { useNearSection } from '@/components/ui/pending/nearSection'
 import LibraryShelfUtilities from '@/components/shared/LibraryShelfUtilities'
 import LibraryShelfLazyItem from '@/components/shared/LibraryShelfLazyItem'
 import BookShelfPersonalControls from './BookShelfPersonalControls'
@@ -58,7 +59,8 @@ export default function BookShelf({ groups, ariaLabel, title, id, className = ''
   const active = available.find((group) => group.key === (selection?.groupKey ?? activeKey)) ?? available[0]
   const loadState = active?.deferred?.state
   const load = active?.deferred?.onLoad
-  useEffect(() => { if (loadState === 'idle') load?.() }, [loadState, load])
+  const isNear = useNearSection()
+  useEffect(() => { if (isNear && loadState === 'idle') load?.() }, [isNear, loadState, load])
   if (!active) return null
   const choice = active.choices?.find((item) => item.key === (selection ? selection.choiceKey : choiceKeys[active.key]) && item.books.length > 0)
     ?? active.choices?.find((item) => item.books.length > 0)

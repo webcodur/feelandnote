@@ -961,3 +961,10 @@ test('likes refresh celebrity HTML only and the maintenance frame stays uncached
 test('the hidden rest-game switch needs no HTML purge', () => {
   assert.deepEqual(classifyCloudflarePurgeImpact(['sw/web/src/components/features/rest/DevGamesSwitch.tsx']).scopes, ['none'])
 })
+
+test('navigation progress and deferred shelf requests refresh cached HTML', () => {
+  for (const file of ['sw/web/src/instrumentation-client.ts', 'sw/web/src/lib/navigation/navigationPending.ts',
+    'sw/web/src/components/ui/pending/nearSection.ts']) {
+    assert.deepEqual(classifyCloudflarePurgeImpact([file]).scopes, ['cached-html'], file)
+  }
+})

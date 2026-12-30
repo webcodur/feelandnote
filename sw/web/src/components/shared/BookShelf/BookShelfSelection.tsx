@@ -5,6 +5,7 @@ import dynamic from 'next/dynamic'
 import { useLocale, useTranslations } from 'next-intl'
 import { getBookShelfBook } from '@/actions/books/getBookShelfBook'
 import { RetryBlock } from '@/components/ui/pending'
+import { useNearSection } from '@/components/ui/pending/nearSection'
 import BookShelfFeature from './BookShelfFeature'
 import BookShelfRelations, { prefetchBookShelfPeople } from './BookShelfRelations'
 import { prefetchBookIntroduction } from '@/hooks/useBookIntroduction'
@@ -45,6 +46,7 @@ export default function BookShelfSelection({ selectionKey, intro, inscription, l
   isActive?: boolean;
 }) {
   const locale = useLocale()
+  const isNear = useNearSection()
   const t = useTranslations('celebPage')
   const indexId = useId()
   const [selections, setSelections] = useState<Record<string, string>>({})
@@ -71,17 +73,17 @@ export default function BookShelfSelection({ selectionKey, intro, inscription, l
   useBookShelfTransition(detailRef, `${selectionKey}:${detailKey}:${!!current}`)
 
   useEffect(() => {
-    if (!needsDetails || !selectedContentId || current) return
+    if (!isNear || !needsDetails || !selectedContentId || current) return
     let alive = true
     requestBook(selectedContentId, locale).then(
       (book) => { if (alive) setDetails((value) => ({ ...value, [detailKey]: { book, failed: false } })) },
       () => { if (alive) setDetails((value) => ({ ...value, [detailKey]: { book: null, failed: true } })) },
     )
     return () => { alive = false }
-  }, [selectedContentId, needsDetails, locale, detailKey, attempt, current])
+  }, [selectedContentId, needsDetails, locale, detailKey, attempt, current, isNear])
 
   useEffect(() => {
-    if (!isActive || !nextBook) return
+    if (!isNear || !isActive || !nextBook) return
     if (nextBook.thumbnailUrl) { const image = new Image(); image.src = nextBook.thumbnailUrl }
     if (context?.kind === 'read' && context.personId && nextBook.readingRecord) return
     let alive = true
@@ -97,7 +99,7 @@ export default function BookShelfSelection({ selectionKey, intro, inscription, l
       if (showIntroduction) prefetchBookIntroduction(edition?.bookIntroduction ?? book.bookIntroduction, edition?.locale ?? locale, edition?.description ?? book.description)
     }).catch(() => {})
     return () => { alive = false }
-  }, [nextBook, locale, context?.kind, context?.personId, showIntroduction, isActive])
+  }, [nextBook, locale, context?.kind, context?.personId, showIntroduction, isActive, isNear])
 
   useLayoutEffect(() => {
     if (revealIdRef.current !== selectedContentId) { revealIdRef.current = null; return }

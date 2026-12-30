@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { getPublicCelebContentRecord } from "@/actions/contents/getCelebContentExpand";
 import type { UserContentWithContent } from "@/actions/contents/getMyContents";
 import { mapPublicToUserContent } from "@/components/shared/ContentReading/mapPublicContents";
+import { useNearSection } from "@/components/ui/pending/nearSection";
 import { RequestTimeoutError, withTimeout } from "@/lib/withTimeout";
 
 type RecordEntry =
@@ -23,6 +24,7 @@ export function useCelebContentRecord(
   enabled: boolean,
   prefetchContentId?: string,
 ) {
+  const isNear = useNearSection();
   const cacheRef = useRef<Map<string, RecordEntry>>(
     new Map(initialRecord ? [[`${celebId}:${initialRecord.content_id}`, { status: "ready", item: initialRecord }]] : []),
   );
@@ -35,7 +37,7 @@ export function useCelebContentRecord(
   const [retryToken, setRetryToken] = useState(0);
 
   useEffect(() => {
-    if (!enabled || !celebId || !contentId) return;
+    if (!isNear || !enabled || !celebId || !contentId) return;
     let cancelled = false;
     for (const targetId of new Set([contentId, prefetchContentId].filter((id): id is string => !!id))) {
       const cacheKey = `${celebId}:${targetId}`;
@@ -77,7 +79,7 @@ export function useCelebContentRecord(
       });
     }
     return () => { cancelled = true; };
-  }, [celebId, contentId, enabled, prefetchContentId, retryToken]);
+  }, [celebId, contentId, enabled, isNear, prefetchContentId, retryToken]);
 
   const retry = useCallback(() => {
     if (!enabled || !contentId) return;

@@ -1,0 +1,25 @@
+.bar {
+  position: fixed;
+  inset-inline: 0;
+  top: env(safe-area-inset-top, 0px);
+  height: 3px;
+  background: var(--color-accent);
+  transform: scaleX(0);
+  transform-origin: left;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+:global(html[data-navigating]) .bar {
+  visibility: visible;
+  animation: advance 8s cubic-bezier(0.1, 0.7, 0.2, 1) forwards;
+}
+
+@keyframes advance {
+  from { transform: scaleX(0.12); }
+  to { transform: scaleX(0.95); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :global(html[data-navigating]) .bar { animation: none; transform: none; }
+}

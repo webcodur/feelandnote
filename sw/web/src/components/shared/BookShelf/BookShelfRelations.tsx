@@ -6,6 +6,7 @@ import { getBookShelfPeople, type BookShelfPeople, type BookShelfPerson } from '
 import { selectBookShelfPeople } from '@/lib/books/bookShelfPeople'
 import { RetryBlock } from '@/components/ui/pending'
 import PendingMark from '@/components/ui/pending/PendingMark'
+import { useNearSection } from '@/components/ui/pending/nearSection'
 import type { BookShelfContext } from './types'
 import { BOOK_SHELF_INLINE_PEOPLE } from '@/lib/books/bookShelfUi'
 import BookShelfPeopleList from './BookShelfPeopleList'
@@ -37,6 +38,7 @@ export default function BookShelfRelations({ contentId, bookTitle, context, read
 }) {
   const locale = useLocale()
   const t = useTranslations('celebPage')
+  const isNear = useNearSection()
   const [people, setPeople] = useState<BookShelfPeople | null>(null)
   const [failed, setFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
@@ -46,13 +48,14 @@ export default function BookShelfRelations({ contentId, bookTitle, context, read
   const closePerson = useCallback(() => setSelectedPerson(null), [])
   const openPerson = (person: BookShelfPerson) => setSelectedPerson(people?.read.find((reader) => reader.id === person.id) ?? person)
   useEffect(() => {
+    if (!isNear) return
     let alive = true
     requestPeople(contentId, locale).then(
       (result) => { if (alive) setPeople(result) },
       (error) => { console.error('[BookShelfRelations]', error); if (alive) setFailed(true) },
     )
     return () => { alive = false }
-  }, [contentId, locale, attempt])
+  }, [contentId, locale, attempt, isNear])
   if (failed) return <BookShelfArrival name="relations" ready><RetryBlock onRetry={() => { setFailed(false); setAttempt((value) => value + 1) }} /></BookShelfArrival>
   if (!people) return <BookShelfArrival name="relations" ready={false}>
     <div role="status" className={`${styles.relations} flex min-h-[68px] items-center gap-3 border-t p-4 sm:px-6`}>
