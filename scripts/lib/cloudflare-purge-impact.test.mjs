@@ -315,6 +315,17 @@ test('profile image components evict cached HTML without purging generated SEO i
   }
 })
 
+test('cheondo artwork purges its own asset path while ranking, board and member pages need no purge', () => {
+  const plan = classifyCloudflarePurgeImpact(['sw/web/public/images/game/suikoden/story/win.webp'])
+  assert.deepEqual(plan.scopes, ['cheondo-art'])
+  assert.deepEqual(plan.prefixes, ['feelandnote.com/images/game/suikoden/'])
+  assert.deepEqual(classifyCloudflarePurgeImpact([
+    'sw/web/src/app/[locale]/(main)/explore/ranking/page.tsx',
+    'sw/web/src/app/[locale]/(main)/agora/board/free/page.tsx',
+    'sw/web/src/app/[locale]/(main)/[userId]/layout.tsx',
+  ]).scopes, ['none'])
+})
+
 test('exploration menu objects and profession diagrams purge their asset paths only', () => {
   const plan = classifyCloudflarePurgeImpact([
     'sw/web/public/images/explore/quicknav/classics-sculpture-v1-square.webp',

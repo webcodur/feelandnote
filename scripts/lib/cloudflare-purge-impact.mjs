@@ -8,6 +8,7 @@ export const CLOUDFLARE_PURGE_SCOPES = Object.freeze([
   'content',
   'content-banners',
   'explore-art',
+  'cheondo-art',
   'mascots',
   'service-worker',
   'favicons',
@@ -55,6 +56,11 @@ const SCOPE_TARGETS = Object.freeze({
       `${SITE_HOST}/images/explore/quicknav/`,
       `${SITE_HOST}/images/library/professions/`,
     ],
+    files: [],
+  }),
+  'cheondo-art': Object.freeze({
+    // 천도 인물·장면 그림은 같은 이름으로 다시 그려 넣는다.
+    prefixes: [`${SITE_HOST}/images/game/suikoden/`],
     files: [],
   }),
   mascots: Object.freeze({
@@ -998,6 +1004,8 @@ function classifyFile(file) {
     || file.startsWith('sw/web/public/images/library/professions/')) {
     return ['explore-art']
   }
+
+  if (file.startsWith('sw/web/public/images/game/suikoden/')) return ['cheondo-art']
 
   // 공개 자산은 HTML 스코프로 갱신할 수 없다. 같은 URL을 덮어썼는지는 경로만으로
   // 알 수 없으므로 이 갈래만 닫아 두고 사람이 판단하게 한다.

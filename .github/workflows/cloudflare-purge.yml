@@ -15,6 +15,7 @@ on:
           - content
           - content-banners
           - explore-art
+          - cheondo-art
           - mascots
           - favicons
           - seo
@@ -69,6 +70,7 @@ jobs:
               or . == "content"
               or . == "content-banners"
               or . == "explore-art"
+              or . == "cheondo-art"
               or . == "favicons"
               or . == "seo"
               or . == "cached-html"
