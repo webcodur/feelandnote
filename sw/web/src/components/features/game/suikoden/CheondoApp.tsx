@@ -26,6 +26,7 @@ import GameScreen from './screens/GameScreen'
 import HeroSheet from './panels/HeroSheet'
 import HowToModal from './panels/HowToModal'
 import LordSelect from './screens/LordSelect'
+import Prologue from './screens/Prologue'
 import TitleScreen from './screens/TitleScreen'
 import { GameButton, PanelBody, PanelFoot, PanelTitle } from './ui/Frame'
 import { Modal, ToastStack, useToasts } from './ui/Overlay'
@@ -52,6 +53,7 @@ export default function CheondoApp({ onExit }: CheondoAppProps) {
   // 이 컴포넌트는 브라우저에서만 불러온다(SuikodenSlot의 dynamic ssr:false) — 저장 칸을 바로 읽어도 된다
   const [saveMeta, setSaveMeta] = useState<SaveMeta | null>(() => readSaveMeta())
   const [saveOk, setSaveOk] = useState(true)
+  const [intro, setIntro] = useState(false)
   const [howTo, setHowTo] = useState(false)
   const [confirmNew, setConfirmNew] = useState(false)
   const [sheetHero, setSheetHero] = useState<string | null>(null)
@@ -148,6 +150,7 @@ export default function CheondoApp({ onExit }: CheondoAppProps) {
     recordLord(lordId)
     audio.sfx('start')
     setGame(state)
+    setIntro(true)
     setScreen('game')
   }, [roster, audio])
 
@@ -200,6 +203,7 @@ export default function CheondoApp({ onExit }: CheondoAppProps) {
               audio={audio}
             />
           )}
+          {screen === 'game' && game && intro && <Prologue lordName={roster?.byId.get(game.lordId)?.name ?? ''} onDone={() => setIntro(false)} />}
           <HowToModal open={howTo} onClose={() => setHowTo(false)} />
           <Modal open={confirmNew} onClose={() => setConfirmNew(false)} width={420} label={T.title.newGame}>
             <PanelTitle title={T.title.newGame} />

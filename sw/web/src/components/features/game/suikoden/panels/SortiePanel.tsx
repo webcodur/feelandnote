@@ -4,8 +4,9 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { Check, Swords } from 'lucide-react'
+import { Check, Link2, Swords } from 'lucide-react'
 import { armyPower, armyStrength, defensePower, defenseStrength, sortieRatio, unitPower } from '@/lib/game/suikoden/ai'
+import { isBonded } from '@/lib/game/suikoden/battle'
 import { roundsToBreak } from '@/lib/game/suikoden/power'
 import { BATTLE, CLASSES, SIEGE } from '@/lib/game/suikoden/constants'
 import { type TerritoryId } from '@/lib/game/suikoden/map'
@@ -150,6 +151,8 @@ function SortieBody({ game, target: initialTarget, from: initialFrom, preset, on
             {ready.map(({ hs, hero }) => {
               const on = picked.includes(hs.id)
               const max = heroMaxTroops(hero, hs, game)
+              // 고른 사람 가운데 인연 있는 이 — 아직 안 고른 사람에게도 띄워 함께 데려갈지 보게 한다
+              const friend = picked.map((id) => roster.byId.get(id)).find((x) => x && isBonded(hero, x))
               return (
                 <button
                   key={hs.id}
@@ -168,6 +171,7 @@ function SortieBody({ game, target: initialTarget, from: initialFrom, preset, on
                       {/* 휴대폰은 이름 줄이 좁아 병과 표지를 이 줄로 내린다 */}
                       <span>{CLASSES[hero.cls].row === 0 ? T.battle.front : T.battle.back}</span>
                       <span className="tabular-nums">{num(locale, hs.troops)}</span>
+                      {friend && <span className="ml-auto flex shrink-0 items-center gap-0.5 font-bold text-cd-jade-text" title={T.sortie.bond(friend.name)}><Link2 size={14} aria-hidden /><span className="max-sm:sr-only">{T.battle.forecast.factors.bond}</span></span>}
                     </span>
                     <Meter value={hs.troops} max={max} color={INK.jade} height={4} className="mt-1" />
                   </span>

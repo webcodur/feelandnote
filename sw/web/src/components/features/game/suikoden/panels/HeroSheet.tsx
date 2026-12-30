@@ -5,8 +5,9 @@
 
 import { ExternalLink, Volume2 } from 'lucide-react'
 import { CLASSES, DISPOSITION_KEYS, GRADE_INFO, VIRTUE_KEYS } from '@/lib/game/suikoden/constants'
+import { isBonded } from '@/lib/game/suikoden/battle'
 import { flagEmoji, TERRITORY_BY_ID } from '@/lib/game/suikoden/map'
-import { heroMaxTroops, heroStateOf, salaryOf, starOf } from '@/lib/game/suikoden/query'
+import { heroMaxTroops, heroStateOf, membersOf, PLAYER_ID, salaryOf, starOf } from '@/lib/game/suikoden/query'
 import { maxTroopsOf } from '@/lib/game/suikoden/roster'
 import { starLabel } from '@/lib/game/suikoden/stars'
 import type { GameState } from '@/lib/game/suikoden/types'
@@ -31,6 +32,8 @@ export default function HeroSheet({ heroId, game, onClose }: { heroId: string | 
   const names = makeNames(roster, locale, T, game)
   const star = game ? starLabel(starOf(game, hero.id) ?? -1, locale) : null
   const cls = CLASSES[hero.cls]
+  // 우리 사람 가운데 인연 있는 이
+  const friends = game && game.phase !== 'wander' ? membersOf(game, PLAYER_ID).map((h) => roster.byId.get(h.id)!).filter((h) => h && isBonded(hero, h)).slice(0, 8) : []
   const profileHref = `${locale === 'en' ? '/en' : ''}/celeb/${hero.id}`
   return (
     <Modal open={!!hero} onClose={onClose} width={760} label={hero.name}>
@@ -88,7 +91,7 @@ export default function HeroSheet({ heroId, game, onClose }: { heroId: string | 
             <AbilityRadar stats={{ command: s.command, martial: s.martial, intellect: s.intellect, charm: s.charm }} labels={T.abilities} size={180} color={cls.color} />
             <div className="flex flex-col gap-1.5">
               <Heading>{T.sheet.virtues}</Heading>
-              {VIRTUE_KEYS.map((k) => <StatRow key={k} label={T.virtues[k]} value={s[k]} color={INK.gold} labelWidth={locale === 'en' ? '4.75rem' : '2.5rem'} />)}
+              {VIRTUE_KEYS.map((k) => <StatRow key={k} label={T.virtues[k]} value={s[k]} color={INK.gold} labelWidth={locale === 'en' ? '6rem' : '2.5rem'} />)}
             </div>
           </div>
           <div className="flex flex-col gap-1.5">
@@ -113,6 +116,19 @@ export default function HeroSheet({ heroId, game, onClose }: { heroId: string | 
               <Bar label={T.officer.loyalty} value={hs.loyalty} max={100} color={INK.gold} locale={locale} />
               <Bar label={T.officer.training} value={hs.training} max={100} color={INK.walls} locale={locale} />
               {hs.wound > 0 && <Bar label={T.officer.wound} value={hs.wound} max={100} color={INK.seal} locale={locale} />}
+            </div>
+          )}
+          {friends.length > 0 && (
+            <div className="flex flex-col gap-2">
+              <Heading>{T.sheet.bond}</Heading>
+              <div className="flex flex-wrap gap-2">
+                {friends.map((f) => (
+                  <span key={f.id} className="flex items-center gap-1.5 rounded-control border border-cd-jade/50 bg-cd-jade/10 py-1 pl-1 pr-2.5 text-sm font-medium text-cd-text">
+                    <Portrait hero={f} size={28} />{f.name}
+                  </span>
+                ))}
+              </div>
+              <p className="text-xs leading-relaxed text-cd-sub">{T.sheet.bondNote}</p>
             </div>
           )}
           {hero.derived && <p className="text-xs text-cd-sub">※ {T.select.derived}</p>}

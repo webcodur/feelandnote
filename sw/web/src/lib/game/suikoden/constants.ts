@@ -78,7 +78,7 @@ export const CLASSES: Record<HeroClass, { color: string; row: 0 | 1; attack: num
   artisan: { color: '#e8a566', row: 1, attack: 0.9, defense: 1, speed: -3, ranged: true, skills: ['siege'] },
   ranger: { color: '#5fd0a3', row: 1, attack: 1.1, defense: 0.9, speed: 4, ranged: true, skills: ['snipe'] },
 }
-export const BATTLE = { maxUnits: 6, maxRounds: 30, effectiveRounds: 15, roundLength: 100, baseDamage: 100, backRowMelee: 0.65, wallsMaxReduction: 0.4, guardTaken: 0.5, fortifyTaken: 0.75, counter: 0.2, startMorale: 70, routMoraleGain: 3, routMoraleLoss: 8, duelMorale: 12, duelTroopLoss: 0.25, skillCooldown: 3, minTroopsToFight: 50, supplyPerTroop: 0.15, captureBase: 0.25, siegeTakeRatio: 1.2, repelledWalls: 0.85 }
+export const BATTLE = { maxUnits: 6, maxRounds: 30, effectiveRounds: 15, roundLength: 100, baseDamage: 100, backRowMelee: 0.65, wallsMaxReduction: 0.4, guardTaken: 0.5, fortifyTaken: 0.75, counter: 0.2, startMorale: 70, routMoraleGain: 3, routMoraleLoss: 8, duelMorale: 12, duelTroopLoss: 0.25, skillCooldown: 3, minTroopsToFight: 50, supplyPerTroop: 0.15, captureBase: 0.25, siegeTakeRatio: 1.2, repelledWalls: 0.85, bond: 1.1, bondYears: 40 }
 /** 공성 병기 — 성벽에 비례한 금을 내면 그 싸움의 성벽이 wallsLeft만 남는다. AI는 reserve만큼 금을 남기고 쓴다 */
 export const SIEGE = { goldPerWall: 3, minGold: 300, minWalls: 200, wallsLeft: 0.35, reserve: 600 }
 export const SKILL_TARGET: Record<SkillId, 'enemy' | 'enemy_row' | 'ally' | 'allies' | 'self'> = { charge: 'enemy', fire: 'enemy', confuse: 'enemy', heal: 'ally', fortify: 'allies', inspire: 'allies', volley: 'enemy_row', siege: 'enemy', snipe: 'enemy' }
@@ -101,6 +101,8 @@ export const MANDATE = { guards: 8, troopRate: 0.85, training: 60, walls: 500, t
 export const EXILE = { party: 5, goldRate: 0.3, goldMin: 300, goldMax: 1500, fameRate: 0.75 }
 /** 다음 할 일 — 이만큼은 이길 때만 출진을, 이만큼은 올 때만 별 찾기를 권한다. 알아서 맡길 때는 금을 reserve만큼 남긴다 */
 export const ADVICE = { marchRatio: 1.25, marchFloor: 1.05, patience: 0.02, fillRate: 0.8, foodPlenty: 10000, holdRatio: 1.1, hireNet: 30, seekChance: 0.3, reserve: 60, talent: { recruits: 1, searches: 1 }, build: ['market', 'barracks', 'farmland', 'academy', 'fortress'] as BuildingType[] }
+/** 게임 그림 인물 초상 자리. 작은 판은 s/ 아래에 같은 이름으로 있다 */
+export const PAINTED_DIR = '/images/game/suikoden/heroes/'
 export const LOG_LIMIT = 300
 export const SAVE_KEY = 'feelandnote-cheondo-v2'
 export const CODEX_KEY = 'feelandnote-cheondo-codex-v2'

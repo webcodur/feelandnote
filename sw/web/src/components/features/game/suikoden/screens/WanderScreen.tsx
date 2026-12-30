@@ -5,8 +5,8 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { Anchor, Compass, Flag, Footprints, MapPin, Search, Sparkles, UserMinus, UserPlus, UsersRound, X } from 'lucide-react'
-import { DIFFICULTY, START, WANDER } from '@/lib/game/suikoden/constants'
+import { Anchor, Flag, Footprints, MapPin, Search, Sparkles, UserMinus, UserPlus, UsersRound, X } from 'lucide-react'
+import { DIFFICULTY, FAME_GAIN, START, WANDER } from '@/lib/game/suikoden/constants'
 import { flagEmoji, isSeaRoute, neighborsOf, REGIONS, TERRITORY_BY_ID, type TerritoryId } from '@/lib/game/suikoden/map'
 import { freeHeroesAt, starOf } from '@/lib/game/suikoden/query'
 import type { Encounter, GameState } from '@/lib/game/suikoden/types'
@@ -24,6 +24,7 @@ import TopBar from '../panels/TopBar'
 import { GameButton, Heading, IconButton, Panel, PanelBody, PanelFoot, PanelTitle } from '../ui/Frame'
 import { ClassBadge, GradeBadge, Portrait, StarBadge } from '../ui/HeroBits'
 import { Modal } from '../ui/Overlay'
+import { meetLine, sceneSrc } from '../story'
 import { INK } from '../ui/theme'
 
 interface WanderScreenProps {
@@ -59,8 +60,8 @@ export default function WanderScreen({ game, setGame, onMenu }: WanderScreenProp
   const encSub = !enc ? null
     : enc.kind === 'bandits' ? T.wander.enc.banditsSub(enc.power ?? 0, mine, banditWinChance(game, roster, enc.power ?? 0))
       : enc.kind === 'merchant' ? T.wander.enc.merchantSub(banditWinChance(game, roster, enc.power ?? 0))
-        : enc.kind === 'village' ? T.wander.enc.villageSub
-          : enc.kind === 'shrine' ? T.wander.enc.shrineSub
+        : enc.kind === 'village' ? T.wander.enc.villageSub(WANDER.villageGold, FAME_GAIN.wanderVillage)
+          : enc.kind === 'shrine' ? T.wander.enc.shrineSub(WANDER.shrineGold, WANDER.shrineFame)
             : enc.kind === 'rumor' && enc.rumorHeroId ? T.wander.enc.rumorSub : null
   // 소문·점괘로 알게 된 인물의 자리
   const lead = w.lead ?? null
@@ -193,17 +194,16 @@ export default function WanderScreen({ game, setGame, onMenu }: WanderScreenProp
         {/* 만남 */}
         {showEncounter && enc && (
           <div className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] md:p-3 md:pb-5">
-            <Panel key={enc.resolved ? 'done' : 'ask'} className="cheondo-rise pointer-events-auto w-full max-w-2xl">
+            <Panel key={enc.resolved ? 'done' : 'ask'} className="cheondo-rise pointer-events-auto w-full max-w-3xl">
               {/* 좁은 화면은 얼굴·표지를 줄여 글 칸을 넓힌다 */}
               <div className="flex gap-3 p-3 md:gap-4 md:p-4">
                 {encHero ? (
                   <button type="button" onClick={() => openHero(encHero.id)} aria-label={encHero.name} className="shrink-0 self-start rounded-control hover:brightness-125">
-                    <Portrait hero={encHero} size={104} fluid className="h-16 w-16 md:h-[104px] md:w-[104px]" ring priority />
+                    <Portrait hero={encHero} size={168} fluid className="h-16 w-16 md:h-[168px] md:w-[168px]" ring priority />
                   </button>
                 ) : (
-                  <span className="grid h-16 w-16 shrink-0 place-items-center self-start rounded-control border text-2xl font-bold md:h-[104px] md:w-[104px] md:text-4xl border-cd-line text-cd-gold-dim" aria-hidden>
-                    <Compass size={32} aria-hidden />
-                  </span>
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img key={enc.kind} src={sceneSrc(enc.kind === 'hero' ? 'quiet' : enc.kind)} alt="" decoding="async" draggable={false} onError={(e) => { e.currentTarget.hidden = true }} className="h-16 w-16 shrink-0 self-start rounded-control border border-cd-line object-cover md:h-[168px] md:w-[252px]" />
                 )}
                 <div className="flex min-w-0 flex-1 flex-col gap-2">
                   {encHero ? (
@@ -223,6 +223,7 @@ export default function WanderScreen({ game, setGame, onMenu }: WanderScreenProp
                   ) : (
                     <p className="text-base font-bold text-cd-text">{encounterTitle(locale, enc.kind) || T.wander.enc.quiet}</p>
                   )}
+                  {!enc.resolved && !encHero && meetLine(locale, enc.kind, game.turn) && <p className="text-sm leading-relaxed text-cd-text">{meetLine(locale, enc.kind, game.turn)}</p>}
                   {/* 고르기 전에 무엇을 걸고 무엇을 얻는지 보여 준다 */}
                   {!enc.resolved && encSub && <p className="text-sm leading-snug text-cd-sub">{encSub}</p>}
                   {enc.resolved ? (

@@ -66,7 +66,7 @@ export default function TerritoryPanel({ game, territory, act, onSortie, onDiplo
   const owner = t.owner ? game.factions[t.owner] : null
   const isMine = t.owner === PLAYER_ID
   const isCapital = !!owner && owner.capital === territory
-  const banner = territoryArt(territory, 'banner')
+  const banner = territoryArt(territory)
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="relative flex shrink-0 items-start gap-3 overflow-hidden border-b px-4 py-3" style={{ borderColor: INK.line, minHeight: banner ? 96 : undefined }}>

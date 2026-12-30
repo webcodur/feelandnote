@@ -5,23 +5,24 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { FastForward, Flag, Play, Shield, Sparkles, Swords, Zap, Trophy, X } from 'lucide-react'
+import { FastForward, Flag, Play, Shield, Sparkles, Swords, Zap } from 'lucide-react'
 import {
-  autoDuel, availableActions, applyAction, closeDuel, duelRound, forecast, isPlayerTurn, nextActor, refuseDuel, retreat, stepAuto, swapPositions, timeline, unitById,
+  autoDuel, availableActions, applyAction, closeDuel, duelRound, forecast, isPlayerTurn, nextActor, refuseDuel, retreat, stepAuto, swapPositions, threatsTo, timeline, unitById,
 } from '@/lib/game/suikoden/battle'
 import type { Forecast } from '@/lib/game/suikoden/battle'
-import { CLASSES, SKILL_TARGET } from '@/lib/game/suikoden/constants'
+import { SKILL_TARGET } from '@/lib/game/suikoden/constants'
 import { PLAYER_ID } from '@/lib/game/suikoden/query'
 import type { BattleSide, BattleState, BattleUnit, DuelMove, GameState } from '@/lib/game/suikoden/types'
 import { finishBattle } from '@/lib/game/suikoden/war'
 import { makeNames, useCheondo } from '../context'
 import { pickLine, useLines } from '../hooks/useCheondoData'
 import { formatBattleLog, num } from '../i18n'
-import { territoryArt } from '../ui/art'
+import { battlefieldArt } from '../ui/art'
 import { GameButton, Kbd, MusicSlot, Panel, PanelBody, PanelFoot, PanelTitle, Rail } from '../ui/Frame'
 import { isShortcut, useLayer } from '../ui/layers'
 import { useWide } from '../hooks/useWide'
 import { Portrait } from '../ui/HeroBits'
+import { SceneBanner } from '../ui/Scene'
 import { Modal } from '../ui/Overlay'
 import { alpha, INK } from '../ui/theme'
 import { BattleStage, ForecastPanel } from './BattleStage'
@@ -35,13 +36,18 @@ interface BattleScreenProps {
 
 type Pending = { kind: 'attack' | 'skill' | 'duel' } | null
 
+/** 컷인이 지나가는 시간 — ui/styles.ts의 cheondo-cut-first와 같이 바꾼다 */
+const CUT_MS = 650
+const NO_THREATS: ReturnType<typeof threatsTo> = new Map()
 const STEP_MS = { 1: 850, 2: 430, 3: 190 } as const
 
 export default function BattleScreen({ game, setGame }: BattleScreenProps) {
   const { roster, T, locale, sfx, voice, toast, openHero } = useCheondo()
   const b = game.battle!
   const names = useMemo(() => makeNames(roster, locale, T, game), [roster, locale, T, game])
-  const scene = territoryArt(b.territory, 'scene')
+  const scene = battlefieldArt(b.territory)
+  // 빠른 진행에서는 컷인을 건너뛴다. 컷인이 있으면 칼자국과 숫자는 그 뒤에 나온다
+  const showCut = !!b.fx && game.settings.battleSpeed === 1 && !!(b.fx.skill || b.fx.kind === 'crit' || b.fx.kind === 'duel')
   const playerSide: BattleSide | null = b.playerSide
   const [started, setStarted] = useState(() => b.log.length > 0 || !playerSide)
   const [swapFrom, setSwapFrom] = useState<string | null>(null)
@@ -94,9 +100,9 @@ export default function BattleScreen({ game, setGame }: BattleScreenProps) {
       return
     }
     if (myTurn) return
-    const id = window.setTimeout(() => mutate((d) => stepAuto(d.battle!, d)), STEP_MS[speed])
+    const id = window.setTimeout(() => mutate((d) => stepAuto(d.battle!, d)), STEP_MS[speed] + (showCut ? CUT_MS : 0))
     return () => window.clearTimeout(id)
-  }, [started, b.result, b.duel, myTurn, speed, auto, mutate, b.fxSeq])
+  }, [started, b.result, b.duel, myTurn, speed, auto, mutate, b.fxSeq, showCut])
 
   // 효과음·외침
   const lastFx = useRef(0)
@@ -212,6 +218,8 @@ export default function BattleScreen({ game, setGame }: BattleScreenProps) {
   const setSetting = (patch: Partial<GameState['settings']>) => mutate((d) => { d.settings = { ...d.settings, ...patch } })
 
   const order = timeline(b, 12)
+  // 내 차례에는 적이 다음에 누구를 칠지 미리 보인다 — 막을지, 먼저 칠지 고르는 단서다
+  const threats = playerSide && !b.result && (!started || myTurn) ? threatsTo(b, playerSide) : NO_THREATS
   const turnNo = (id: string) => { const i = order.findIndex((o) => o.heroId === id); return i < 0 ? null : i + 1 }
   const nameOf = (id: string) => {
     if (id.startsWith('militia:')) return `${T.battle.militia} ${Number(id.split(':')[2]) + 1}`
@@ -348,10 +356,10 @@ export default function BattleScreen({ game, setGame }: BattleScreenProps) {
 
       {/* 전장 */}
       {/* 가로로 넓은 화면(md 이상 가로 방향)은 두 진영이 좌우로, 그 밖(휴대폰·세로로 든 태블릿)은 위아래로 마주 본다 */}
-      <div className="relative z-0 flex min-h-0 flex-1 flex-col-reverse items-center justify-center gap-2 px-2 sm:gap-3 sm:px-6 md:landscape:flex-row md:landscape:gap-6 lg:landscape:gap-12">
+      <div data-cut={showCut || undefined} className="relative z-0 flex min-h-0 flex-1 flex-col-reverse items-center justify-center gap-2 px-2 sm:gap-3 sm:px-6 md:landscape:flex-row md:landscape:gap-6 lg:landscape:gap-12">
         {/* 바닥 — 두 진영 사이에 금빛 길 */}
         <div className="pointer-events-none absolute inset-x-0 top-1/2 hidden h-[62%] -translate-y-1/2 md:landscape:block" aria-hidden style={{ background: 'radial-gradient(ellipse 60% 50% at 50% 50%, rgba(212,175,55,0.07), transparent 70%)' }} />
-        <Formation battle={b} side={leftSide} mirrored={false} onUnit={onUnitClick} targetable={targetable} actorId={actor?.heroId ?? null} swapFrom={swapFrom} nameOf={nameOf} aimedId={aimedUnit?.heroId ?? null} previews={shown} onAim={setPointed} arranging={!started} hovered={hovered} onHover={setHovered} turnNo={turnNo} caught={caught} />
+        <Formation battle={b} side={leftSide} mirrored={false} onUnit={onUnitClick} targetable={targetable} actorId={actor?.heroId ?? null} swapFrom={swapFrom} nameOf={nameOf} aimedId={aimedUnit?.heroId ?? null} previews={shown} onAim={setPointed} arranging={!started} hovered={hovered} onHover={setHovered} turnNo={turnNo} caught={caught} threats={threats} />
         {/* 두 진영의 경계 — 좌우로 마주 보면 세로 금선, 위아래로 마주 보면 가로 금선. 가운데 검 표지 */}
         <div className="relative my-2.5 h-px w-[min(100%,26rem)] shrink-0 md:portrait:w-[min(100%,40rem)] md:landscape:my-0 md:landscape:h-auto md:landscape:w-px md:landscape:self-stretch lg:landscape:opacity-60" aria-hidden>
           <span className="absolute inset-0 bg-[linear-gradient(90deg,transparent,rgba(212,175,55,0.4),transparent)] md:landscape:bg-[linear-gradient(transparent,rgba(212,175,55,0.3),transparent)]" />
@@ -359,20 +367,9 @@ export default function BattleScreen({ game, setGame }: BattleScreenProps) {
             <Swords size={18} className="h-3 w-3 -rotate-45 md:landscape:h-[18px] md:landscape:w-[18px] text-cd-gold" />
           </span>
         </div>
-        <Formation battle={b} side={rightSide} mirrored onUnit={onUnitClick} targetable={targetable} actorId={actor?.heroId ?? null} swapFrom={null} nameOf={nameOf} aimedId={aimedUnit?.heroId ?? null} previews={shown} onAim={setPointed} arranging={!started} hovered={hovered} onHover={setHovered} turnNo={turnNo} caught={caught} />
+        <Formation battle={b} side={rightSide} mirrored onUnit={onUnitClick} targetable={targetable} actorId={actor?.heroId ?? null} swapFrom={null} nameOf={nameOf} aimedId={aimedUnit?.heroId ?? null} previews={shown} onAim={setPointed} arranging={!started} hovered={hovered} onHover={setHovered} turnNo={turnNo} caught={caught} threats={threats} />
 
-        {/* 기술 이름 띠 */}
-        {b.fx && (b.fx.kind === 'skill' || b.fx.kind === 'buff' || b.fx.kind === 'heal' || b.fx.kind === 'duel') && (
-          // 두 진영 사이(가운데 문장 자리)에 잠깐 떴다 사라진다 — 부대 카드 위에 오래 머물지 않게
-          <div key={`fx-${b.fx.id}`} className="pointer-events-none absolute left-1/2 top-1/2 z-20 -translate-x-1/2 -translate-y-1/2">
-            <div className="cheondo-banner flex items-center gap-3 border-y px-8 py-2" style={{ borderColor: INK.lineStrong, background: 'linear-gradient(90deg, transparent, rgba(8,8,10,0.92) 20%, rgba(8,8,10,0.92) 80%, transparent)' }}>
-              <span className="text-sm font-bold text-cd-sub">{nameOf(b.fx.actor)}</span>
-              <span className="text-2xl font-bold" style={{ color: unitById(b, b.fx.actor)?.side === playerSide ? INK.goldBright : INK.sealBright }}>
-                {b.fx.kind === 'duel' ? T.battle.duel : b.fx.skill ? T.battle.skills[b.fx.skill] : ''}
-              </span>
-            </div>
-          </div>
-        )}
+        {b.fx && showCut && <CutIn key={`fx-${b.fx.id}`} battle={b} mine={unitById(b, b.fx.actor)?.side === playerSide} name={nameOf(b.fx.actor)} />}
       </div>
 
       {/* 아랫줄 — 명령 */}
@@ -478,9 +475,9 @@ function ActionButton({ icon, label, onClick, active, blocked, hint, title, hotk
  * 넓은 화면은 좌우로 마주 보고(줄이 세로), 좁은 화면은 위아래로 마주 본다(줄이 가로, 적이 위).
  * 줄 순서는 넓은 화면 기준으로 두고 좁은 화면에서는 flex-col-reverse로 뒤집는다.
  */
-function Formation({ battle, side, mirrored, onUnit, targetable, actorId, swapFrom, nameOf, aimedId, previews, onAim, arranging, hovered, onHover, turnNo, caught }: {
+function Formation({ battle, side, mirrored, onUnit, targetable, actorId, swapFrom, nameOf, aimedId, previews, onAim, arranging, hovered, onHover, turnNo, caught, threats }: {
   battle: BattleState; side: BattleSide; mirrored: boolean; onUnit: (u: BattleUnit, touch: boolean, at: number) => void; targetable: Set<string>; actorId: string | null; swapFrom: string | null; nameOf: (id: string) => string
-  hovered: string | null; onHover: (id: string | null) => void; turnNo: (id: string) => number | null; caught: Set<string>
+  hovered: string | null; onHover: (id: string | null) => void; turnNo: (id: string) => number | null; caught: Set<string>; threats: ReturnType<typeof threatsTo>
   aimedId: string | null; previews: Map<string, Forecast>; onAim: (id: string) => void; arranging: boolean
 }) {
   const ordered = mirrored ? [0, 1] as const : [1, 0] as const
@@ -491,7 +488,7 @@ function Formation({ battle, side, mirrored, onUnit, targetable, actorId, swapFr
           {[0, 1, 2].map((col) => {
             const u = battle.units.find((x) => x.side === side && x.row === row && x.col === col)
             return u ? (
-              <UnitCard key={u.heroId} unit={u} battle={battle} name={nameOf(u.heroId)} onClick={(touch, at) => onUnit(u, touch, at)} onAim={() => onAim(u.heroId)} onHover={(on) => onHover(on ? u.heroId : null)} hovered={hovered === u.heroId} turnNo={turnNo(u.heroId)} caught={caught.has(u.heroId)} targetable={targetable.has(u.heroId)} aimed={aimedId === u.heroId} acting={actorId === u.heroId} swapping={swapFrom === u.heroId} preview={previews.get(u.heroId) ?? null} />
+              <UnitCard key={u.heroId} unit={u} battle={battle} name={nameOf(u.heroId)} onClick={(touch, at) => onUnit(u, touch, at)} onAim={() => onAim(u.heroId)} onHover={(on) => onHover(on ? u.heroId : null)} hovered={hovered === u.heroId} turnNo={turnNo(u.heroId)} caught={caught.has(u.heroId)} threats={threats.get(u.heroId) ?? null} plotting={plotting(threats, u.heroId, hovered)} targetable={targetable.has(u.heroId)} aimed={aimedId === u.heroId} acting={actorId === u.heroId} swapping={swapFrom === u.heroId} preview={previews.get(u.heroId) ?? null} />
             ) : (
               // 빈 자리는 진형을 짤 때만 보인다
               <div key={`${row}-${col}`} className={`${CARD_SIZE} rounded-control ${arranging ? 'border border-dashed border-cd-hair bg-black/20' : ''}`} />
@@ -501,6 +498,31 @@ function Formation({ battle, side, mirrored, onUnit, targetable, actorId, swapFr
       ))}
     </div>
   )
+}
+
+/** 기술·회심·일기토가 터질 때 두 진영 사이를 가르는 띠. 쓴 사람의 눈매와 기술 이름을 크게 보인다 */
+function CutIn({ battle, mine, name }: { battle: BattleState; mine: boolean; name: string }) {
+  const { roster, T } = useCheondo()
+  const fx = battle.fx!
+  const hero = roster.byId.get(fx.actor) ?? null
+  const color = mine ? INK.goldBright : INK.sealBright
+  const label = fx.kind === 'duel' ? T.battle.duel : fx.skill ? T.battle.skills[fx.skill] : T.battle.forecast.crit
+  return (
+    <div className="pointer-events-none absolute inset-x-0 top-1/2 z-20 -translate-y-1/2" aria-hidden>
+      <div className={`cheondo-cutin mx-auto flex h-20 w-full max-w-3xl items-stretch overflow-hidden sm:h-28 ${mine ? '' : 'flex-row-reverse [--from:40px]'}`} style={{ clipPath: 'polygon(5% 0, 100% 0, 95% 100%, 0 100%)', background: `linear-gradient(${mine ? 90 : 270}deg, rgba(8,8,10,0.96) 40%, ${alpha(color, 0.42)})`, boxShadow: `inset 0 2px 0 ${color}, inset 0 -2px 0 ${color}` }}>
+        {hero && <Portrait hero={hero} size={280} fluid rounded="none" priority className="h-full w-[42%] shrink-0 [&>img]:object-[50%_40%]" />}
+        <div className={`flex min-w-0 flex-1 flex-col justify-center gap-0.5 px-5 ${mine ? '' : 'items-end text-right'}`}>
+          <span className="max-w-full truncate text-sm font-bold text-cd-text sm:text-base">{name}</span>
+          <span className="whitespace-nowrap text-3xl font-black leading-none sm:text-5xl" style={{ color }}>{label}</span>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/** 가리킨 부대를 노리는 적인가 */
+function plotting(threats: ReturnType<typeof threatsTo>, foe: string, hovered: string | null): boolean {
+  return !!hovered && !!threats.get(hovered)?.some((x) => x.from === foe)
 }
 
 function BattleResult({ battle, onContinue, placeName, speaker }: { battle: BattleState; onContinue: () => void; placeName: string; speaker: { name: string; text: string } | null }) {
@@ -519,12 +541,11 @@ function BattleResult({ battle, onContinue, placeName, speaker }: { battle: Batt
   const detail = playerSide === 'attacker' ? (won ? T.battle.conquered(tn) : T.battle.failed(tn)) : (won ? T.battle.held(tn) : T.battle.lost(tn))
   return (
     <div ref={boxRef} data-layer role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} className="absolute inset-0 z-30 grid place-items-center overflow-y-auto bg-black/75 p-4 outline-none">
-      <Panel className="w-full max-w-md cheondo-rise">
-        <div className="flex flex-col items-center gap-3 p-6 text-center">
-          <span className="cheondo-stamp grid size-20 place-items-center rounded-card" style={{ background: won ? INK.seal : INK.raised, color: won ? INK.text : INK.sub, boxShadow: 'inset 0 0 0 4px rgba(0,0,0,0.25)' }}>
-            {won ? <Trophy size={36} aria-hidden /> : <X size={36} aria-hidden />}
-          </span>
-          <h2 className="text-2xl font-bold" style={{ color: won ? INK.goldBright : INK.text }}>{title}</h2>
+      <Panel className="w-full max-w-lg overflow-hidden cheondo-rise">
+        <SceneBanner scene={won ? 'siege' : 'fallen'} className="h-36 sm:h-44">
+          <h2 className="cheondo-stamp text-5xl font-black tracking-tight [text-shadow:0_2px_16px_rgba(0,0,0,0.9)]" style={{ color: won ? INK.goldBright : INK.sealText }}>{title}</h2>
+        </SceneBanner>
+        <div className="flex flex-col items-center gap-3 p-6 pt-3 text-center">
           <p className="text-sm text-cd-text">{detail}</p>
           {speaker && (
             <figure className="w-full border-y px-2 py-2.5 border-cd-line">

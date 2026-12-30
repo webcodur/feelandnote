@@ -125,7 +125,7 @@ export interface GameEvent {
   id: number
   turn: number
   resolved: boolean
-  kind: 'invaded' | 'prisoners' | 'visitor' | 'discontent' | 'proposal' | 'faction_fell' | 'defected' | 'stars' | 'mandate'
+  kind: 'invaded' | 'prisoners' | 'visitor' | 'discontent' | 'proposal' | 'faction_fell' | 'defected' | 'stars' | 'mandate' | 'episode'
   territory?: TerritoryId
   from?: TerritoryId
   factionId?: string
@@ -133,6 +133,7 @@ export interface GameEvent {
   prisoners?: string[]
   heroId?: string
   heroes?: string[]
+  /** episode — 이야기 이름, proposal — 조약 종류 */
   code?: string
   amount?: number
 }
@@ -193,6 +194,8 @@ export interface BattleUnit {
   routed: boolean
   dealt: number
   isLord: boolean
+  /** 같은 나라에서 같은 시절을 산 우리 편 — 함께 서 있는 동안 더 세게 친다 */
+  bonds?: string[]
 }
 export type BattleAction = { kind: 'attack' | 'skill' | 'guard' | 'duel' | 'retreat' | 'wait'; actor: string; target?: string }
 export type DuelMove = 'attack' | 'guard' | 'desperate'

@@ -7,6 +7,7 @@ import {
   BUILDING_EFFECT, calendarOf, DEV_MAX, ECONOMY, FAME_RANKS, GRADE_INFO, LOYALTY, SEEK, THREATS, TERRITORY_PRESET, WOUND_HEAL,
 } from './constants'
 import { updateStars } from './destiny'
+import { rollEpisode } from './episodes'
 import { updateMandate } from './mandate'
 import { TERRITORY_BY_ID } from './map'
 import { addFame, checkOutcome, clamp, pushEvent, pushLog, releaseHero, fixGovernor } from './mutate'
@@ -18,7 +19,7 @@ import type { GameState, Roster, ThreatType } from './types'
 export { checkOutcome } from './mutate'
 
 /** 이 사건이 풀리지 않으면 달을 넘길 수 없다 */
-export const BLOCKING_EVENTS = new Set(['invaded', 'prisoners', 'visitor', 'discontent', 'proposal'])
+export const BLOCKING_EVENTS = new Set(['invaded', 'prisoners', 'visitor', 'discontent', 'proposal', 'episode'])
 
 export function pendingBlocking(state: GameState) {
   return state.events.filter((e) => !e.resolved && BLOCKING_EVENTS.has(e.kind))
@@ -185,6 +186,7 @@ function monthlyEvents(state: GameState, roster: Roster): void {
       pushEvent(state, { kind: 'discontent', heroId: hs.id })
       break
     }
+    rollEpisode(state, roster)
     updateStars(state)
     updateMandate(state, roster)
     // 명성 칭호

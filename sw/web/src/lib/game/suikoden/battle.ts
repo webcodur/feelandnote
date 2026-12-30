@@ -4,7 +4,7 @@ import { BATTLE, CLASSES, DUEL, NATIVE_DEFENDER, SIEGE, SKILL_POWER, SKILL_TARGE
 import { TERRITORY_BY_ID, type TerritoryId } from './map'
 import { clamp } from './mutate'
 import { freeHeroesAt, heroMaxTroops, officersAt, PLAYER_ID, starBonus } from './query'
-import { chance, pick, rand } from './rng'
+import { chance, hashString, pick, rand } from './rng'
 import { attackRating, defenseRating, troopFactor } from './power'
 import { levelMultiplier, maxTroopsOf } from './roster'
 import type {
@@ -190,6 +190,7 @@ export function createBattle(state: GameState, roster: Roster, setup: BattleSetu
     }
   }
   arrangeFormation(units)
+  tieBonds(units, roster)
   const moraleOf = (side: BattleSide) => {
     const factionId = side === 'attacker' ? setup.attacker : setup.defender
     const f = factionId ? state.factions[factionId] : null
@@ -223,6 +224,20 @@ export function createBattle(state: GameState, roster: Roster, setup: BattleSetu
   for (const u of battle.units) u.next = (1000 / u.speed) * (0.3 + rand(state) * 0.7)
   if (units.filter((u) => u.side === 'defender').length === 0) battle.result = 'attacker'
   return battle
+}
+
+/** 같은 나라에서 같은 시절을 산 사이인가 */
+export function isBonded(a: Hero, b: Hero): boolean {
+  return a.id !== b.id && a.nat === b.nat && a.birth !== null && b.birth !== null && Math.abs(a.birth - b.birth) <= BATTLE.bondYears
+}
+
+function tieBonds(units: BattleUnit[], roster: Roster): void {
+  for (const u of units) {
+    const hero = roster.byId.get(u.heroId)
+    if (!hero) continue
+    const friends = units.filter((x) => { const other = x.side === u.side ? roster.byId.get(x.heroId) : null; return !!other && isBonded(hero, other) })
+    if (friends.length > 0) u.bonds = friends.map((x) => x.heroId)
+  }
 }
 
 // ── 판세 읽기 ──
@@ -320,6 +335,8 @@ const capped = (def: BattleUnit, dmg: number) => Math.max(1, Math.round(Math.min
 const INSPIRED = 1.2
 const WEAKENED = 0.8
 const woundMod = (att: BattleUnit) => 1 - att.wound / 250
+/** 인연 있는 벗이 하나라도 함께 서 있으면 더 세게 친다 */
+const bondMod = (b: BattleState, att: BattleUnit) => (att.bonds?.some((id) => { const u = unitById(b, id); return !!u && !u.routed }) ? BATTLE.bond : 1)
 /** 뒷줄에서 칠 때 깎이는 정도 */
 function rowMod(att: BattleUnit, opts: HitOptions): number {
   if (att.row !== 1) return 1
@@ -333,7 +350,7 @@ function physicalBase(b: BattleState, att: BattleUnit, def: BattleUnit, mult: nu
   const dfn = defenseRating(def.stats, def.cls)
   return BATTLE.baseDamage * (atk / dfn) * troopFactor(att.troops) * (0.8 + att.training / 500)
     * moraleMod(b.morale[att.side]) * woundMod(att) * levelMultiplier(att.level) * mult
-    * rowMod(att, opts) * incomingMod(b, def, !!opts.ignoreWalls)
+    * rowMod(att, opts) * incomingMod(b, def, !!opts.ignoreWalls) * bondMod(b, att)
     * (att.statuses.inspired ? INSPIRED : 1) * (att.statuses.weakened ? WEAKENED : 1)
 }
 
@@ -347,7 +364,7 @@ function stratagemBase(b: BattleState, att: BattleUnit, def: BattleUnit, mult: n
   const atk = (att.stats.intellect + 30) / 80
   const resist = (def.stats.intellect * 0.5 + 45) / 80
   return BATTLE.baseDamage * 1.1 * (atk / resist) * Math.sqrt(troopFactor(att.troops)) * moraleMod(b.morale[att.side])
-    * levelMultiplier(att.level) * mult * incomingMod(b, def, false)
+    * levelMultiplier(att.level) * mult * incomingMod(b, def, false) * bondMod(b, att)
 }
 
 function stratagem(b: BattleState, rng: Rng, att: BattleUnit, def: BattleUnit, mult: number): number {
@@ -357,7 +374,7 @@ function stratagem(b: BattleState, rng: Rng, att: BattleUnit, def: BattleUnit, m
 const confuseRate = (att: BattleUnit, def: BattleUnit) => clamp(0.45 + (att.stats.intellect - def.stats.intellect) * 0.01, 0.15, 0.9)
 const healAmount = (att: BattleUnit, ally: BattleUnit) => Math.min(ally.maxTroops - ally.troops, Math.round(ally.maxTroops * SKILL_POWER.heal * (0.8 + att.stats.benevolence / 250)))
 
-export interface ForecastFactor { key: 'morale' | 'wound' | 'rear' | 'inspired' | 'weakened' | 'guard' | 'fortify' | 'walls'; /** 피해를 몇 % 늘리거나(+) 줄이는지(−) */ pct: number }
+export interface ForecastFactor { key: 'morale' | 'bond' | 'wound' | 'rear' | 'inspired' | 'weakened' | 'guard' | 'fortify' | 'walls'; /** 피해를 몇 % 늘리거나(+) 줄이는지(−) */ pct: number }
 export interface Forecast {
   /** 줄 피해의 아래·위 끝. 회복이면 되찾을 병력 */
   min: number
@@ -384,6 +401,7 @@ export function forecast(b: BattleState, unit: BattleUnit, target: BattleUnit, k
   const make = (base: number, magic: boolean, opts: HitOptions = {}): Forecast => {
     const mods: [ForecastFactor['key'], number][] = [
       ['morale', moraleMod(b.morale[actor.side])],
+      ['bond', bondMod(b, actor)],
       // 계략은 부상·줄·고무를 타지 않는다
       ...(magic ? [] : [['wound', woundMod(actor)], ['rear', rowMod(actor, opts)], ['inspired', actor.statuses.inspired ? INSPIRED : 1], ['weakened', actor.statuses.weakened ? WEAKENED : 1]] as [ForecastFactor['key'], number][]),
       ['guard', target.statuses.guard ? BATTLE.guardTaken : 1],
@@ -803,7 +821,35 @@ export function stepAuto(b: BattleState, rng: Rng): void {
   }
   const actor = nextActor(b)
   if (!actor) { checkEnd(b); return }
-  applyAction(b, rng, chooseAction(b, rng, actor))
+  applyAction(b, rng, foresee(b, actor))
+}
+
+/**
+ * 이 부대가 제 차례에 할 일. 판의 난수를 쓰지 않고 싸움·합·부대에서 정해지므로 화면이 미리 보여 준 노림과 실제 행동이 같다.
+ * 그사이 판세가 바뀌면(겨눈 부대가 무너지는 등) 노림도 바뀐다.
+ */
+export function foresee(b: BattleState, actor: BattleUnit): BattleAction {
+  return chooseAction(b, { rngState: hashString(`${b.id}:${b.round}:${actor.heroId}`) }, actor)
+}
+
+export interface Threat { from: string; kind: 'attack' | 'skill'; min: number; max: number }
+
+/** 적이 노리는 우리 부대와 줄 피해. 혼란에 빠진 적은 한 번 쉬므로 뺀다 */
+export function threatsTo(b: BattleState, side: BattleSide): Map<string, Threat[]> {
+  const threats = new Map<string, Threat[]>()
+  for (const foe of living(b, other(side))) {
+    if (foe.statuses.confused) continue
+    const plan = foresee(b, foe)
+    if ((plan.kind !== 'attack' && plan.kind !== 'skill') || !plan.target) continue
+    const aimed = unitById(b, plan.target)
+    if (!aimed || aimed.side !== side) continue
+    const hitBy = plan.kind === 'skill' && foe.skill === 'fire' ? living(b, side).filter((u) => u.row === aimed.row) : [aimed]
+    for (const u of hitBy) {
+      const f = forecast(b, foe, u, plan.kind)
+      if (f) threats.set(u.heroId, [...(threats.get(u.heroId) ?? []), { from: foe.heroId, kind: plan.kind, min: f.min, max: f.max }])
+    }
+  }
+  return threats
 }
 
 export function isPlayerTurn(b: BattleState): boolean {

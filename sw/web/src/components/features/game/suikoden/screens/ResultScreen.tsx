@@ -13,6 +13,7 @@ import { useCheondo } from '../context'
 import { num } from '../i18n'
 import { GameButton, Heading, MusicSlot, Panel } from '../ui/Frame'
 import { Portrait } from '../ui/HeroBits'
+import { SceneBackdrop } from '../ui/Scene'
 import { alpha, INK } from '../ui/theme'
 
 export default function ResultScreen({ game, onTitle }: { game: GameState; onTitle: () => void }) {
@@ -35,8 +36,9 @@ export default function ResultScreen({ game, onTitle }: { game: GameState; onTit
   ]
   return (
     <div className="absolute inset-0 overflow-y-auto" style={{ background: win ? `radial-gradient(ellipse at 50% 0%, ${alpha(INK.gold, 0.25)} 0%, transparent 60%)` : `radial-gradient(ellipse at 50% 0%, ${alpha(INK.seal, 0.14)} 0%, transparent 60%)` }}>
+      <SceneBackdrop scene={win ? 'win' : outcome.kind === 'fallen' ? 'fallen' : 'timeout'} shade="linear-gradient(180deg, rgba(5,5,6,0.45) 0%, rgba(5,5,6,0.7) 45%, rgba(5,5,6,0.92) 100%)" />
       <MusicSlot className="absolute right-3 top-3 z-10" />
-      <div className="mx-auto flex max-w-4xl flex-col items-center gap-4 px-4 py-6 sm:gap-6 sm:py-10">
+      <div className="relative mx-auto flex max-w-4xl flex-col items-center gap-4 px-4 py-6 sm:gap-6 sm:py-10">
         <span className="cheondo-stamp grid size-20 place-items-center rounded-panel sm:size-24" style={{ background: win ? INK.seal : INK.raised, color: win ? INK.text : INK.sub }}>{win ? <Trophy size={40} aria-hidden /> : outcome.kind === 'fallen' ? <FlagOff size={40} aria-hidden /> : <Clock size={40} aria-hidden />}</span>
         <h1 className="text-4xl font-bold" style={{ color: win ? INK.goldBright : INK.text }}>{title}</h1>
         <p className="break-keep text-center text-base text-cd-sub">{desc}</p>

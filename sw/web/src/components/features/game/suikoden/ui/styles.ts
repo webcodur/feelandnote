@@ -27,8 +27,6 @@ const CHEONDO_CSS = `
 .cheondo-root .cheondo-shake { animation: cheondo-shake 320ms ease-out; }
 @keyframes cheondo-flash { 0% { opacity: .75; } 100% { opacity: 0; } }
 .cheondo-root .cheondo-flash { animation: cheondo-flash 420ms ease-out forwards; }
-@keyframes cheondo-banner { 0% { opacity: 0; transform: translateX(-24px) skewX(-8deg); } 18% { opacity: 1; transform: none; } 80% { opacity: 1; } 100% { opacity: 0; transform: translateX(24px); } }
-.cheondo-root .cheondo-banner { animation: cheondo-banner 1250ms cubic-bezier(.2,.9,.3,1) forwards; }
 @keyframes cheondo-dim-in { from { background-color: rgba(4,5,7,0); } to { background-color: rgba(4,5,7,0.72); } }
 .cheondo-root .cheondo-modal-dim { background-color: rgba(4,5,7,0.72); animation: cheondo-dim-in 180ms ease-out; }
 @keyframes cheondo-box-in { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: none; } }
@@ -44,9 +42,17 @@ const CHEONDO_CSS = `
 @keyframes cheondo-slash { 0% { stroke-dashoffset: 100; opacity: 1; } 45% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
 .cheondo-root .cheondo-slash path { stroke-dasharray: 100; animation: cheondo-slash 460ms ease-out both; }
 .cheondo-root .cheondo-slash path + path { animation-delay: 90ms; }
+@keyframes cheondo-cutin { 0% { opacity: 0; transform: translateX(calc(var(--from, -40px) * 4)) scaleY(.2); } 14% { opacity: 1; transform: none; } 78% { opacity: 1; transform: translateX(calc(var(--from, -40px) * -.3)); } 100% { opacity: 0; transform: translateX(calc(var(--from, -40px) * -2)) scaleY(.6); } }
+.cheondo-root .cheondo-cutin { animation: cheondo-cutin 800ms cubic-bezier(.2,.9,.3,1) forwards; }
+/* 컷인이 지나간 뒤에 맞는다 */
+.cheondo-root [data-cut] :is(.cheondo-shake, .cheondo-flash, .cheondo-lunge, .cheondo-float, .cheondo-slash path) { animation-delay: 650ms; animation-fill-mode: forwards; }
+.cheondo-root [data-cut] :is(.cheondo-flash, .cheondo-float, .cheondo-slash path) { opacity: 0; }
+@keyframes cheondo-pan { from { transform: scale(1.06); } to { transform: none; } }
+.cheondo-root .cheondo-pan { animation: cheondo-pan 9s ease-out both; }
 @media (prefers-reduced-motion: reduce) {
+  .cheondo-root .cheondo-pan { animation: none; }
   .cheondo-root .cheondo-pulse, .cheondo-root .cheondo-spin, .cheondo-root .cheondo-breathe, .cheondo-root .cheondo-turn { animation: none; }
-  .cheondo-root .cheondo-shake, .cheondo-root .cheondo-lunge, .cheondo-root .cheondo-slash path, .cheondo-root .cheondo-banner, .cheondo-root .cheondo-rise, .cheondo-root .cheondo-stamp,
+  .cheondo-root .cheondo-shake, .cheondo-root .cheondo-lunge, .cheondo-root .cheondo-slash path, .cheondo-root .cheondo-cutin, .cheondo-root .cheondo-rise, .cheondo-root .cheondo-stamp,
   .cheondo-root .cheondo-modal-dim, .cheondo-root .cheondo-modal-box { animation-duration: 1ms; }
 }
 `

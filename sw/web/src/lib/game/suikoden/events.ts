@@ -4,9 +4,11 @@ import { chance } from './rng'
 import { disposePrisoner, openInvasion } from './war'
 import { DIPLOMACY, LOYALTY } from './constants'
 import { setTreaty } from './diplomacy'
+import { answerEpisode } from './episodes'
 import type { GameState, Roster } from './types'
 
-export type EventChoice = 'accept' | 'decline' | 'release' | 'persuade' | 'reward' | 'command' | 'auto' | 'ok'
+export type EventChoice = 'accept' | 'decline' | 'release' | 'persuade' | 'reward' | 'command' | 'auto' | 'ok' | `ep:${string}`
+
 export function resolveEvent(prev: GameState, roster: Roster, eventId: number, choice: EventChoice): GameState {
   if (prev.outcome || prev.battle || prev.phase !== 'strategy') return prev
   const original = prev.events.find(e => e.id === eventId && !e.resolved)
@@ -58,6 +60,8 @@ export function resolveEvent(prev: GameState, roster: Roster, eventId: number, c
         other.gold -= gold; player.gold += gold
       }
     }
+  } else if (event.kind === 'episode') {
+    if (!answerEpisode(state, roster, event, choice.slice(3))) return prev
   } else if (choice !== 'ok') return prev
   event.resolved = true
   state.events = state.events.filter(e => !e.resolved || state.turn - e.turn < DIPLOMACY.allianceMonths)

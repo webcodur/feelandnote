@@ -7,7 +7,6 @@
 'use client'
 
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
-import { celebAvatarSmallUrl } from '@feelandnote/shared/constants/celeb-avatar-small'
 import { Delaunay, geoCircle, geoGraticule10, geoNaturalEarth1, geoPath, select, zoom, zoomIdentity, zoomTransform, type ZoomBehavior, type ZoomTransform } from 'd3'
 import { LocateFixed, Minus, Plus } from 'lucide-react'
 import { feature, mesh } from 'topojson-client'
@@ -17,8 +16,10 @@ import { activeStars } from '@/lib/game/suikoden/query'
 import type { GameState, Roster } from '@/lib/game/suikoden/types'
 import { useCheondo } from '../context'
 import { IconButton } from '../ui/Frame'
+import { portraitSrc } from '../ui/portraits'
 import { alpha, INK } from '../ui/theme'
 import { clipToConvex, layoutLabels, polygonPath, type Box, type LabelItem, type Pt } from './geometry'
+import { drawTerrain } from './terrain'
 
 type WorldTopo = Topology<{ countries: GeometryCollection; land: GeometryCollection }>
 
@@ -45,6 +46,10 @@ const NODE_R = { l: 6.5, m: 5.2, s: 4.2 } as const
 /** 세력권 반경(도) — 큰 도시일수록 넓게 물든다 */
 const REACH_DEG = { l: 11, m: 8.5, s: 7 } as const
 const TOKEN_R = 15
+/** 도읍에 세우는 군주 얼굴의 반지름 */
+const SEAT_R = 12
+/** 성 모양 — 반지름 1에 맞춘 가운데 누각과 양쪽 담 */
+const CASTLE = 'M-1.35 .85V-.3H-1.1V-.55H-.8V-.3H-.55V-.75H-.7L0 -1.35L.7 -.75H.55V-.3H.8V-.55H1.1V-.3H1.35V.85H.3V.3A.3 .3 0 0 0 -.3 .3V.85Z'
 /** 판 둘레에 미리 그려 두는 여분 — 판 크기에 대한 비율 */
 const SPARE = 0.3
 /** 칠한 판을 늘이고 줄여 보이는 한계. 넘으면 새로 그린다 */
@@ -124,7 +129,7 @@ export function starMarkers(state: GameState, roster: Roster): MapMarker[] {
 }
 
 export const WorldMap = memo(function WorldMap({ state, selected, onSelect, targets, markers, focus, labelOf, ownerName, home, inset, emptyLabel, className, zoomClassName }: WorldMapProps) {
-  const { T } = useCheondo()
+  const { T, roster } = useCheondo()
   const wrapRef = useRef<HTMLDivElement>(null)
   const svgRef = useRef<SVGSVGElement>(null)
   const zoomRef = useRef<ZoomBehavior<HTMLDivElement, unknown> | null>(null)
@@ -181,7 +186,11 @@ export const WorldMap = memo(function WorldMap({ state, selected, onSelect, targ
       const b = TERRITORIES.find((t) => t.id === r.b)!
       return { ...r, d: path({ type: 'LineString', coordinates: [[a.lng, a.lat], [b.lng, b.lat]] }) ?? '' }
     })
+    // 봉우리 높이의 기준 — 판이 넓을수록 크게
+    const unit = (size.width / 1440) * 4.4
     return {
+      unit,
+      terrain: drawTerrain((p) => projection(p), land, unit),
       sphere: path({ type: 'Sphere' }) ?? '',
       graticule: path(geoGraticule10()) ?? '',
       land: path(land) ?? '',
@@ -284,6 +293,13 @@ export const WorldMap = memo(function WorldMap({ state, selected, onSelect, targ
   const nodeScale = Math.pow(k, 0.3) / k
   const partyAt = markers?.find((m) => m.kind === 'party')?.territory ?? null
 
+  /** 얼굴 표지가 선 땅의 반지름(px). 이름표와 별이 그만큼 비켜선다 */
+  const faceR = useCallback((id: TerritoryId) => {
+    if (partyAt === id) return TOKEN_R
+    const owner = state.territories[id].owner
+    return owner && state.factions[owner]?.capital === id ? SEAT_R : 0
+  }, [partyAt, state.territories, state.factions])
+
   const starred = useMemo(() => new Set(markers?.filter((m) => m.kind === 'star').map((m) => m.territory)), [markers])
 
   // 이름표 자리 — 배율과 강조 대상이 바뀔 때만 다시 잡는다
@@ -299,14 +315,16 @@ export const WorldMap = memo(function WorldMap({ state, selected, onSelect, targ
       const isHome = home === t.id
       const isCapital = !!ts.owner && state.factions[ts.owner]?.capital === t.id
       const base = NODE_R[t.size] * nodeScale
-      const r = partyAt === t.id ? (TOKEN_R + 3) / k : isSel ? base * 2.6 : isTarget ? base * 2.2 : base * 1.2
+      const face = faceR(t.id)
+      const r = face ? (face + 3) / k : isSel ? base * 2.6 : isTarget ? base * 2.2 : base * 1.2
       obstacles.push({ x0: x - r, y0: y - r, x1: x + r, y1: y + r })
-      if (starred.has(t.id)) obstacles.push({ x0: x + 6 / k, y0: y - 9 / k, x1: x + (STAR_X + 26) / k, y1: y + 9 / k })
+      const starX = face ? face + 6 : STAR_X
+      if (starred.has(t.id)) obstacles.push({ x0: x + 6 / k, y0: y - 9 / k, x1: x + (starX + 26) / k, y1: y + 9 / k })
       const priority = (isSel ? 100 : 0) + (isHome ? 90 : 0) + (isTarget ? 60 : 0) + (isPlayer ? 50 : 0) + (isCapital ? 30 : 0) + (t.size === 'l' ? 12 : t.size === 'm' ? 6 : 0)
       return { id: t.id, x, y, r, text: labelOf(t.id), priority, force: isSel || isHome || isTarget || isPlayer }
     })
     return layoutLabels(items, k, obstacles)
-  }, [geo, state.territories, state.factions, state.playerFaction, selected, targets, home, partyAt, starred, k, nodeScale, labelOf])
+  }, [geo, state.territories, state.factions, state.playerFaction, selected, targets, home, faceR, starred, k, nodeScale, labelOf])
 
   if (!geo) {
     return (
@@ -333,6 +351,7 @@ export const WorldMap = memo(function WorldMap({ state, selected, onSelect, targ
         <defs>
           <clipPath id="cheondo-land-clip"><path d={geo.land} /></clipPath>
           <clipPath id="cheondo-token-clip"><circle r={TOKEN_R - 2} /></clipPath>
+          <clipPath id="cheondo-seat-clip"><circle r={SEAT_R - 1} /></clipPath>
           <filter id="cheondo-glow" x="-50%" y="-50%" width="200%" height="200%">
             <feGaussianBlur stdDeviation="3" result="b" />
             <feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
@@ -344,6 +363,8 @@ export const WorldMap = memo(function WorldMap({ state, selected, onSelect, targ
         <g transform={`translate(${transform.x + spareX},${transform.y + spareY}) scale(${k})`}>
           <path d={geo.sphere} fill="none" stroke="rgba(236,230,214,0.07)" strokeWidth={1 / k} />
           <path d={geo.graticule} fill="none" stroke="rgba(236,230,214,0.035)" strokeWidth={0.6 / k} />
+          {/* 바닷가 물결 — 뭍에서 멀어질수록 옅어지는 테 */}
+          {[13, 8, 4].map((w) => <path key={w} d={geo.land} fill="none" stroke="rgba(120,176,190,0.07)" strokeWidth={w / k} strokeLinejoin="round" />)}
           <path d={geo.land} fill={INK.land} />
           <path d={geo.land} fill="url(#cheondo-hatch)" />
           {/* 세력권 */}
@@ -368,6 +389,13 @@ export const WorldMap = memo(function WorldMap({ state, selected, onSelect, targ
                 />
               )
             })}
+          </g>
+          {/* 산줄기·모래벌·숲 */}
+          <g pointerEvents="none" strokeLinecap="round" strokeLinejoin="round">
+            <path d={geo.terrain.dunes} fill="none" stroke="rgba(214,184,120,0.3)" strokeWidth={geo.unit * 0.064} />
+            <path d={geo.terrain.trees} fill="rgba(20,36,28,0.75)" stroke="rgba(150,180,140,0.34)" strokeWidth={geo.unit * 0.05} />
+            <path d={geo.terrain.peaks} fill="rgba(24,28,26,0.82)" stroke="rgba(228,218,190,0.5)" strokeWidth={geo.unit * 0.068} />
+            <path d={geo.terrain.shade} fill="rgba(228,218,190,0.13)" />
           </g>
           <path d={geo.borders} fill="none" stroke={INK.lineStrong} strokeWidth={0.5 / k} pointerEvents="none" />
           <path d={geo.land} fill="none" stroke="rgba(236,230,214,0.2)" strokeWidth={0.7 / k} pointerEvents="none" />
@@ -399,6 +427,8 @@ export const WorldMap = memo(function WorldMap({ state, selected, onSelect, targ
             const isTarget = targets?.has(t.id)
             const isCapital = !!ts.owner && state.factions[ts.owner]?.capital === t.id
             const r = NODE_R[t.size] * nodeScale
+            const lordId = isCapital ? state.factions[ts.owner!]?.lordId : null
+            const face = lordId ? roster.byId.get(lordId)?.avatar ?? null : null
             const label = labels.get(t.id)
             return (
               // data-territory — 이름표가 숨는 배율에서도 브라우저 점검 스크립트가 땅을 찾아 누를 수 있게
@@ -412,8 +442,17 @@ export const WorldMap = memo(function WorldMap({ state, selected, onSelect, targ
                 {hover === t.id && !isSel && <circle r={r * 1.9} fill="none" stroke={INK.goldBright} strokeWidth={1.4 / k} pointerEvents="none" />}
                 {isTarget && <circle r={r * 2.2} fill="none" stroke={INK.goldBright} strokeWidth={1.2 / k} strokeDasharray={`${2.5 / k} ${2 / k}`} className="cheondo-spin" />}
                 {isSel && <circle r={r * 2.6} fill="none" stroke={INK.goldBright} strokeWidth={1.4 / k} className="cheondo-pulse" />}
-                <circle r={r} fill={color} stroke={isPlayer ? INK.goldBright : INK.bg} strokeWidth={(isPlayer ? 1.6 : 1) / k} filter={isSel ? 'url(#cheondo-glow)' : undefined} />
-                {isCapital && <path d={starPath(r * 0.72)} fill={INK.bg} />}
+                {isCapital && partyAt !== t.id ? (
+                  // 도읍은 군주 얼굴을 세력 색 테에 넣는다. 얼굴이 없으면 별
+                  <g transform={`scale(${1 / k})`} filter={isSel ? 'url(#cheondo-glow)' : undefined}>
+                    <circle r={SEAT_R + 1.5} fill={INK.bg} stroke={isPlayer ? INK.goldBright : color} strokeWidth={2.5} />
+                    {face
+                      ? <image href={portraitSrc(face, 'small')} x={-SEAT_R} y={-SEAT_R} width={SEAT_R * 2} height={SEAT_R * 2} clipPath="url(#cheondo-seat-clip)" preserveAspectRatio="xMidYMid slice" />
+                      : <path d={starPath(SEAT_R * 0.72)} fill={color} />}
+                  </g>
+                ) : partyAt === t.id ? null : (
+                  <path d={CASTLE} transform={`scale(${r * 1.15})`} fill={color} stroke={isPlayer ? INK.goldBright : INK.bg} strokeWidth={(isPlayer ? 1.4 : 1) / (k * r * 1.15)} paintOrder="stroke" filter={isSel ? 'url(#cheondo-glow)' : undefined} />
+                )}
                 {ts.threat && <circle cx={r * 1.1} cy={-r * 1.1} r={r * 0.55} fill={INK.seal} stroke={INK.bg} strokeWidth={0.6 / k} />}
                 {label && (
                   <text
@@ -441,7 +480,7 @@ export const WorldMap = memo(function WorldMap({ state, selected, onSelect, targ
             if (i < 0) return null
             const [x, y] = geo.points[i]
             if (m.kind === 'party') {
-              const src = m.avatar ? celebAvatarSmallUrl(m.avatar) ?? m.avatar : null
+              const src = m.avatar ? portraitSrc(m.avatar, 'small') : null
               return (
                 <g key={`${m.kind}-${m.territory}`} transform={`translate(${x},${y}) scale(${1 / k})`} pointerEvents="none">
                   <circle r={TOKEN_R + 6} fill="none" stroke={INK.goldBright} strokeWidth={1.2} className="cheondo-pulse" />
@@ -468,7 +507,7 @@ export const WorldMap = memo(function WorldMap({ state, selected, onSelect, targ
             if (m.kind === 'star') {
               return (
                 <g key={`${m.kind}-${m.territory}`} transform={`translate(${x},${y}) scale(${1 / k})`} pointerEvents="none">
-                  <text x={partyAt === m.territory ? TOKEN_R + 6 : Math.max(STAR_X, NODE_R[TERRITORY_BY_ID[m.territory].size] * nodeScale * k + 7)} y={4} fontSize={LABEL_PX} fontWeight={600} fill={INK.goldBright} stroke={HALO} strokeWidth={3} paintOrder="stroke">★{m.name}</text>
+                  <text x={faceR(m.territory) ? faceR(m.territory) + 6 : Math.max(STAR_X, NODE_R[TERRITORY_BY_ID[m.territory].size] * nodeScale * k + 7)} y={4} fontSize={LABEL_PX} fontWeight={600} fill={INK.goldBright} stroke={HALO} strokeWidth={3} paintOrder="stroke">★{m.name}</text>
                 </g>
               )
             }

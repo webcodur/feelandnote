@@ -5,8 +5,8 @@
 'use client'
 
 import { useRef } from 'react'
-import { Building2, Crown, X } from 'lucide-react'
-import type { Forecast } from '@/lib/game/suikoden/battle'
+import { Building2, Crosshair, Crown, X } from 'lucide-react'
+import type { Forecast, Threat } from '@/lib/game/suikoden/battle'
 import { CLASSES } from '@/lib/game/suikoden/constants'
 import type { BattleState, BattleUnit } from '@/lib/game/suikoden/types'
 import { useCheondo } from '../context'
@@ -55,6 +55,10 @@ interface UnitCardProps {
   hovered: boolean
   /** 겨눈 적과 함께 맞는다(한 줄을 치는 기술) */
   caught: boolean
+  /** 이 부대를 노리는 적들과 줄 피해 */
+  threats: Threat[] | null
+  /** 가리킨 우리 부대를 노리는 적이다 */
+  plotting: boolean
   targetable: boolean
   aimed: boolean
   acting: boolean
@@ -63,7 +67,7 @@ interface UnitCardProps {
   preview: Forecast | null
 }
 
-export function UnitCard({ unit, battle, name, onClick, onAim, onHover, turnNo, hovered, caught, targetable, aimed, acting, swapping, preview }: UnitCardProps) {
+export function UnitCard({ unit, battle, name, onClick, onAim, onHover, turnNo, hovered, caught, threats, plotting, targetable, aimed, acting, swapping, preview }: UnitCardProps) {
   const { roster, T, locale } = useCheondo()
   const hero = unit.militia ? null : roster.byId.get(unit.heroId) ?? null
   const fx = battle.fx
@@ -80,7 +84,8 @@ export function UnitCard({ unit, battle, name, onClick, onAim, onHover, turnNo, 
   const mid = preview ? Math.round((preview.min + preview.max) / 2) : 0
   const kills = !!preview && !preview.heal && preview.min >= unit.troops
   const lit = acting || aimed || caught || hovered
-  const edge = lit ? INK.goldBright : swapping ? INK.jade : alpha(side, 0.55)
+  const danger = threats ? threats.reduce((sum, x) => sum + (x.min + x.max) / 2, 0) : 0
+  const edge = plotting ? INK.sealBright : lit ? INK.goldBright : swapping ? INK.jade : alpha(side, 0.55)
   return (
     <button
       type="button"
@@ -114,11 +119,16 @@ export function UnitCard({ unit, battle, name, onClick, onAim, onHover, turnNo, 
 
         <span className="absolute inset-x-2.5 bottom-1.5 flex flex-col gap-0.5">
           <span className="flex flex-wrap gap-0.5">
+            {threats && !unit.routed && (
+              <span className="flex items-center gap-0.5 rounded-[4px] bg-cd-seal/90 px-1 text-xs font-bold leading-4 tabular-nums text-cd-text" title={T.battle.threat(threats.length, num(locale, danger))}>
+                <Crosshair size={12} aria-hidden />{threats.length > 1 ? `${threats.length} · ` : ''}−{num(locale, Math.min(unit.troops, danger))}
+              </span>
+            )}
             {Object.entries(unit.statuses).map(([s, left]) => (
               <span key={s} className="rounded-[4px] px-1 text-xs font-medium leading-4 text-cd-text" style={{ background: s === 'confused' || s === 'weakened' ? 'rgba(200,69,45,0.8)' : 'rgba(35,120,108,0.85)' }}>{T.battle.statuses[s as keyof typeof T.battle.statuses]}{(left ?? 0) > 1 && ` ${left}`}</span>
             ))}
           </span>
-          <span className={`truncate text-sm font-bold leading-tight text-cd-text lg:landscape:text-base ${SHADOW}`}>{name}</span>
+          <span className={`line-clamp-2 break-keep text-sm font-bold leading-tight text-cd-text ${name.length > 14 ? '' : 'lg:landscape:text-base'} ${SHADOW}`}>{name}</span>
           <span className={`flex items-baseline justify-between gap-1 text-xs font-bold tabular-nums lg:landscape:text-sm ${SHADOW}`}>
             <span style={{ color: mine ? INK.jadeText : INK.sealText }}>{num(locale, unit.troops)}</span>
             {preview && (kills

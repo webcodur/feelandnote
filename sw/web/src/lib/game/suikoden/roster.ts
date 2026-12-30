@@ -1,8 +1,8 @@
 // 천도 v2 — 인물 명부: 서버 튜플 → 게임 인물(스탯·등급·병과·고향)
 
 import {
-  DERIVED_NOISE, GRADE_SHARE, PROFESSION_ARCHETYPE, PROFESSION_CLASS, STAT_KEYS, TROOPS, GRADE_INFO, LEVEL_BONUS,
-} from './constants'
+  DERIVED_NOISE, GRADE_SHARE, PROFESSION_ARCHETYPE, PROFESSION_CLASS, STAT_KEYS, TROOPS, GRADE_INFO, LEVEL_BONUS, PAINTED_DIR } from './constants'
+import { PAINTED } from './painted'
 import { homeTerritoryFor, TERRITORY_IDS, type TerritoryId } from './map'
 import { hashUnit } from './rng'
 import type { Grade, Hero, HeroStats, ProfessionCode, Reality, Roster, RosterRow } from './types'
@@ -71,7 +71,8 @@ export function decodeHero(row: RosterRow, avatarBase: string): Hero {
     derived = true
   }
   const score = gradeScore(stats)
-  const avatarUrl = typeof avatar === 'number'
+  // 게임 그림이 있으면 그것을, 없으면 명부의 초상을 쓴다
+  const avatarUrl = PAINTED.has(id) ? `${PAINTED_DIR}${id}.webp` : typeof avatar === 'number'
     ? `${avatarBase}/celebs/${id}/avatar.webp?v=${avatar}`
     : typeof avatar === 'string' && avatar ? avatar : null
   return {

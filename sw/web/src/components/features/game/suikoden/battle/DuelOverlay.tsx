@@ -12,6 +12,7 @@ import { useCheondo } from '../context'
 import { GameButton, Kbd, Meter } from '../ui/Frame'
 import { Portrait } from '../ui/HeroBits'
 import { useLayer } from '../ui/layers'
+import { SceneBackdrop } from '../ui/Scene'
 import { INK } from '../ui/theme'
 
 interface DuelOverlayProps {
@@ -63,9 +64,10 @@ export default function DuelOverlay({ battle, nameOf, onMove, onRefuse }: DuelOv
   })
 
   return (
-    <div ref={boxRef} tabIndex={-1} data-layer aria-modal="true" className="absolute inset-0 z-40 flex flex-col items-center justify-center gap-4 overflow-y-auto p-4 outline-none" style={{ background: 'radial-gradient(ellipse at center, rgba(40,14,8,0.94) 0%, rgba(4,4,6,0.97) 70%)' }} role="dialog" aria-label={T.duel.title}>
+    <div ref={boxRef} tabIndex={-1} data-layer aria-modal="true" className="absolute inset-0 z-40 flex flex-col items-center gap-3 overflow-y-auto p-4 outline-none sm:gap-4 [&>*:not(:first-child)]:relative [&>:last-child]:mb-auto [&>:nth-child(2)]:mt-auto" style={{ background: 'radial-gradient(ellipse at center, rgba(40,14,8,0.94) 0%, rgba(4,4,6,0.97) 70%)' }} role="dialog" aria-label={T.duel.title}>
+      <SceneBackdrop scene="duel" shade="radial-gradient(ellipse at 50% 60%, rgba(8,4,4,0.55) 0%, rgba(4,4,6,0.88) 75%)" />
       <p className="cheondo-stamp text-3xl font-bold tracking-tight sm:text-5xl" style={{ color: INK.sealBright }}>{T.duel.title}</p>
-      <div className="flex w-full max-w-3xl items-center justify-between gap-3">
+      <div className="flex w-full max-w-5xl items-center justify-between gap-3">
         {[left, right].map((id, i) => {
           const [cur, max] = hp(id)
           const hero = roster.byId.get(id) ?? null
@@ -73,10 +75,13 @@ export default function DuelOverlay({ battle, nameOf, onMove, onRefuse }: DuelOv
           const hitThisRound = last && ((id === duel.a && last.dmgA > 0) || (id === duel.b && last.dmgB > 0))
           return (
             <div key={id} className={`flex w-[44%] flex-col items-center gap-2 ${i === 1 ? 'items-center' : ''}`}>
-              <div key={`${id}-${duel.rounds.length}`} className={hitThisRound ? 'cheondo-shake' : ''}>
-                <Portrait hero={hero} size={168} ring priority className="max-sm:!h-[112px] max-sm:!w-[112px]" />
+              {/* 두 얼굴은 화면 높이에 맞춰 크게 — 맞은 쪽이 흔들리고 붉게 번쩍인다 */}
+              <div key={`${id}-${duel.rounds.length}`} className={`relative aspect-square w-[min(100%,38dvh)] ${hitThisRound ? 'cheondo-shake' : ''}`} style={{ boxShadow: `0 0 0 2px ${i === 0 && duel.player ? INK.jade : INK.sealBright}, 0 12px 40px rgba(0,0,0,0.7)`, borderRadius: 8 }}>
+                <Portrait hero={hero} size={340} fluid priority className="h-full w-full" />
+                {hitThisRound && <span aria-hidden className="cheondo-flash pointer-events-none absolute inset-0 rounded-control bg-cd-seal" />}
+                {hitThisRound && <span className="cheondo-float pointer-events-none absolute left-1/2 top-1/3 text-4xl font-black tabular-nums text-cd-text [text-shadow:0_0_8px_#000,0_2px_0_#000]">−{Math.round(id === duel.a ? last.dmgA : last.dmgB)}</span>}
               </div>
-              <p className="text-center text-lg font-bold text-cd-text">{nameOf(id)}</p>
+              <p className="relative z-10 mt-1 text-center text-lg font-bold text-cd-text sm:text-xl">{nameOf(id)}</p>
               <p className="text-xs text-cd-sub">{T.abilities.martial} {u?.stats.martial ?? 0}</p>
               <Meter value={cur} max={max} color={i === 0 && duel.player ? INK.jade : INK.sealBright} height={8} />
               <p className="text-sm font-medium tabular-nums text-cd-text">{Math.round(cur)} / {max}</p>
@@ -86,7 +91,7 @@ export default function DuelOverlay({ battle, nameOf, onMove, onRefuse }: DuelOv
       </div>
 
       {last && (
-        <p className="text-sm font-semibold text-cd-sub">
+        <p className="text-base font-semibold text-cd-text">
           {T.duel.round(duel.rounds.length)} · {T.duel.moves[duel.player === 'b' ? last.b : last.a]} vs {T.duel.moves[duel.player === 'b' ? last.a : last.b]}
         </p>
       )}

@@ -30,6 +30,7 @@ import RosterPanel from '../panels/RosterPanel'
 import SortiePanel from '../panels/SortiePanel'
 import TerritoryPanel, { type Act } from '../panels/TerritoryPanel'
 import TopBar from '../panels/TopBar'
+import { episodeText } from '../story'
 import { IconButton, Kbd, Panel } from '../ui/Frame'
 import { isShortcut } from '../ui/layers'
 
@@ -103,6 +104,15 @@ export default function StrategyScreen({ game, setGame, onMenu }: StrategyScreen
     const ev = game.events.find((e) => e.id === eventId)
     const next = resolveEvent(game, roster, eventId, choice)
     setGame(next)
+    if (next === game) return
+    if (ev?.kind === 'episode') {
+      // 확률로 갈린 일은 어떻게 끝났는지 알려 준다
+      const done = next.events.find((e) => e.id === eventId)
+      const end = done?.amount === undefined ? null : episodeText(locale, ev.code ?? '', (ev.heroes ?? []).map(names.hero))?.end(choice.slice(3), done.amount === 1)
+      if (end) toast(end, done?.amount === 1 ? 'good' : 'bad')
+      sfx(done?.amount === 0 ? 'lose' : 'confirm')
+      return
+    }
     // 맡겨서 그 자리에서 결판난 수비전은 결과를 알려 준다
     if (ev?.kind === 'invaded' && ev.territory && !next.battle) {
       const held = next.territories[ev.territory].owner === PLAYER_ID
@@ -112,7 +122,7 @@ export default function StrategyScreen({ game, setGame, onMenu }: StrategyScreen
     } else {
       sfx(choice === 'command' ? 'deploy' : 'click')
     }
-  }, [game, roster, setGame, sfx, toast, names, T])
+  }, [game, roster, setGame, sfx, toast, names, T, locale])
 
   const onPrisoner = useCallback((heroId: string, action: 'recruit' | 'release' | 'keep') => {
     const { state, result } = resolvePrisoner(game, roster, heroId, action)

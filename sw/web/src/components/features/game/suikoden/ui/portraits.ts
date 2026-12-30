@@ -2,6 +2,7 @@
   천도 v2 — 초상 그림 고르기와 미리 받기.
   작은 판은 3KB 안팎이라 먼저 깔고, 큰 판은 자리가 정말 클 때만 받는다.
 */
+import { PAINTED_DIR } from '@/lib/game/suikoden/constants'
 import { CELEB_AVATAR_MEDIUM, CELEB_AVATAR_SMALL, celebAvatarMediumUrl, celebAvatarSmallUrl } from '@feelandnote/shared/constants/celeb-avatar-small'
 
 export type PortraitTier = 'small' | 'medium' | 'original'
@@ -18,6 +19,7 @@ export function portraitTier(px: number): PortraitTier {
 }
 
 export function portraitSrc(url: string, tier: PortraitTier): string {
+  if (url.startsWith(PAINTED_DIR)) return tier === 'small' ? url.replace(PAINTED_DIR, `${PAINTED_DIR}s/`) : url
   if (tier === 'small') return celebAvatarSmallUrl(url) ?? url
   if (tier === 'medium') return celebAvatarMediumUrl(url) ?? url
   return url

@@ -1,6 +1,7 @@
 import { particleFor } from '@/lib/korean-particle'
 import { TERRITORY_BY_ID } from '@/lib/game/suikoden/map'
 import type { Locale } from '@/types/locale'
+import { episodeTitle } from './story'
 import type { BattleState, LogEntry } from '@/lib/game/suikoden/types'
 export type { Locale }
 export type NameLookup = { hero: (id: string) => string; territory: (id: string) => string; faction: (id: string) => string }
@@ -45,6 +46,7 @@ export function getText(locale: Locale) {
     loadFailed: t('인물 명부를 불러오지 못했습니다. 연결을 확인한 뒤 다시 시도해 주세요.', 'The roster could not be loaded. Check your connection and try again.'),
     saved: t('자동 저장', 'Autosaved'), saveWarn: t('저장하지 못했습니다. 창을 닫으면 진행이 사라질 수 있습니다.', 'Saving failed. Progress may be lost when you close this window.'),
     neutral: t('주인 없는 땅', 'Independent'), unaffiliated: t('재야', 'Unaffiliated'), ours: t('아군', 'Ours'), faction: (name: string) => t(`${name}군`, `${name}'s faction`),
+    story: { next: t('다음', 'Next'), skip: t('건너뛰기', 'Skip'), odds: (p: number) => t(`${Math.round(p * 100)}% 확률:`, `${Math.round(p * 100)}% chance:`), otherwise: t('아니면:', 'Otherwise:'), short: t('금이나 군량이 모자랍니다', 'Not enough gold or provisions'), nothing: t('바뀌는 것 없음', 'Nothing changes') },
     rosterCount: (count: number | string) => t(`${n(count)}명의 인물이 기다립니다`, `${n(count)} ${Number(count) === 1 ? 'person' : 'people'} await`),
     date: (year: number, month: number) => t(`${year}년 ${month}월`, `${year} / ${month}`),
     seasons: { spring: t('봄', 'Spring'), summer: t('여름', 'Summer'), autumn: t('가을', 'Autumn'), winter: t('겨울', 'Winter') },
@@ -76,7 +78,7 @@ export function getText(locale: Locale) {
     hud: {
       gold: t('금', 'Gold'), food: t('군량', 'Provisions'), fame: t('명성', 'Fame'), lands: t('영토', 'Territories'), officers: t('인재', 'Officers'), wander: t('방랑 중', 'Wandering'),
       roster: t('인재 명부', 'Roster'), diplomacy: t('외교', 'Diplomacy'), chronicle: t('연대기', 'Chronicle'), endTurn: t('다음 달', 'Next month'),
-      idle: (count: number) => t(`명령 대기 ${n(count)}명`, `${n(count)} ${count === 1 ? 'officer' : 'officers'} ready`), pending: (count: number) => t(`미결 사건 ${count}건`, `${count} unresolved events`),
+      idle: (count: number) => t(`명령 대기 ${n(count)}명`, `${n(count)} ${count === 1 ? 'officer' : 'officers'} ready`), pending: (count: number) => t(`미결 사건 ${count}건`, `${count} ${Number(count) === 1 ? 'event' : 'events'} pending`),
       resolveFirst: t('사건을 먼저 처리하세요', 'Resolve pending events first'), toMonth: (month: number) => t(`${month}월로`, `To month ${month}`),
       limit: (months: number) => t(`${span(months)} 남음`, `${span(months)} left`), foodLeft: (months: number) => t(`군량 약 ${months}개월분`, `About ${months} ${Number(months) === 1 ? 'month' : 'months'} of provisions`), foodLeftShort: (months: number) => `${months}${t('개월', ' mo')}`,
       foodWarn: t('군량과 금이 바닥나면 병사가 흩어집니다.', 'Troops will desert when provisions and gold run out.'),
@@ -120,7 +122,7 @@ export function getText(locale: Locale) {
       stars: (now: number, need: number) => t(`별 ${now}/${need}`, `Stars ${now}/${need}`), mandate: (fame: number, need: number) => t(`천명까지 명성 ${fame}/${need}`, `Mandate: fame ${fame}/${need}`), mandateHint: t('명성이 차거나 108성이 모두 모이면 천명이 내려 마지막 결전이 열립니다.', 'When your fame is high enough, or all 108 stars gather, the mandate opens the final battle.'),
       rival: (faction: string, place: string) => t(`결전 · ${faction}의 ${place}`, `Final battle · ${faction}, ${place}`), left: (months: number) => span(months),
     },
-    sheet: { profile: t('인물 소개', 'Profile'), home: t('고향', 'Home'), location: t('현재 위치', 'Location'), faction: t('소속', 'Faction'), reality: { real: t('실존', 'Historical'), fiction: t('허구', 'Fictional'), both: t('실존·전승', 'Historical and legendary') }, alive: t('생존', 'Living'), maxTroops: t('병력 상한', 'Troop capacity'), salary: t('월 봉록', 'Monthly salary'), skill: t('전투 기술', 'Battle skill'), row: t('기본 배치', 'Formation'), virtues: t('덕목', 'Virtues'), dispositions: t('성향', 'Dispositions'), record: t('기록', 'Record'), voice: t('인사 듣기', 'Hear greeting'), quote: t('한마디', 'Quote') },
+    sheet: { bond: t('인연', 'Bonds'), bondNote: t('같은 나라, 같은 시절 사람과 함께 싸우면 공격이 10% 세집니다.', 'Fighting beside someone of the same nation and era adds 10% to attacks.'), profile: t('인물 소개', 'Profile'), home: t('고향', 'Home'), location: t('현재 위치', 'Location'), faction: t('소속', 'Faction'), reality: { real: t('실존', 'Historical'), fiction: t('허구', 'Fictional'), both: t('실존·전승', 'Historical and legendary') }, alive: t('생존', 'Living'), maxTroops: t('병력 상한', 'Troop capacity'), salary: t('월 봉록', 'Monthly salary'), skill: t('전투 기술', 'Battle skill'), row: t('기본 배치', 'Formation'), virtues: t('덕목', 'Virtues'), dispositions: t('성향', 'Dispositions'), record: t('기록', 'Record'), voice: t('인사 듣기', 'Hear greeting'), quote: t('한마디', 'Quote') },
     codex: { title: t('성도', 'Constellation'), desc: t('만난 인연은 판이 끝나도 남습니다.', 'The people you meet remain in your records after a game ends.'), filterAll: t('전체', 'All'), filterMet: t('만난 인물', 'Met'), filterJoined: t('함께한 인물', 'Joined'), unknown: t('미지', 'Not yet met'), progress: (met: string, joined: string, total: string) => t(`만남 ${met} · 동행 ${joined} / ${total}`, `Met ${met} · Joined ${joined} / ${total}`), lordTimes: (count: number) => t(`주군으로 ${count}회`, `Lord in ${count} games`) },
     advice: {
       title: t('다음 할 일', 'Next step'), hide: t('접기', 'Collapse'), show: t('다음 할 일 보기', 'Show next step'),
@@ -151,9 +153,10 @@ export function getText(locale: Locale) {
       ours: t('아군', 'Ours'), enemy: t('적군', 'Enemy'), militia: t('향병', 'Militia'), front: t('전열', 'Front'), back: t('후열', 'Rear'), morale: t('사기', 'Morale'), round: (current: number, max: number) => t(`${current}/${max}회전`, `Round ${current}/${max}`),
       turnOrder: t('행동 순서', 'Turn order'), enemyTurn: t('적군 행동 중', 'Enemy turn'), firstMove: (name: string) => t(`${name} 선공`, `${name} acts first`),
       pickTarget: t('공격할 대상을 고르세요', 'Choose a target'), tapTarget: t('겨눈 적을 누르면 칩니다', 'Tap the marked foe'), tapAlly: t('겨눈 아군을 누르면 돕습니다', 'Tap the marked ally'), pickAlly: t('도울 아군을 고르세요', 'Choose an ally'), cooldown: (turns: number) => t(`${turns}회 뒤 사용`, `Wait ${turns}`),
+      threat: (count: number, damage: string) => t(`적 ${count}부대가 이 부대를 노립니다. 예상 피해 ${damage}`, `${count} ${Number(count) === 1 ? 'foe aims' : 'foes aim'} at this unit for about ${damage}`),
       placement: t('부대 배치', 'Formation'), placementHint: t('두 부대를 차례로 누르면 자리를 바꿉니다.', 'Select two units to swap their positions.'), waveHint: t('적이 잃은 병력은 이달 안에 돌아오지 않습니다. 남은 부대로 바로 이어 치면 유리합니다.', 'The enemy will not recover its losses this month. Strike again with fresh troops.'),
       conquered: (place: string) => t(`${J(place, '을/를')} 점령했습니다`, `${place}: captured`), held: (place: string) => t(`${J(place, '을/를')} 지켜냈습니다`, `${place}: defended`), lost: (place: string) => t(`${J(place, '을/를')} 잃었습니다`, `${place}: lost`), failed: (place: string) => t(`${place} 공격에 실패했습니다`, `${place}: attack repelled`), lossesOurs: t('아군 손실', 'Our losses'), kill: t('패주', 'Rout'), ace: t('으뜸 공', 'Top honors'), aceDealt: (n: string) => t(`적 ${n}명을 무너뜨렸습니다.`, `Broke ${n} enemy troops.`),
-      forecast: { damage: t('예상 피해', 'Damage'), heal: t('회복', 'Heals'), crit: t('회심', 'Critical'), back: t('되받는 피해', 'Taken back'), row: (count: number) => t(`한 줄 ${count}부대`, `Row of ${count}`), factors: { morale: t('사기', 'Morale'), wound: t('부상', 'Wound'), rear: t('후열', 'Rear'), inspired: t('고무', 'Inspired'), weakened: t('약화', 'Weakened'), guard: t('적 방어', 'Guarded'), fortify: t('적 결계', 'Fortified'), walls: t('성벽', 'Walls') } }, lossesEnemy: t('적군 손실', 'Enemy losses'),
+      forecast: { damage: t('예상 피해', 'Damage'), heal: t('회복', 'Heals'), crit: t('회심', 'Critical'), back: t('되받는 피해', 'Taken back'), row: (count: number) => t(`한 줄 ${count}부대`, `Row of ${count}`), factors: { bond: t('인연', 'Bond'), morale: t('사기', 'Morale'), wound: t('부상', 'Wound'), rear: t('후열', 'Rear'), inspired: t('고무', 'Inspired'), weakened: t('약화', 'Weakened'), guard: t('적 방어', 'Guarded'), fortify: t('적 결계', 'Fortified'), walls: t('성벽', 'Walls') } }, lossesEnemy: t('적군 손실', 'Enemy losses'),
       skills: { charge: t('돌격', 'Charge'), fire: t('화공', 'Fire attack'), confuse: t('혼란', 'Confuse'), heal: t('치유', 'Heal'), fortify: t('결계', 'Fortify'), inspire: t('고무', 'Inspire'), volley: t('일제 사격', 'Volley'), siege: t('공성', 'Siege'), snipe: t('저격', 'Snipe') },
       skillDesc: { charge: t('더 세게 치지만 우리 병력도 조금 잃습니다.', 'A heavier blow that costs some of your troops.'), fire: t('지력으로 적 한 줄을 모두 불태웁니다.', 'Burns a whole enemy row, using intellect.'), confuse: t('걸리면 적이 다음 차례를 쉽니다.', 'If it lands, the enemy loses its next turn.'), heal: t('아군 한 부대의 병력을 되살립니다.', 'Restores one ally’s troops.'), fortify: t('아군 모두가 받는 피해를 줄입니다.', 'All allies take less damage.'), inspire: t('사기를 올리고 아군의 다음 공격을 강하게 합니다.', 'Raises morale and strengthens your next strikes.'), volley: t('적의 한 열을 공격합니다.', 'Attack an enemy row.'), siege: t('성벽을 무시하고 치며 성벽도 허뭅니다.', 'Ignores walls and wears them down.'), snipe: t('후열까지 노리고, 가끔 혼란에 빠뜨립니다.', 'Reaches the rear and may confuse.') },
       statuses: { guard: t('방어', 'Guarding'), fortify: t('결계', 'Fortified'), confused: t('혼란', 'Confused'), inspired: t('고무', 'Inspired'), weakened: t('약화', 'Weakened') },
@@ -166,6 +169,7 @@ export function getText(locale: Locale) {
       hints: { attack: [t('빈틈을 놓치지 않겠다.', 'I will not miss an opening.'), t('정면으로 겨루자.', 'Face me head on.')], guard: [t('먼저 와 보아라.', 'Make your move.'), t('서두르지 않겠다.', 'I will not rush.')], desperate: [t('이번에 끝내겠다!', 'This ends now!'), t('모든 것을 걸겠다.', 'I stake everything on this strike.')] },
     },
     sortie: {
+      bond: (name: string) => t(`${name}: 함께 싸우면 공격이 10% 세지는 인연`, `Bonded with ${name}: fighting together adds 10% to attacks`),
       title: t('출진', 'Sortie'), from: t('출발지', 'From'), to: t('목표', 'Target'), start: t('출진한다', 'Deploy'), pick: (selected: number, max: number) => t(`출진 부대 ${selected}/${max}`, `Units ${selected}/${max}`),
       ourPower: t('아군 전력', 'Our strength'), enemyPower: t('예상 적 전력', 'Estimated enemy strength'), advantage: [t('불리', 'Unfavorable'), t('접전', 'Even'), t('유리', 'Favorable'), t('우세', 'Overwhelming')], supply: (amount: number) => t(`군량 ${n(amount)} 필요`, `${n(amount)} provisions required`),
       leavesEmpty: (place: string) => t(`출진하면 ${place}의 수비가 비게 됩니다.`, `This sortie leaves ${place} undefended.`), expedition: t('천하의 결전입니다. 우리 땅 어디에 있든 가장 강한 무장을 골라 데려갈 수 있습니다.', 'This is the final battle. Take your strongest officers from any of your lands.'), noSource: t('출진할 수 있는 이웃 영토가 없습니다.', 'No neighboring territory can launch this sortie.'), siege: t('공성 병기', 'Siege engines'), siegeDesc: (now: number, left: number) => t(`성벽을 ${now}에서 ${J(left, '으로/로')} 낮추고 싸웁니다.`, `Fight with the walls lowered from ${now} to ${left}.`), siegeCost: (gold: number) => t(`금 ${gold}`, `${gold} gold`), needShipyard: (place: string) => t(`${place}에 조선소가 필요합니다.`, `${place} needs a shipyard.`), slowBreak: t('제한 라운드 안에 방어선을 무너뜨리기 어려울 수 있습니다.', 'Your army may not break the defenses before the round limit.'),
@@ -204,8 +208,8 @@ export function getText(locale: Locale) {
       enc: {
         hero: (name: string) => t(`${J(name, '과/와')}의 만남`, `Meeting ${name}`), invite: (p: number) => t(`동료로 청한다 (${Math.round(p * 100)}%)`, `Invite (${Math.round(p * 100)}%)`), talk: t('이야기한다', 'Talk'), leave: t('길을 떠난다', 'Leave'), full: t('동료 자리가 가득 찼습니다.', 'Your party is full.'),
         fight: t('맞서 싸운다', 'Fight'), flee: t('피한다', 'Flee'), pay: (gold: number) => t(`금 ${J(gold, '을/를')} 준다`, `Pay ${gold} gold`), banditsSub: (enemy: number, ours: number, p: number) => t(`도적 전력 ${enemy} · 일행 ${Math.round(ours)} · 승산 ${Math.round(p * 100)}%`, `Bandits ${enemy} · Party ${Math.round(ours)} · ${Math.round(p * 100)}% chance`),
-        escort: (gold: number) => t(`호위한다 (보수 ${gold})`, `Escort (${gold} gold)`), decline: t('사양한다', 'Decline'), merchantSub: (p: number) => t(`상인이 호위를 부탁합니다. 습격 시 승산 ${Math.round(p * 100)}%`, `A merchant needs an escort. Chance against an ambush: ${Math.round(p * 100)}%`),
-        help: t('도와준다', 'Help'), villageSub: t('마을 사람들이 도움을 구합니다.', 'Villagers ask for help.'), shrineSub: t('작은 사원에서 잠시 쉬어갑니다.', 'Rest at a small temple.'), divine: t('점을 친다', 'Seek a divination'), rest: t('기도하고 쉰다', 'Pray and rest'),
+        escort: (gold: number) => t(`호위한다 (보수 ${gold})`, `Escort (${gold} gold)`), decline: t('사양한다', 'Decline'), merchantSub: (p: number) => t(`길에서 습격받을 수 있습니다. 그때 승산 ${Math.round(p * 100)}%`, `You may be ambushed on the way. Chance to win: ${Math.round(p * 100)}%`),
+        help: t('도와준다', 'Help'), villageSub: (gold: number, fame: number) => t(`도와주면 금 −${gold} · 명성 +${fame}`, `Help: Gold −${gold} · Fame +${fame}`), shrineSub: (gold: number, fame: number) => t(`점을 치면 금 −${gold} · 이름난 인물이 있는 곳을 압니다. 기도하면 명성 +${fame}`, `Divination: Gold −${gold}, reveals where a notable person is. Prayer: Fame +${fame}`), divine: t('점을 친다', 'Seek a divination'), rest: t('기도하고 쉰다', 'Pray and rest'),
         rumor: (name: string, place: string) => t(`${J(name, '이/가')} ${place}에 있다고 합니다.`, `${name} is said to be in ${place}.`), rumorSub: t('이름난 인물의 소식을 들었습니다.', 'You hear news of a notable person.'), lead: (name: string, at: string) => t(`${J(name, '이/가')} ${at}에 있다고 합니다.`, `${name} is said to be in ${at}.`), quiet: t('조용한 하루가 흘렀습니다.', 'A quiet day passes.'), ok: t('계속', 'Continue'),
         joined: (name: string) => t(`${J(name, '이/가')} 동료가 되었습니다.`, `${name} joins your party.`), refused: t('동행을 사양했습니다.', 'They declined.'), talked: t('이야기를 나누며 명성을 얻었습니다.', 'The conversation earned you fame.'), won: (gold: number) => t(`도적을 물리치고 금 ${J(gold, '을/를')} 얻었습니다.`, `Defeated the bandits and gained ${gold} gold.`), lost: (gold: number) => t(`패배하여 금 ${J(gold, '을/를')} 잃었습니다.`, `Lost ${gold} gold in defeat.`), paid: t('금을 주고 통과했습니다.', 'Paid to pass.'), fled: t('무사히 피했습니다.', 'Escaped safely.'), villageDone: t('마을을 돕고 명성을 얻었습니다.', 'Helping the village earned you fame.'), helped: t('호위를 마쳤습니다.', 'Completed the escort.'), defended: (gold: number) => t(`습격을 막고 금 ${J(gold, '을/를')} 받았습니다.`, `Repelled the ambush and received ${gold} gold.`), robbed: (gold: number) => t(`습격으로 금 ${J(gold, '을/를')} 잃었습니다.`, `Lost ${gold} gold in the ambush.`), rested: t('기도하며 명성을 얻었습니다.', 'Your prayers earned you fame.'), foretold: (name: string, at: string) => t(`${J(name, '이/가')} ${at}에 있다고 합니다.`, `${name} is said to be in ${at}.`), ignored: t('다시 길을 떠납니다.', 'You continue your journey.'),
       },
@@ -228,7 +232,7 @@ export function encounterTitle(locale: Locale, kind: string): string {
   return labels[kind]?.[locale === 'en' ? 1 : 0] ?? ''
 }
 /** 기록 한 줄 — 사건마다 온전한 문장. 엔진이 남긴 값을 그대로 늘어놓지 않는다 */
-type LogWords = Record<'hero' | 'target' | 'faction' | 'defender' | 'owner' | 'at' | 'to' | 'from' | 'thing' | 'threat' | 'treaty' | 'fame' | 'amount' | 'gold' | 'found', string>
+type LogWords = Record<'hero' | 'target' | 'faction' | 'defender' | 'owner' | 'at' | 'to' | 'from' | 'thing' | 'threat' | 'treaty' | 'fame' | 'amount' | 'gold' | 'found' | 'story', string>
 const LOG_LINES: Record<string, (w: LogWords) => [string, string]> = {
   wander_start: (w) => [`${J(w.hero, '이/가')} ${w.at}에서 길을 나섰습니다.`, `${w.hero} set out from ${w.at}.`],
   wander_move: (w) => [`${w.from}에서 ${J(w.to, '으로/로')} 옮겨 갔습니다.`, `Travelled from ${w.from} to ${w.to}.`],
@@ -254,6 +258,7 @@ const LOG_LINES: Record<string, (w: LogWords) => [string, string]> = {
   defected: (w) => [`${J(w.hero, '이/가')} ${J(w.faction, '을/를')} 떠났습니다.`, `${w.hero} left ${w.faction}.`],
   stars: (w) => [`별 ${J(w.amount, '이/가')} 한자리에 모였습니다.`, `${w.amount} stars have gathered.`],
   star_joined: (w) => [`별의 주인 ${J(w.hero, '이/가')} 찾아왔습니다.`, `${w.hero}, a person of destiny, joined us.`],
+  episode: (w) => [`${w.at}에서 「${w.story}」 일을 매듭지었습니다.`, `Settled “${w.story}” in ${w.at}.`],
   mandate: (w) => [`천명이 내렸습니다. ${w.at}의 ${J(w.faction, '이/가')} 앞을 막습니다.`, `The mandate has come. ${w.faction} bars the way at ${w.at}.`],
   exile: (w) => [`${J(w.from, '을/를')} 잃고 ${J(w.to, '으로/로')} 길을 나섰습니다.`, `Lost ${w.from} and fled to ${w.to}.`],
   harvest: () => ['가을걷이로 군량이 크게 늘었습니다.', 'The autumn harvest filled the granaries.'],
@@ -290,7 +295,7 @@ export function formatLog(locale: Locale, entry: LogEntry, names: NameLookup): s
     at: land('at'), to: land('to'), from: land('from'),
     thing: T.buildings[str('building') as keyof typeof T.buildings] ?? '', threat: T.threats[str('threat') as keyof typeof T.threats] ?? '',
     treaty: p.kind === 'alliance' ? (en ? 'alliance' : '동맹') : (en ? 'ceasefire' : '정전'), fame: T.fameRanks[Number(p.rank)] ?? '',
-    amount: amount('amount'), gold: amount('gold'), found: amount('found'),
+    story: episodeTitle(str('episode'))[en ? 1 : 0], amount: amount('amount'), gold: amount('gold'), found: amount('found'),
   })[en ? 1 : 0]
 }
 export function formatBattleLog(locale: Locale, entry: BattleState['log'][number] | undefined, nameOf: (id: string) => string): string {

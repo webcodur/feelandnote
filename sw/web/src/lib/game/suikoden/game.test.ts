@@ -3,7 +3,7 @@ import test from 'node:test'
 import { createGame, createPlayerFaction } from './world'
 import { buildRoster } from './roster'
 import { TERRITORIES, TERRITORY_IDS, neighborsOf } from './map'
-import { applyAction, availableActions, createBattle, autoResolve, chooseAction, forecast, nextActor, startDuel, autoDuel, closeDuel, unitById } from './battle'
+import { applyAction, availableActions, createBattle, autoResolve, chooseAction, forecast, foresee, stepAuto, threatsTo, nextActor, startDuel, autoDuel, closeDuel, unitById } from './battle'
 import { checkOutcome } from './mutate'
 import { adviceFor, assignIdle } from './advice'
 import { salaryOf } from './query'
@@ -12,6 +12,7 @@ import { runCommand } from './commands'
 import { wanderSearch, wanderMove, wanderRaise, wanderResolve } from './wander'
 import { saveGame, loadGame, readSaveMeta, clearSave } from './save'
 import { resolveEvent } from './events'
+import { canChoose, EPISODES, rollEpisode, type EpisodeCode } from './episodes'
 import { diplomacyChance, runDiplomacy } from './diplomacy'
 import type { GameState, Roster, RosterRow } from './types'
 import { DIFFICULTY, STAR_TIERS, STAT_KEYS, WANDER } from './constants'
@@ -127,6 +128,51 @@ test('the forecast shown before a strike always contains the strike that follows
   assert.ok(seen > 30, `only ${seen} strikes checked`)
 })
 
+test('what the screen says a unit will do is what it does', () => {
+  const { roster, state } = start(77)
+  const heroes = Object.values(state.heroes).filter((h) => h.troops > 100).slice(0, 12).map((h) => h.id)
+  const b = createBattle(state, roster, { territory: TERRITORY_IDS[0], from: null, attacker: null, defender: null, attackerIds: heroes.slice(0, 6), defenderIds: heroes.slice(6), playerSide: null, kind: 'invasion' })
+  let struck = 0
+  for (let step = 0; step < 300 && !b.result; step++) {
+    const actor = nextActor(b)!
+    const plan = foresee(b, actor)
+    const before = state.rngState
+    const warned = [...threatsTo(b, actor.side === 'attacker' ? 'defender' : 'attacker')].filter(([, list]) => list.some((x) => x.from === actor.heroId)).map(([id]) => id)
+    assert.equal(state.rngState, before)
+    stepAuto(b, state)
+    if (b.duel) { autoDuel(b, state); if (b.duel) closeDuel(b); continue }
+    if (plan.kind !== 'attack' || !warned.length) continue
+    assert.equal(b.fx?.actor, actor.heroId)
+    assert.deepEqual(b.fx?.targets, warned)
+    struck++
+  }
+  assert.ok(struck > 5)
+})
+
+test('every episode choice changes only what it promised and never blocks the month', () => {
+  const { roster, state } = start(9); raise(state, roster)
+  state.phase = 'strategy'
+  const officers = roster.heroes.filter((h) => !state.heroes[h.id]).slice(0, 2)
+  for (const h of officers) state.heroes[h.id] = { ...state.heroes[state.lordId], id: h.id, status: 'officer', loyalty: 60 }
+  for (const [code, rule] of Object.entries(EPISODES)) for (const choice of rule.choices) {
+    const g = structuredClone(state)
+    g.events = [{ id: 1, turn: g.turn, resolved: false, kind: 'episode', code, territory: g.factions.player.capital, heroes: officers.slice(0, rule.heroes).map((h) => h.id) }]
+    assert.equal(pendingBlocking(g).length, 1)
+    const poor = structuredClone(g); poor.factions.player.gold = 0; poor.factions.player.food = 0
+    const pays = (choice.sure?.gold ?? 0) < 0 || (choice.sure?.food ?? 0) < 0
+    assert.equal(canChoose(poor, choice), !pays)
+    const next = resolveEvent(g, roster, 1, `ep:${choice.id}`)
+    assert.equal(pendingBlocking(next).length, 0, `${code}/${choice.id}`)
+    if (!choice.odds) {
+      assert.equal(next.factions.player.gold - g.factions.player.gold, choice.sure?.gold ?? 0)
+      assert.equal(next.factions.player.food - g.factions.player.food, choice.sure?.food ?? 0)
+    }
+  }
+  let seen = 0
+  for (let i = 0; i < 200; i++) { state.turn += 1; rollEpisode(state, roster); for (const e of state.events) if (!e.resolved && e.kind === 'episode') { e.resolved = true; seen++ } ; state.events = state.events.filter((e) => state.turn - e.turn < 12) }
+  assert.ok(seen > 8 && seen < 45, `${seen} episodes in 200 months`)
+})
+
 test('diplomatic orders spend an officer action and gifts transfer only their stated cost', () => {
   const { roster, state } = start(); raise(state, roster)
   const target = Object.values(state.factions).find(f => !f.isPlayer)!
@@ -187,7 +233,7 @@ test('multiple seeded campaigns reach an ending without unresolved event loops o
       for (let decisions = 0; decisions < 100; decisions++) {
         const event = state.events.find(e => !e.resolved)
         if (!event || state.outcome) break
-        const choice = event.kind === 'invaded' ? 'auto' : event.kind === 'visitor' ? 'accept' : event.kind === 'proposal' ? 'decline' : event.kind === 'discontent' ? 'persuade' : 'ok'
+        const choice = event.kind === 'invaded' ? 'auto' : event.kind === 'visitor' ? 'accept' : event.kind === 'proposal' ? 'decline' : event.kind === 'discontent' ? 'persuade' : event.kind === 'episode' ? `ep:${EPISODES[event.code as EpisodeCode].choices.find((c) => canChoose(state, c))!.id}` as const : 'ok'
         const next = resolveEvent(state, roster, event.id, choice)
         assert.notEqual(next, state, `Event stuck: ${difficulty}/${seed}/${event.kind}`)
         state = next

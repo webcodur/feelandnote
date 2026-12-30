@@ -6,6 +6,7 @@
 import { useMemo, useState } from 'react'
 import { Swords, Handshake } from 'lucide-react'
 import { LOYALTY, STAR_TIERS } from '@/lib/game/suikoden/constants'
+import { canChoose, EPISODES, episodeChance, scaled, type EpisodeCode } from '@/lib/game/suikoden/episodes'
 import type { EventChoice } from '@/lib/game/suikoden/events'
 import { officersAt, PLAYER_ID, starOf, turnLimit } from '@/lib/game/suikoden/query'
 import type { GameEvent, GameState } from '@/lib/game/suikoden/types'
@@ -17,9 +18,14 @@ import { pickLine, useLines } from '../hooks/useCheondoData'
 import { GameButton, PanelBody, PanelFoot, PanelTitle, Seal } from '../ui/Frame'
 import { ClassBadge, GradeBadge, Portrait, StarBadge } from '../ui/HeroBits'
 import { Modal } from '../ui/Overlay'
+import { SceneBanner } from '../ui/Scene'
 import { INK } from '../ui/theme'
+import { effectLine, episodeText, type SceneKey } from '../story'
 
-const SHOWN = new Set(['invaded', 'visitor', 'discontent', 'proposal', 'prisoners', 'defected', 'faction_fell', 'stars', 'mandate'])
+const SHOWN = new Set(['invaded', 'visitor', 'discontent', 'proposal', 'prisoners', 'defected', 'faction_fell', 'stars', 'mandate', 'episode'])
+const SCENE_OF: Partial<Record<GameEvent['kind'], SceneKey>> = {
+  invaded: 'invaded', visitor: 'visitor', discontent: 'discontent', proposal: 'proposal', prisoners: 'prisoners', defected: 'discontent', faction_fell: 'fallen', stars: 'feast', mandate: 'mandate',
+}
 
 export function nextEvent(game: GameState): GameEvent | null {
   return game.events.find((e) => !e.resolved && SHOWN.has(e.kind)) ?? null
@@ -34,7 +40,8 @@ interface EventModalProps {
 
 export default function EventModal({ game, event, onResolve, onPrisoner }: EventModalProps) {
   return (
-    <Modal open={!!event} locked width={560}>
+    <Modal open={!!event} locked width={600}>
+      {event && SCENE_OF[event.kind] && <SceneBanner key={`scene-${event.id}`} scene={SCENE_OF[event.kind]!} />}
       {event && <EventBody key={event.id} game={game} event={event} onResolve={onResolve} onPrisoner={onPrisoner} />}
     </Modal>
   )
@@ -282,6 +289,46 @@ function EventBody({ game, event, onResolve, onPrisoner }: Omit<EventModalProps,
             <p className="text-sm font-bold leading-relaxed text-cd-gold-bright">{T.events.mandateGoal(place, turnLimit(game) - game.turn)}</p>
           </PanelBody>
           <PanelFoot><GameButton data-autofocus variant="primary" onClick={() => resolve('ok')}>{T.events.mandateOk}</GameButton></PanelFoot>
+        </>
+      )
+    }
+    case 'episode': {
+      const cast = (event.heroes ?? []).map((id) => names.hero(id))
+      const story = episodeText(locale, event.code ?? '', cast)
+      const rule = EPISODES[event.code as EpisodeCode]
+      if (!story || !rule) return null
+      return (
+        <>
+          <SceneBanner scene={story.scene} />
+          <PanelTitle title={story.title} sub={event.territory ? names.territory(event.territory) : ''} />
+          <PanelBody>
+            <div className="flex items-start gap-3">
+              {(event.heroes ?? []).map((id) => { const h = roster.byId.get(id); return h ? <button key={id} type="button" onClick={() => openHero(id)} aria-label={h.name} className="shrink-0 rounded-control hover:brightness-125"><Portrait hero={h} size={72} ring /></button> : null })}
+              <p className="text-sm leading-relaxed text-cd-text">{story.body}</p>
+            </div>
+            <div className="flex flex-col gap-2">
+              {rule.choices.map((c) => {
+                const sure = effectLine(locale, scaled(game, c.sure ?? {}), cast)
+                const win = c.odds && effectLine(locale, scaled(game, c.odds.win), cast)
+                const lose = c.odds && effectLine(locale, scaled(game, c.odds.lose), cast)
+                const poor = !canChoose(game, c)
+                return (
+                  <button
+                    key={c.id}
+                    type="button"
+                    disabled={poor}
+                    onClick={() => resolve(`ep:${c.id}`)}
+                    className="group rounded-control border border-cd-line bg-white/[0.03] px-4 py-2.5 text-left enabled:hover:border-cd-gold-bright enabled:hover:bg-cd-gold/20 disabled:opacity-50"
+                  >
+                    <span className="block text-base font-bold text-cd-text group-enabled:group-hover:text-cd-gold-bright">{story.choice(c.id)}</span>
+                    {(poor ? [T.story.short] : [sure || (c.odds ? '' : T.story.nothing), win && `${T.story.odds(episodeChance(event, c, roster))} ${win}`, lose && `${T.story.otherwise} ${lose}`]).filter(Boolean).map((line) => (
+                      <span key={line as string} className="block text-sm leading-snug text-cd-sub">{line}</span>
+                    ))}
+                  </button>
+                )
+              })}
+            </div>
+          </PanelBody>
         </>
       )
     }

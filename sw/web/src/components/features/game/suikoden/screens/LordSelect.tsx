@@ -300,7 +300,7 @@ function LordDetail({ hero, difficulty, onStart, compact }: { hero: Hero; diffic
       </Panel>
       {hero.derived && <p className="text-xs text-cd-sub">※ {T.select.derived}</p>}
       <div className="grid grid-cols-2 gap-x-4 gap-y-1.5">
-        {VIRTUE_KEYS.map((k) => <StatRow key={k} label={T.virtues[k]} value={s[k]} color={INK.gold} labelWidth={locale === 'en' ? '4.75rem' : '2.5rem'} />)}
+        {VIRTUE_KEYS.map((k) => <StatRow key={k} label={T.virtues[k]} value={s[k]} color={INK.gold} labelWidth={locale === 'en' ? '6rem' : '2.5rem'} />)}
       </div>
       <div className="flex flex-col gap-1.5">
         {DISPOSITION_KEYS.map((k) => <DispositionRow key={k} left={T.dispositions[k][0]} right={T.dispositions[k][1]} value={s[k]} labelWidth={locale === 'en' ? '5rem' : '3rem'} />)}

@@ -7,7 +7,8 @@
 
 import { useCallback } from 'react';
 
-import { useGameAudio, type GameAudioConfig, type BgmTrack } from "@/components/features/game/shared/hooks/useGameAudio";
+import { BATTLE_MUSIC } from "@/components/features/game/battle/hooks/useBattleAudio";
+import { RESULT_MUSIC, useGameAudio, type GameAudioConfig, type BgmTrack } from "@/components/features/game/shared/hooks/useGameAudio";
 
 const BASE = "/assets/suikoden";
 const SFX = { stratagem: 'sfx-clash-stratagem.mp3', reveal: 'sfx-reveal.mp3', click: 'sfx-cmd-select.mp3', pick: 'sfx-card-pick.mp3', confirm: 'sfx-confirm.mp3', deploy: 'sfx-deploy.mp3', start: 'sfx-start.mp3', win: 'sfx-round-win.mp3', lose: 'sfx-round-lose.mp3', assault: 'sfx-clash-assault.mp3', clang: 'sfx-clash-clang.mp3', govern: 'sfx-clash-govern.mp3', slash: 'sfx-clash-slash.mp3' } as const;
@@ -25,24 +26,18 @@ const SUIKODEN_AUDIO_CONFIG: GameAudioConfig = {
   sfxFiles: Object.values(SFX),
   getBgmTracks: (state: string): BgmTrack[] => {
     switch (state) {
+      case "battle":
+        return [BATTLE_MUSIC.battle, SUIKODEN_MUSIC.gangho];
+      case "win":
+        return [RESULT_MUSIC.win];
+      case "lose":
+        return [RESULT_MUSIC.lose];
       case "idle":
       case "title":
       case "codex":
-      case "win":
-      case "lose":
-        return [SUIKODEN_MUSIC.gangho, SUIKODEN_MUSIC.wind];
-      case "setup":
-      case "select":
-      case "wander":
-      case "wandering":
-      case "strategy":
-      case "battle":
-      case "disposition":
-        return [SUIKODEN_MUSIC.wind, SUIKODEN_MUSIC.gangho];
-      case "result":
         return [SUIKODEN_MUSIC.gangho, SUIKODEN_MUSIC.wind];
       default:
-        return [];
+        return [SUIKODEN_MUSIC.wind, SUIKODEN_MUSIC.gangho];
     }
   },
 };
