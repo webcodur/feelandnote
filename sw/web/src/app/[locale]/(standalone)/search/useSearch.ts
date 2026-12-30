@@ -117,7 +117,8 @@ export function useSearch() {
           const data = await searchContents({ query: queryParam, category: categoryParam, page: 1, bookLanguage });
           if (!cancelled) {
             if (data.error) { setSearchError(true); return; }
-            setContentResults(data.items);
+            // 외부 검색은 한 쪽 안에서도 같은 작품을 두 번 준다
+            setContentResults(data.items.filter((item, index) => data.items.findIndex(other => other.id === item.id) === index));
             setTotalCount(data.total);
             setHasMore(data.hasMore);
             // DB에서 user_count 조회

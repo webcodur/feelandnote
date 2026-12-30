@@ -14,7 +14,8 @@ interface PrismBannerProps {
 
 function particleValue(index: number, channel: number) {
   const value = Math.sin((index + 1) * 12.9898 + channel * 78.233) * 43758.5453;
-  return value - Math.floor(value);
+  // 삼각함수의 끝자리는 서버와 브라우저가 다를 수 있어 넷째 자리에서 맞춘다
+  return Math.round((value - Math.floor(value)) * 1e4) / 1e4;
 }
 
 export default function PrismBanner({
