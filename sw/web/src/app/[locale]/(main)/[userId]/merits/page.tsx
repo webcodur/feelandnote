@@ -1,5 +1,5 @@
 import Lane from "@/components/ui/pending/Lane";
-import { PendingBlock } from "@/components/ui/pending";
+import { AchievementsPending } from "@/components/shared/PagePending";
 import { getTranslations } from "next-intl/server";
 import { getRequestUser } from "@/lib/db/server";
 import { getAchievementData } from "@/actions/achievements";
@@ -41,5 +41,5 @@ async function MeritsPageBody({ params }: PageProps) {
 }
 
 export default function MeritsPage(props: PageProps) {
-  return <Lane fallback={<PendingBlock variant="grid" count={6} />}><MeritsPageBody {...props} /></Lane>;
+  return <Lane fallback={<AchievementsPending />}><MeritsPageBody {...props} /></Lane>;
 }

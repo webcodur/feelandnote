@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
+import { RecordsPending } from "@/components/shared/PagePending";
 import Lane from "@/components/ui/pending/Lane";
-import { PendingBlock } from "@/components/ui/pending";
 
 export default function RecordsLayout({ children }: { children: ReactNode }) {
-  return <Lane fallback={<PendingBlock variant="rows" count={6} className="mx-auto max-w-3xl my-8" />}>
+  return <Lane fallback={<RecordsPending />}>
     {children}
   </Lane>;
 }

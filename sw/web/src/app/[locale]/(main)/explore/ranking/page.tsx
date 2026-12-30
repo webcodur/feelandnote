@@ -36,8 +36,7 @@ export async function generateMetadata({ searchParams }: PageProps) {
 
 export default async function TopByTypePage({ searchParams }: PageProps) {
   const type = resolveRankingType((await searchParams).category);
-  const [t, tc, tr] = await Promise.all([
-    getTranslations("pending"),
+  const [tc, tr] = await Promise.all([
     getTranslations("content.category"),
     getTranslations("explore.topByType"),
   ]);
@@ -64,7 +63,7 @@ export default async function TopByTypePage({ searchParams }: PageProps) {
   return (
     <Lane
       key={type}
-      fallback={<FigureRankingBoard navRows={navRows} accent={TYPE_COLORS[type]} pendingLabel={t("loading")} />}
+      fallback={<FigureRankingBoard navRows={navRows} accent={TYPE_COLORS[type]} />}
     >
       <TopByTypeMedia type={type} navRows={navRows} />
     </Lane>

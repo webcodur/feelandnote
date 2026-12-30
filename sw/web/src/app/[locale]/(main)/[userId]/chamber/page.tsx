@@ -1,6 +1,6 @@
 import hubStyles from "@/components/shared/HubSection.module.css";
 import Lane from "@/components/ui/pending/Lane";
-import { PendingBlock } from "@/components/ui/pending";
+import { MemberStatsPending } from "@/components/shared/PagePending";
 import { getTranslations } from "next-intl/server";
 import { getRequestUser } from "@/lib/db/server";
 import { getDetailedStats } from "@/actions/user";
@@ -67,5 +67,5 @@ async function ChamberPageBody({ params }: PageProps) {
 }
 
 export default function ChamberPage(props: PageProps) {
-  return <Lane fallback={<PendingBlock variant="grid" count={6} />}><ChamberPageBody {...props} /></Lane>;
+  return <Lane fallback={<MemberStatsPending />}><ChamberPageBody {...props} /></Lane>;
 }

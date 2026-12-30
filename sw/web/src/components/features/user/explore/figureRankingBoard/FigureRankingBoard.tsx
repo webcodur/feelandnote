@@ -15,7 +15,7 @@ import RankingStage from "@/components/shared/RankingStage";
 import PodiumBoard, { type PodiumBoardItem } from "@/components/shared/PodiumBoard";
 import RankCardList, { type RankCardItem } from "@/components/shared/RankCardList";
 import VersusPanels, { type VersusSide } from "@/components/shared/VersusPanels";
-import { PendingBlock } from "@/components/ui/pending";
+import { RankingPending } from "@/components/shared/PagePending";
 import RankingShelf, { type RankingShelfData } from "./RankingShelf";
 
 /** 선택기 줄 — 칩 모양은 순위판이 정한다. 화면이 고르면 두 화면이 다시 갈린다 */
@@ -65,7 +65,6 @@ interface FigureRankingBoardProps {
   content?: FigureRankingBoardContent;
   /** content 없이 무대 안에 세울 것(다시 시도 안내). 둘 다 없으면 대기 화면이다 */
   children?: ReactNode;
-  pendingLabel?: string;
   shelfSlot?: ReactNode;
 }
 
@@ -105,7 +104,7 @@ function rankedCount(ranking: PodiumRanking | VersusRanking) {
 }
 
 export default function FigureRankingBoard({
-  navRows, accent, stageKey, content, children, pendingLabel, shelfSlot,
+  navRows, accent, stageKey, content, children, shelfSlot,
 }: FigureRankingBoardProps) {
   return (
     <div className="space-y-8">
@@ -138,12 +137,7 @@ export default function FigureRankingBoard({
               </div>
             </>
           ) : children ?? (
-            <PendingBlock
-              variant="grid"
-              cols="grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5"
-              count={10}
-              label={pendingLabel}
-            />
+            <RankingPending />
           )}
         </div>
       </RankingStage>

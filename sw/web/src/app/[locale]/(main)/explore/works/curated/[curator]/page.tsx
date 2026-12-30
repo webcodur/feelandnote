@@ -1,5 +1,5 @@
 import Lane from "@/components/ui/pending/Lane";
-import { PendingBlock } from "@/components/ui/pending";
+import { CuratorPending } from "@/components/shared/PagePending";
 /*
   파일명: /app/(main)/explore/works/curated/[curator]/page.tsx
   기능: 선정 주체 상세
@@ -53,5 +53,5 @@ async function CuratorPageBody({ params, searchParams }: { params: Promise<{ cur
 }
 
 export default function CuratorPage(props: Parameters<typeof CuratorPageBody>[0]) {
-  return <Lane fallback={<PendingBlock variant="grid" count={12} />}><CuratorPageBody {...props} /></Lane>;
+  return <Lane fallback={<CuratorPending />}><CuratorPageBody {...props} /></Lane>;
 }

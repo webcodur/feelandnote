@@ -17,7 +17,7 @@ async function content(failedSource?: 'works' | 'professions') {
     'next/navigation': { permanentRedirect: () => { throw new Error('redirect') } },
     'next-intl/server': { getTranslations: async () => (key: string) => key, getLocale: async () => 'en' },
     '@/components/ui/pending/Lane': { default: () => null },
-    '@/components/ui/pending/PendingBlock': { default: () => null },
+    '@/components/shared/PagePending': { ClassicsPending: () => null },
     '@/components/ui/pending/RetryBlock': { default: RetryBlock },
     '@/components/features/library/sections/PopularSection': { default: PopularSection },
     '@/actions/library/classics': { getClassicsLibrary: async () => {

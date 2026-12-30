@@ -9,12 +9,12 @@
 import { permanentRedirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import Lane from "@/components/ui/pending/Lane";
-import PendingBlock from "@/components/ui/pending/PendingBlock";
+import { ClassicsPending } from "@/components/shared/PagePending";
 import RetryBlock from "@/components/ui/pending/RetryBlock";
 import PopularSection from "@/components/features/library/sections/PopularSection";
 import { getClassicsLibrary } from "@/actions/library/classics";
 import { getProfessionContentCounts } from "@/actions/library/profession";
-import { CLASSICS_PAGE_SIZE, initialClassicsQuery } from "@/lib/library/classicsQuery";
+import { initialClassicsQuery } from "@/lib/library/classicsQuery";
 import { getPathname } from "@/i18n/navigation";
 import { getLocalizedAlternates } from "@/lib/seo";
 
@@ -43,8 +43,7 @@ export default async function Page({ searchParams }: { searchParams: SearchParam
     permanentRedirect(getPathname({ href, locale: await getLocale() }));
   }
 
-  const t = await getTranslations("library.popular");
-  return <Lane fallback={<PendingBlock variant="grid" count={CLASSICS_PAGE_SIZE} message={t("loading", { scope: t("basisAll"), page: 1 })} />}><PopularContent /></Lane>;
+  return <Lane fallback={<ClassicsPending />}><PopularContent /></Lane>;
 }
 
 async function PopularContent() {

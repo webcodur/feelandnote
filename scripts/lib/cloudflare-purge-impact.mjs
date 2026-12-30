@@ -457,6 +457,7 @@ const NON_HTML_RUNTIME_FILES = new Set([
   'sw/web/src/actions/books/getProfessionBookCatalog.ts',
   'sw/web/src/actions/home/getFactionMemberShelf.ts',
   'sw/web/src/app/[locale]/(main)/explore/works/professions/page.tsx',
+  'sw/web/src/app/[locale]/(main)/explore/works/academy/[category]/[course]/page.tsx',
   'sw/web/src/app/[locale]/(main)/explore/works/museum/page.tsx',
   'sw/web/src/app/[locale]/(main)/support/page.tsx',
   'sw/web/src/app/[locale]/(main)/shop/page.tsx',
@@ -503,6 +504,10 @@ const NON_HTML_RUNTIME_FILES = new Set([
   // 소셜·개인 설정·쉼터는 비공개 또는 앞단 캐시를 우회하는 화면이다.
   'sw/web/src/app/[locale]/(main)/agora/social/page.tsx',
   'sw/web/src/app/[locale]/(main)/[userId]/chamber/page.tsx',
+  'sw/web/src/app/[locale]/(main)/[userId]/layout.tsx',
+  'sw/web/src/app/[locale]/(main)/[userId]/merits/page.tsx',
+  'sw/web/src/app/[locale]/(main)/[userId]/reading/collections/page.tsx',
+  'sw/web/src/components/lab/PrismBanner.tsx',
   'sw/web/src/app/[locale]/(main)/[userId]/reading/page.tsx',
   'sw/web/src/app/[locale]/(main)/[userId]/reading/RecordsContent.tsx',
   'sw/web/src/components/features/moderation/BlockedUsersCard.tsx',
@@ -828,6 +833,13 @@ const NON_HTML_RUNTIME_PREFIXES = [
   'sw/web/src/lib/game/suikoden/',
   'sw/web/src/app/[locale]/lab/',
   'sw/web/src/components/lab/home-theme/',
+  // 순위 화면 셋과 공용 순위판, 공지·자유게시판은 앞단 HTML 보관 대상이 아니다.
+  'sw/web/src/app/[locale]/(main)/explore/influence/',
+  'sw/web/src/app/[locale]/(main)/explore/ranking/',
+  'sw/web/src/app/[locale]/(main)/explore/spectrum/',
+  'sw/web/src/components/features/user/explore/figureRankingBoard/',
+  'sw/web/src/app/[locale]/(main)/agora/board/notice/',
+  'sw/web/src/app/[locale]/(main)/agora/board/free/',
   // 신화·세력도감의 페이지와 지속 레이아웃은 앞단 HTML 보관 대상이 아니다.
   'sw/web/src/app/[locale]/(main)/explore/myth/',
   'sw/web/src/app/[locale]/(main)/explore/faction/',

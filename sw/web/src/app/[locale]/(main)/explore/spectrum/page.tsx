@@ -25,9 +25,8 @@ export async function generateMetadata() {
 }
 
 export default async function SpectrumPage() {
-  const [locale, t, ts] = await Promise.all([
+  const [locale, ts] = await Promise.all([
     getLocale(),
-    getTranslations("pending"),
     getTranslations("explore.spectrum"),
   ]);
 
@@ -39,7 +38,7 @@ export default async function SpectrumPage() {
     activeTab: 0,
     activeAxis: firstAxis,
   });
-  const pending = <FigureRankingBoard navRows={navRows} accent={AXIS_COLORS[firstAxis]} pendingLabel={t("loading")} />;
+  const pending = <FigureRankingBoard navRows={navRows} accent={AXIS_COLORS[firstAxis]} />;
 
   return (
     <Lane fallback={pending}>

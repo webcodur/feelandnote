@@ -1,4 +1,5 @@
 import hubStyles from "@/components/shared/HubSection.module.css";
+import { BestsellerPending } from "@/components/shared/PagePending";
 /*
   파일명: /app/(main)/explore/works/page.tsx
   기능: 작품 모드 첫 화면
@@ -17,7 +18,6 @@ import { hubAtlasNavItems, hubSectionId } from "@/components/shared/hubSectionUt
 import AtlasNavSections from "@/components/shared/atlasNav/AtlasNavSections";
 import { EXPLORE_HUB_GROUP, EXPLORE_LENS_IMAGES, REORGANIZING_WORK_LENSES } from "@/constants/exploreLenses";
 import { chartCategory } from "@/lib/library/chartSources";
-import { PendingBlock } from "@/components/ui/pending";
 import Lane from "@/components/ui/pending/Lane";
 import { BestsellerMain } from "./sections";
 
@@ -38,7 +38,6 @@ export default async function WorksPage({ searchParams }: { searchParams: Promis
   const { category: categoryParam, source } = await searchParams;
   const category = chartCategory(categoryParam);
   const t = await getTranslations("library.hub");
-  const pending = await getTranslations("pending");
   // 그림·재편 중 여부는 exploreLenses가 쥔다
   const imageOf = (key: string) => EXPLORE_LENS_IMAGES[key]?.src ?? "";
   const readyPages = WORKS_FEATURED_LINKS.filter(page => !REORGANIZING_WORK_LENSES.has(page.key!));
@@ -54,7 +53,7 @@ export default async function WorksPage({ searchParams }: { searchParams: Promis
       <div>
         <HubSection title={titles[0]} id={hubSectionId(0, hubGroup)} index={0} total={titles.length} hideDivider>
           {/* 분야를 바꾸면 그 분야 차트를 새로 불러오는 동안 플레이스홀더를 보인다 */}
-          <Lane key={`${category}-${source ?? ""}`} fallback={<PendingBlock variant="grid" count={10} label={pending("loading")} />}>
+          <Lane key={`${category}-${source ?? ""}`} fallback={<BestsellerPending />}>
             <BestsellerMain category={category} source={source} />
           </Lane>
         </HubSection>

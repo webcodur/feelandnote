@@ -1,32 +1,27 @@
-import { PendingBlock } from "@/components/ui/pending";
+import { Ghost, SkeletonFrame } from "@/components/features/user/explore/hub/ExploreSkeleton";
 import PageContainer from "@/components/layout/PageContainer";
 import styles from "@/components/features/content/ContentDetail.module.css";
+import { useTranslations } from "next-intl";
 
-/** 표지와 제목 자리를 먼저 잡아 작품 정보가 들어올 때 화면 이동을 줄인다. */
+/** 배너·표지·제목·서지·소개 자리를 완성 화면과 같은 배치로 잡는다. */
 export default function ContentDetailPending() {
-  return <PageContainer width="detail"><div className="space-y-3">
-    <div aria-hidden="true" className="flex h-9 items-center justify-between">
-      <div className="h-2 w-16 rounded-full bg-text-secondary/10" />
-      <div className="h-7 w-24 rounded-lg border border-border/60" />
-    </div>
-    <div aria-hidden="true" className="flex h-10 items-center justify-center"><div className="h-2 w-20 rounded-full bg-text-secondary/10" /></div>
-    <PendingBlock variant="panel" minHeight="min-h-80">
-      <div className={styles.hero}>
-        <div className={styles.banner} />
-        <div className={styles.identity}>
-          <div className={styles.coverColumn}><div className={styles.cover} /></div>
-          <div className={styles.identityCopy}>
-            <div className="h-3 w-3/4 rounded-full bg-text-secondary/10" />
-            <div className="h-2 w-1/3 rounded-full bg-text-secondary/[0.06]" />
-            <div className="space-y-3 pt-5">
-              <div className="h-1.5 rounded-full bg-text-secondary/[0.06]" />
-              <div className="h-1.5 w-5/6 rounded-full bg-text-secondary/[0.06]" />
-              <div className="h-1.5 w-2/3 rounded-full bg-text-secondary/[0.06]" />
-            </div>
-          </div>
+  const t = useTranslations("pending");
+  return <PageContainer width="detail"><SkeletonFrame label={t("loading")}><div aria-hidden="true">
+    <Ghost className="ms-4 mt-2 h-6 w-20" />
+    <div className="flex flex-col items-center gap-3 pb-6 pt-10"><Ghost className="h-4 w-14" /><Ghost className="h-6 w-24" /></div>
+    <div className={styles.hero}>
+      <Ghost className="h-[152px] w-full rounded-none md:h-[260px]" />
+      <div className={styles.identity}>
+        <div className={styles.coverColumn}><div className={styles.cover} /><Ghost className="h-11 w-full rounded-control" /></div>
+        <div className={styles.informationColumn}>
+          <div className={styles.identityCopy}><Ghost className="h-4 w-14" /><Ghost className="mt-3 h-7 w-11/12" /><Ghost className="mt-2 h-7 w-1/2" /></div>
+          <div className={styles.metadata}><Ghost className="h-5 w-40" />
+            <div className={styles.facts}>{[0, 1, 2, 3].map(index => <div key={index} className={styles.fact}><Ghost className="h-3 w-10" /><Ghost className="h-4 w-24" /></div>)}</div></div>
+          <div className={styles.actions}><Ghost className="h-11 w-24 rounded-control" /><Ghost className="h-11 w-20 rounded-control" /></div>
         </div>
       </div>
-    </PendingBlock>
-    <PendingBlock variant="rows" count={3} />
-  </div></PageContainer>;
+      <div className={`${styles.introductionSlot} space-y-3.5`}><Ghost className="h-5 w-20" />{[0, 1, 2, 3, 4, 5].map(index => <Ghost key={index} className="h-3.5 w-full" />)}<Ghost className="h-3.5 w-3/5" /></div>
+    </div>
+    <div className="mt-12 border-t border-line pt-12"><Ghost className="mx-auto h-4 w-14" /><Ghost className="mx-auto mb-6 mt-3 h-6 w-24" /><Ghost className="h-64 w-full rounded-xl" /></div>
+  </div></SkeletonFrame></PageContainer>;
 }

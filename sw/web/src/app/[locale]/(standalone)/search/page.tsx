@@ -5,12 +5,12 @@
 */ // ------------------------------
 
 import Lane from "@/components/ui/pending/Lane";
-import { PendingBlock } from "@/components/ui/pending";
+import { SearchPending } from "@/components/shared/PagePending";
 import SearchContent from "./SearchContent";
 
 export default function Page() {
   return (
-    <Lane fallback={<PendingBlock variant="rows" count={6} className="mx-auto max-w-3xl px-4 py-8" />}>
+    <Lane fallback={<SearchPending />}>
       <SearchContent />
     </Lane>
   );

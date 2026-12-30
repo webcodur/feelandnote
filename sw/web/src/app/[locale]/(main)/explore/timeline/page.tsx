@@ -5,6 +5,7 @@
 */ // ------------------------------
 
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { TimelinePending } from "@/components/shared/PagePending";
 import { cache } from "react";
 import { getAlternates } from "@/lib/seo";
 import { getCelebTimeline } from "@/actions/home/getCelebTimeline";
@@ -14,7 +15,7 @@ import { redirect } from "@/i18n/navigation";
 import { getCountryNameByLocale } from "@/lib/countries";
 import { getVisitorCountry } from "@/lib/visitorCountryServer";
 import Lane from "@/components/ui/pending/Lane";
-import { PendingBlock, RetryBlock } from "@/components/ui/pending";
+import { RetryBlock } from "@/components/ui/pending";
 
 // 국가·페이지 쿼리는 요청마다 읽고, 전체 목록 조회는 getCelebTimeline 캐시를 쓴다.
 export const dynamic = "force-dynamic";
@@ -65,7 +66,7 @@ async function TimelineContent({ locale, search }: { locale: "en" | "ko"; search
 export default async function Page({ params, searchParams }: PageProps) {
   const { locale } = await params;
   setRequestLocale(locale);
-  return <Lane fallback={<PendingBlock variant="panel" minHeight="min-h-80" />}>
+  return <Lane fallback={<TimelinePending />}>
     <TimelineContent locale={locale === "en" ? "en" : "ko"} search={await searchParams} />
   </Lane>;
 }

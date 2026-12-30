@@ -6,10 +6,10 @@
 */ // ------------------------------
 
 import { redirect } from "@/i18n/navigation";
+import { LessonPending } from "@/components/shared/PagePending";
 import { getTranslations } from "next-intl/server";
 import { getLocalizedAlternates } from "@/lib/seo";
 import Lane from "@/components/ui/pending/Lane";
-import { PendingBlock } from "@/components/ui/pending";
 import AcademyLessonView from "@/components/features/library/academy/AcademyLessonView";
 import { getAcademyLessonProgressState } from "@/actions/library/academyProgress";
 import { ACADEMY_CATEGORY_IDS } from "@/constants/libraryMuseum";
@@ -76,5 +76,5 @@ export default async function AcademyCoursePage({
     return redirect({ href: `/explore/works/academy/${cat.id}/${cat.courses[0].id}`, locale });
   }
 
-  return <Lane fallback={<PendingBlock variant="panel" minHeight="min-h-80" />}><LessonContent categoryId={category} courseId={course} /></Lane>;
+  return <Lane fallback={<LessonPending />}><LessonContent categoryId={category} courseId={course} /></Lane>;
 }

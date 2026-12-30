@@ -1,5 +1,5 @@
 import Lane from "@/components/ui/pending/Lane";
-import { PendingBlock } from "@/components/ui/pending";
+import { MemberLibraryPending } from "@/components/shared/PagePending";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { getRequestUser } from "@/lib/db/server";
@@ -47,5 +47,5 @@ async function RecordsPageBody({ params }: PageProps) {
 }
 
 export default function RecordsPage(props: PageProps) {
-  return <Lane fallback={<PendingBlock variant="grid" count={6} />}><RecordsPageBody {...props} /></Lane>;
+  return <Lane fallback={<MemberLibraryPending />}><RecordsPageBody {...props} /></Lane>;
 }

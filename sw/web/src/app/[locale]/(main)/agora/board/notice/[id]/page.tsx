@@ -1,5 +1,5 @@
 import Lane from "@/components/ui/pending/Lane";
-import { PendingBlock } from "@/components/ui/pending";
+import { BoardPostPending } from '@/components/shared/PagePending';
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
@@ -50,5 +50,5 @@ async function NoticeDetailPageBody({ params }: NoticeDetailPageProps) {
 }
 
 export default function NoticeDetailPage(props: Parameters<typeof NoticeDetailPageBody>[0]) {
-  return <Lane fallback={<PendingBlock variant="panel" minHeight="min-h-80" />}><NoticeDetailPageBody {...props} /></Lane>;
+  return <Lane fallback={<BoardPostPending />}><NoticeDetailPageBody {...props} /></Lane>;
 }

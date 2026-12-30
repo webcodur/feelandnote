@@ -1,10 +1,11 @@
 import { getTranslations } from 'next-intl/server'
+import { BoardListPending } from '@/components/shared/PagePending'
 import { getRequestUser } from '@/lib/db/server'
 import { getFreePosts } from '@/actions/board/free'
 import FreePostList from '@/components/features/board/free/FreePostList'
 import { resolveLocale } from '@/types/locale'
 import Lane from '@/components/ui/pending/Lane'
-import { PendingBlock, RetryBlock } from '@/components/ui/pending'
+import { RetryBlock } from '@/components/ui/pending'
 
 export async function generateMetadata() {
   const t = await getTranslations('agora')
@@ -19,7 +20,7 @@ interface FreePageProps {
 }
 
 export default function FreePage(props: FreePageProps) {
-  return <Lane fallback={<PendingBlock variant="rows" count={6} />}><FreeBody {...props} /></Lane>
+  return <Lane fallback={<BoardListPending composer />}><FreeBody {...props} /></Lane>
 }
 
 async function FreeBody({ params, searchParams }: FreePageProps) {

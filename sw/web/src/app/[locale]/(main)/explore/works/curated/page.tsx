@@ -5,6 +5,7 @@
 */ // ------------------------------
 
 import { getLocale, getTranslations } from "next-intl/server";
+import { CuratedGalleryPending } from "@/components/shared/PagePending";
 // getTranslations는 generateMetadata와 로딩 문구에만 쓴다
 import { getCuratedHub } from "@/actions/library";
 import type { CuratedHub } from "@/actions/library/types";
@@ -12,7 +13,6 @@ import { CURATOR_PAGE_SIZE } from "@/components/features/library/hub/curatorExpl
 import { CURATED_DEFAULT_MEDIA, resolveCuratedHubMeta } from "@/lib/library/curatedMeta";
 import { getLocalizedAlternates } from "@/lib/seo";
 import Lane from "@/components/ui/pending/Lane";
-import { PendingBlock } from "@/components/ui/pending";
 import { CuratedSection } from "../sections";
 
 export const maxDuration = 30;
@@ -62,12 +62,11 @@ export async function generateMetadata({ searchParams }: { searchParams: SearchP
 }
 
 export default async function CuratedPage() {
-  const t = await getTranslations("pending");
 
   // 제목은 배너 breadcrumb(탐색 › 기관 선정)이 맡는다. 여기서 또 쓰면 같은 말이 두 번 나온다
   return (
     <div className="pb-20">
-      <Lane fallback={<PendingBlock variant="grid" count={12} label={t("loading")} />}><CuratedSection /></Lane>
+      <Lane fallback={<CuratedGalleryPending />}><CuratedSection /></Lane>
     </div>
   );
 }

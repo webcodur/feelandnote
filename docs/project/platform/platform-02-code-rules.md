@@ -24,7 +24,7 @@
 ## 3. 구획별 독립 레인 · Suspense + i18n (필수)
 - 색인 대상 화면도 `Suspense`·`Lane`으로 준비된 구획부터 스트리밍한다. 이름·소개 등 핵심 본문은 서버에서 생성하고, 최종 HTML에 본문·실제 링크·JSON-LD가 있는지 확인한다. `next.config.ts`의 `htmlLimitedBots`는 Googlebot·Yeti의 메타데이터를 기다리게 하며, 본문은 `lib/render-mode.ts`와 `Lane`이 완성 렌더를 선택한다. UA 판별은 데이터 캐시 밖에서만 하고, 완성 HTML의 정적 ISR을 유지하는 화면에는 적용하지 않는다.
 - 인물 상세는 `connection()`으로 첫 요청에도 스트리밍하고 공개 조회는 데이터 캐시를 유지한다. 익명 HTML 앞단 캐시는 외부 서비스 문서가 쥔다. 정적 ISR 페이지는 캐시가 비었을 때 완성 렌더까지 기다리므로 `loading.tsx`만 붙여 첫 방문 지연을 해결했다고 판단하지 않는다.
-- 구획은 실패·0건에도 자리를 지킨다. 조회 실패는 구획 async 컴포넌트가 try/catch로 잡아 `RetryBlock`을 그린다(Lane에는 에러 경계가 없다 — 던지면 봇 응답 전체가 죽는다). 대기 자리는 `PendingBlock`(잿빛 맥동 블록·스피너를 새로 만들지 않는다), 첫 화면 밖 + 색인 가치 없음 + 비쌈을 모두 만족하는 구획만 `Deferred`로 뷰포트 근접 시 클라이언트 조회.
+- 구획은 실패·0건에도 자리를 지킨다. 조회 실패는 구획 async 컴포넌트가 try/catch로 잡아 `RetryBlock`을 그린다(Lane에는 에러 경계가 없다 — 던지면 봇 응답 전체가 죽는다). 화면 전체의 대기 자리는 완성 화면과 열 수·칸 비율을 맞춘 `components/shared/PagePending.tsx`, 작은 구획은 `PendingBlock`(잿빛 맥동 블록·스피너를 새로 만들지 않는다), 첫 화면 밖 + 색인 가치 없음 + 비쌈을 모두 만족하는 구획만 `Deferred`로 뷰포트 근접 시 클라이언트 조회.
 - `Lane`은 서버 전용이라 `pending/index.ts` 배럴에 없다. 클라이언트 파일은 배럴(`PendingBlock`·`RetryBlock`·`Deferred`·`LinkPending`)만 쓴다.
 - 브라우저에 싣는 문구는 화면별 목록만 보낸다. 모든 화면이 쓰는 문구는 `i18n/message-scope.ts`의 기본 목록에 두고, 화면 고유 문구는 `MessageScope paths={…}`로 그 화면(또는 layout)을 감싼다. 문구 전체를 싣는 공급자는 만들지 않는다. Suspense 안의 서버 컴포넌트도 바깥 공급자의 문구를 그대로 받으므로 따로 감싸지 않는다.
 - 클라이언트 컴포넌트에 새 문구를 쓰면 `i18n/message-usage.test.ts`가 그 화면의 목록에 빠진 키를 알려 준다. 알려 준 키를 목록에 더한다.

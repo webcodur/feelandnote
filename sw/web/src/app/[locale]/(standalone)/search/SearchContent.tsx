@@ -28,6 +28,7 @@ import BookSearchLanguageSelect from "@/components/shared/search/BookSearchLangu
 import { bookSearchProvider } from "@feelandnote/content-search/book-search-language";
 import { RetryBlock } from "@/components/ui/pending";
 import { PendingBlock } from "@/components/ui/pending";
+import { SearchResultsPending } from "@/components/shared/PagePending";
 
 export default function SearchContent() {
   const t = useTranslations("searchPage");
@@ -140,14 +141,10 @@ export default function SearchContent() {
       )}
 
       {isLoading && (
-        <div className={modeParam === "faction" ? "space-y-4" : "animate-pulse space-y-4"}>
+        <div className={modeParam === "user" || modeParam === "tag" ? "animate-pulse space-y-4" : "space-y-4"}>
           {modeParam === "faction" && <PendingBlock variant="rows" />}
           {(modeParam === "content" || modeParam === "records") && (
-            <div className="grid gap-3" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))" }}>
-              {Array.from({ length: 8 }).map((_, i) => (
-                <div key={i} className="aspect-[2/3] bg-bg-card rounded-xl" />
-              ))}
-            </div>
+            <SearchResultsPending />
           )}
           {modeParam === "user" && (
             <div className="space-y-3">

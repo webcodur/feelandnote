@@ -1,4 +1,5 @@
 import hubStyles from "@/components/shared/HubSection.module.css";
+import { RestPending } from "@/components/shared/PagePending";
 /*
   파일명: /app/(main)/rest/page.tsx
   기능: 쉼터 허브 페이지
@@ -10,7 +11,6 @@ import { getTranslations } from "next-intl/server";
 import { getLocalizedAlternates } from "@/lib/seo";
 import AtlasNavSections from "@/components/shared/atlasNav/AtlasNavSections";
 import Lane from "@/components/ui/pending/Lane";
-import { PendingBlock } from "@/components/ui/pending";
 import { hubAtlasNavItems } from "@/components/shared/hubSectionUtils";
 import RestGameGrid from "@/components/features/rest/RestGameGrid";
 import { DEV_GAMES_SWITCH, REST_GAMES, REST_GROUP_ID, type GameId } from "@/constants/rest-games";
@@ -88,5 +88,5 @@ async function RestPageBody({ searchParams }: RestPageProps) {
 }
 
 export default function RestPage(props: RestPageProps) {
-  return <Lane fallback={<PendingBlock variant="grid" count={6} />}><RestPageBody {...props} /></Lane>;
+  return <Lane fallback={<RestPending />}><RestPageBody {...props} /></Lane>;
 }

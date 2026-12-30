@@ -1,5 +1,5 @@
 import Lane from "@/components/ui/pending/Lane";
-import { PendingBlock } from "@/components/ui/pending";
+import { CollectionsPending } from "@/components/shared/PagePending";
 import { getTranslations } from "next-intl/server";
 import { getRequestUser } from "@/lib/db/server";
 import Flows from "@/components/features/user/flows/Flows";
@@ -23,5 +23,5 @@ async function PageBody({ params }: PageProps) {
 }
 
 export default function Page(props: PageProps) {
-  return <Lane fallback={<PendingBlock variant="grid" count={6} />}><PageBody {...props} /></Lane>;
+  return <Lane fallback={<CollectionsPending />}><PageBody {...props} /></Lane>;
 }

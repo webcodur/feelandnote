@@ -30,7 +30,7 @@ export async function generateMetadata({ searchParams }: Props) {
 
 export default async function InfluencePage({ searchParams }: Props) {
   const field = resolveInfluenceRankingField((await searchParams).field);
-  const [t, pending] = await Promise.all([getTranslations("explore.influence"), getTranslations("pending")]);
+  const t = await getTranslations("explore.influence");
   const navRows: RankingNavRow[] = INFLUENCE_RANKING_FIELD_ROWS.map((fields, index) => ({
     id: `influence-field-${index}`,
     label: t("fieldNav"),
@@ -42,7 +42,7 @@ export default async function InfluencePage({ searchParams }: Props) {
     }),
   }));
   return (
-    <Lane key={field} fallback={<FigureRankingBoard navRows={navRows} accent={INFLUENCE_RANKING_ACCENT} pendingLabel={pending("loading")} />}>
+    <Lane key={field} fallback={<FigureRankingBoard navRows={navRows} accent={INFLUENCE_RANKING_ACCENT} />}>
       <InfluenceBody field={field} navRows={navRows} />
     </Lane>
   );

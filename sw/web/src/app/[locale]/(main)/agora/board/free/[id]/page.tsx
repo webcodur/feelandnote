@@ -1,5 +1,5 @@
 import Lane from "@/components/ui/pending/Lane";
-import { PendingBlock } from "@/components/ui/pending";
+import { BoardPostPending } from '@/components/shared/PagePending';
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
@@ -50,5 +50,5 @@ async function FreeDetailPageBody({ params }: FreeDetailPageProps) {
 }
 
 export default function FreeDetailPage(props: Parameters<typeof FreeDetailPageBody>[0]) {
-  return <Lane fallback={<PendingBlock variant="panel" minHeight="min-h-80" />}><FreeDetailPageBody {...props} /></Lane>;
+  return <Lane fallback={<BoardPostPending />}><FreeDetailPageBody {...props} /></Lane>;
 }

@@ -1,4 +1,5 @@
 import hubStyles from "@/components/shared/HubSection.module.css";
+import { ProfessionBooksPending, ProfessionShelfPending } from '@/components/shared/PagePending';
 import { getLocale, getTranslations } from 'next-intl/server'
 import { getProfessionBookCatalog } from '@/actions/books/getProfessionBookCatalog'
 import { getProfessionBooks } from '@/actions/books/getProfessionBooks'
@@ -8,7 +9,7 @@ import PageContainer from '@/components/layout/PageContainer'
 import HubSection from '@/components/shared/HubSection'
 import AtlasNavSections from '@/components/shared/atlasNav/AtlasNavSections'
 import { LIBRARY_CONTROL_LAYOUT as controlLayout } from '@/components/shared/libraryControlLayout'
-import { PendingBlock, RetryBlock } from '@/components/ui/pending'
+import { RetryBlock } from '@/components/ui/pending'
 import Lane from '@/components/ui/pending/Lane'
 import { Link } from '@/i18n/navigation'
 import { getLocalizedAlternates } from '@/lib/seo'
@@ -24,18 +25,18 @@ export async function generateMetadata() {
 }
 
 export default async function ProfessionBooksPage({ searchParams }: { searchParams: SearchParams }) {
-  const [params, pending] = await Promise.all([searchParams, getTranslations('pending')])
+  const params = await searchParams
   const profession = typeof params.profession === 'string' ? params.profession : undefined
   return <div className="pb-20 min-[1340px]:pb-8">
-    <Lane fallback={<PendingBlock variant="grid" count={6} label={pending('loading')} />}>
+    <Lane fallback={<ProfessionBooksPending />}>
       <ProfessionBooksSection requestedProfession={profession} />
     </Lane>
   </div>
 }
 
 async function ProfessionBooksSection({ requestedProfession }: { requestedProfession?: string }) {
-  const [locale, t, pending] = await Promise.all([
-    getLocale(), getTranslations('library.professionBooks'), getTranslations('pending'),
+  const [locale, t] = await Promise.all([
+    getLocale(), getTranslations('library.professionBooks'),
   ])
   let professions: Awaited<ReturnType<typeof getProfessionBookCatalog>>
   try {
@@ -79,7 +80,7 @@ async function ProfessionBooksSection({ requestedProfession }: { requestedProfes
       </div>
     </HubSection>
     <HubSection id="profession-reading" title={t('readingSection')} index={1} total={2} compact>
-      <Lane key={selected.value} fallback={<PendingBlock variant="grid" count={4} label={pending('loading')} />}>
+      <Lane key={selected.value} fallback={<ProfessionShelfPending />}>
         <ProfessionBookList profession={selected.value} label={label} locale={locale} />
       </Lane>
     </HubSection>

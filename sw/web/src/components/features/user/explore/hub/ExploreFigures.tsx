@@ -1,4 +1,5 @@
 import hubStyles from "@/components/shared/HubSection.module.css";
+import { FigureListPending } from "@/components/shared/PagePending";
 import { getTranslations } from "next-intl/server";
 import { cookies, headers } from "next/headers";
 import { ArrowRight } from "lucide-react";
@@ -7,7 +8,6 @@ import { EXPLORE_HUB_GROUP, EXPLORE_LENS_IMAGES, FIGURE_LENS_GROUPS, FIGURE_AUXI
 import type { ExploreSearchParams } from "@/constants/exploreModes";
 import { resolveTrendCountry, TREND_COUNTRY_COOKIE } from "@/constants/trendCountries";
 import { Link } from "@/i18n/navigation";
-import { PendingBlock } from "@/components/ui/pending";
 import Lane from "@/components/ui/pending/Lane";
 import ExploreFeatureCard from "@/components/shared/ExploreFeatureCard";
 import { EXPLORE_LENS_GROUP_HEADING_CLASS } from "@/components/shared/ExploreCard.styles";
@@ -19,8 +19,8 @@ import { parseFilterParams } from "@/app/[locale]/(main)/explore/figures/filterP
 
 export default async function ExploreFigures({ params }: { params: ExploreSearchParams }) {
   const filters = parseFilterParams(params);
-  const [requestCookies, requestHeaders, t, nav, pending] = await Promise.all([
-    cookies(), headers(), getTranslations("explore.hub"), getTranslations("nav.sub"), getTranslations("pending"),
+  const [requestCookies, requestHeaders, t, nav] = await Promise.all([
+    cookies(), headers(), getTranslations("explore.hub"), getTranslations("nav.sub"),
   ]);
   filters.trendCountry = resolveTrendCountry(filters.trendCountry, requestCookies.get(TREND_COUNTRY_COOKIE)?.value, requestHeaders.get("CF-IPCountry"));
   const hrefByKey = new Map(NAV_ITEMS.find(item => item.key === "explore")!.subLinks!.map(page => [page.key!, page.href]));
@@ -31,7 +31,7 @@ export default async function ExploreFigures({ params }: { params: ExploreSearch
     <div className={hubStyles.page} data-explore-results="figures">
       <AtlasNavSections items={hubAtlasNavItems(titles, hubGroup)} />
       <HubSection title={titles[0]} id={hubSectionId(0, hubGroup)} index={0} total={titles.length} hideDivider>
-        <Lane fallback={<PendingBlock variant="grid" count={24} label={pending("loading")} />}>
+        <Lane fallback={<FigureListPending />}>
           <FiguresFilterResult params={filters} />
         </Lane>
       </HubSection>

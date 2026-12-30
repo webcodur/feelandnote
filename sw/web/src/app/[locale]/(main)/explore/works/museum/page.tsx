@@ -5,8 +5,8 @@
 */ // ------------------------------
 
 import { getTranslations } from "next-intl/server";
+import { MuseumPending } from "@/components/shared/PagePending";
 import Lane from "@/components/ui/pending/Lane";
-import { PendingBlock } from "@/components/ui/pending";
 import MuseumTimeline from "@/components/features/library/museum/MuseumTimeline";
 import getDeveloperProducts from "@/components/features/commerce/getDeveloperProducts";
 import { getLocalizedAlternates } from "@/lib/seo";
@@ -32,7 +32,7 @@ export default async function MuseumPage({ searchParams }: { searchParams: Promi
   return (
     <div className="w-full">
       <WorksRevisionNotice section="museum" />
-      <Lane fallback={<PendingBlock variant="panel" minHeight="min-h-80" />}><MuseumContent cat={cat} sub={sub} /></Lane>
+      <Lane fallback={<MuseumPending />}><MuseumContent cat={cat} sub={sub} /></Lane>
     </div>
   );
 }

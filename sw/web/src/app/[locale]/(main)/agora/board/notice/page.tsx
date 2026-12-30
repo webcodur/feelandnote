@@ -1,11 +1,12 @@
 import { getTranslations } from 'next-intl/server'
+import { BoardListPending } from '@/components/shared/PagePending'
 import { getNotices } from '@/actions/board/notices'
 import { createClient } from '@/lib/db/server'
 import { isAdmin } from '@/lib/auth/checkAdmin'
 import NoticeList from '@/components/features/board/notices/NoticeList'
 import { resolveLocale } from '@/types/locale'
 import Lane from '@/components/ui/pending/Lane'
-import { PendingBlock, RetryBlock } from '@/components/ui/pending'
+import { RetryBlock } from '@/components/ui/pending'
 
 export async function generateMetadata() {
   const t = await getTranslations('agora.notice')
@@ -20,7 +21,7 @@ interface NoticePageProps {
 }
 
 export default function NoticePage(props: NoticePageProps) {
-  return <Lane fallback={<PendingBlock variant="rows" count={6} />}><NoticeBody {...props} /></Lane>
+  return <Lane fallback={<BoardListPending />}><NoticeBody {...props} /></Lane>
 }
 
 async function NoticeBody({ params, searchParams }: NoticePageProps) {

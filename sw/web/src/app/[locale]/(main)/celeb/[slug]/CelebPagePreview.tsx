@@ -8,7 +8,7 @@ import { getWorldStyle } from '@/lib/celeb/worldStyle';
 import { getWorldBannerImages } from '@/lib/celeb/worldImages';
 import CelebWorldBannerView from '@/components/features/celeb/CelebWorldBannerView';
 import HubSection from '@/components/shared/HubSection';
-import CelebSectionPending from './CelebSectionPending';
+import { CelebGuidePending } from '@/components/shared/PagePending';
 import type { Locale } from '@/types/locale';
 import HeroIdentity from './detail/hero/HeroIdentity';
 import HeroPhoto from './detail/hero/HeroPhoto';
@@ -36,7 +36,7 @@ export default async function CelebPagePreview({ identity, locale }: { identity:
           </div>
         </div>
       </HubSection>
-      <div className="mt-8"><CelebSectionPending kind="profile" compact /></div>
+      <CelebGuidePending />
     </div>
   );
 }
