@@ -62,6 +62,7 @@ export function useDawnGame({ onPhaseChange, onHomeRef, onStartRef }: UseDawnGam
   const [remainingCelebs, setRemainingCelebs] = useState<DawnCeleb[]>([]);
   const [streak, setStreak] = useState(0);
   const [highScore, setHighScore] = useState(0);
+  const [isNewRecord, setIsNewRecord] = useState(false);
   const [gameState, setGameState] = useState<GameState>("idle");
   const [difficulty, setDifficulty] = useState<Difficulty>("easy");
   const [isRevealing, setIsRevealing] = useState(false);
@@ -150,7 +151,6 @@ export function useDawnGame({ onPhaseChange, onHomeRef, onStartRef }: UseDawnGam
   const isDraggingRef = useRef(false);
   const dragStartXRef = useRef(0);
   const scrollStartXRef = useRef(0);
-  const isNewRecord = streak === highScore && streak > 0;
   const isGameOver = gameState === "gameover";
 
   // region: 마우스 드래그 가로 스크롤
@@ -252,6 +252,10 @@ export function useDawnGame({ onPhaseChange, onHomeRef, onStartRef }: UseDawnGam
       setCurrentCard(second);
       setRemainingCelebs(rest);
       setStreak(0);
+      setIsNewRecord(false);
+      setEyeOfTimeOpen(false);
+      setSelectedCeleb(null);
+      setNextCardRevealed(true);
       setLives(INITIAL_LIVES);
       setTorches(INITIAL_TORCHES);
       setCenturyText(null);
@@ -322,6 +326,7 @@ export function useDawnGame({ onPhaseChange, onHomeRef, onStartRef }: UseDawnGam
       const next = prev + 1;
       if (next > highScore) {
         setHighScore(next);
+        setIsNewRecord(true);
         localStorage.setItem(HIGH_SCORE_KEYS[difficulty], next.toString());
       }
       // 마일스톤 연출 (5단위)
@@ -355,7 +360,8 @@ export function useDawnGame({ onPhaseChange, onHomeRef, onStartRef }: UseDawnGam
       setTimeout(() => {
         setWrongPosition(null);
         setIsRevealing(false);
-        setGameState("gameover");
+        // 그사이 로비로 나갔으면 결과 화면을 띄우지 않는다
+        setGameState((state) => (state === "playing" ? "gameover" : state));
       }, 800);
     } else {
       // 체력 남음 → 다시 시도 가능하게 잠금 해제

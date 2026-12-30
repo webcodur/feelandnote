@@ -75,4 +75,5 @@ export function formatYear(year: number): string {
 // ── 균형 게임 상수 (고정) ──
 export const DAMPING = 2.0; // 낮을수록 반응 빠름, 돌풍이 더 크게 튐
 export const OVERSHOOT_PULL = 3.0; // 우측 초과 복원력
-export const PERFECT_SHRINK = 0.1;
+/** 화면에 보이는 초록 구간에 이 비율 이상 머물고 끝나면 완벽이다 */
+export const PERFECT_SAFE_RATIO = 0.8;

@@ -52,8 +52,9 @@ export default function DawnResult({
   // 리뷰 모달 호이스팅 (모달 1개로 통합)
   const [reviewContent, setReviewContent] = useState<{ content: TimelineContent; ownerNickname: string } | null>(null);
 
-  // 모든 셀럽 = 배치판 + 마지막 카드 (시간순 정렬)
-  const allCelebs = [...board, ...(currentCard ? [currentCard] : [])].sort(
+  // 모든 셀럽 = 배치판 + 놓지 못한 마지막 카드 (시간순 정렬). 전원 배치했으면 마지막 카드는 이미 판에 있다.
+  const unplaced = currentCard && !board.some((c) => c.id === currentCard.id) ? [currentCard] : [];
+  const allCelebs = [...board, ...unplaced].sort(
     (a, b) => a.birthYear - b.birthYear
   );
 

@@ -15,7 +15,7 @@ import {
   getDifficultyParams,
   DAMPING,
   OVERSHOOT_PULL,
-  PERFECT_SHRINK,
+  PERFECT_SAFE_RATIO,
 } from "./types";
 import RangePhase from "./sections/RangePhase";
 import BalancePhase from "./sections/BalancePhase";
@@ -53,8 +53,7 @@ export default function EyeOfTime({
   const windTimerRef = useRef(0);
   const startTimeRef = useRef(0);
   const rafRef = useRef(0);
-  const centerFramesRef = useRef(0);
-  const totalFramesRef = useRef(0);
+  const safeTimeRef = useRef(0);
   const [params, setParams] = useState(() => getDifficultyParams(fullRange));
   const holdingRef = useRef(false); // 누르고 있는지
   const holdStartRef = useRef(0); // 누르기 시작한 시각(ms)
@@ -75,6 +74,8 @@ export default function EyeOfTime({
   const handlePointerDown = useCallback(
     (e: React.PointerEvent) => {
       e.preventDefault();
+      // 손가락이 트랙을 벗어나도 끝까지 따라온다
+      e.currentTarget.setPointerCapture(e.pointerId);
       const year = getYearFromPointer(e.clientX);
       // 가까운 핸들을 자동 선택
       const distMin = Math.abs(year - rangeMin);
@@ -119,8 +120,7 @@ export default function EyeOfTime({
     lastTimeRef.current = 0;
     windTimerRef.current = 0;
     startTimeRef.current = 0;
-    centerFramesRef.current = 0;
-    totalFramesRef.current = 0;
+    safeTimeRef.current = 0;
     setPosition(0.5);
     setPhase("balance");
     setTimeLeft(params.duration);
@@ -209,12 +209,9 @@ export default function EyeOfTime({
       velRef.current *= Math.exp(-DAMPING * dt);
       posRef.current += velRef.current * dt;
 
-      // 중앙 정확도 추적 (safeZone 안쪽 perfectZone)
-      const perfectStart = p.safeStart + PERFECT_SHRINK;
-      const perfectEnd = p.safeEnd - PERFECT_SHRINK;
-      totalFramesRef.current++;
-      if (posRef.current >= perfectStart && posRef.current <= perfectEnd) {
-        centerFramesRef.current++;
+      // 초록 구간에 머문 시간
+      if (posRef.current >= p.safeStart && posRef.current <= p.safeEnd) {
+        safeTimeRef.current += dt;
       }
 
       // 경계 클램프 + 반발 (이탈해도 게임 종료 아님)
@@ -238,8 +235,7 @@ export default function EyeOfTime({
           // 시간 종료 시 safe zone 밖이면 실패
           setResult("miss");
         } else {
-          const centerRatio = centerFramesRef.current / totalFramesRef.current;
-          setResult(centerRatio >= 0.6 ? "perfect" : "good");
+          setResult(safeTimeRef.current / p.duration >= PERFECT_SAFE_RATIO ? "perfect" : "good");
         }
         setIsPlaying(false);
         holdingRef.current = false;
