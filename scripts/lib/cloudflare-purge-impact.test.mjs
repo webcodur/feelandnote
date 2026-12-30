@@ -957,3 +957,7 @@ test('likes refresh celebrity HTML only and the maintenance frame stays uncached
   ]).scopes, ['celeb'])
   assert.deepEqual(classifyCloudflarePurgeImpact(['sw/web/src/app/maintenance/[maintenanceLocale]/layout.tsx']).scopes, ['none'])
 })
+
+test('the hidden rest-game switch needs no HTML purge', () => {
+  assert.deepEqual(classifyCloudflarePurgeImpact(['sw/web/src/components/features/rest/DevGamesSwitch.tsx']).scopes, ['none'])
+})

@@ -507,6 +507,8 @@ const NON_HTML_RUNTIME_FILES = new Set([
   'sw/web/src/app/[locale]/(main)/[userId]/reading/RecordsContent.tsx',
   'sw/web/src/components/features/moderation/BlockedUsersCard.tsx',
   'sw/web/src/components/features/rest/RestGameGrid.tsx',
+  // 쉼터 사자에 숨긴 미공개 게임 스위치. 쉼터 화면에서만 쓴다.
+  'sw/web/src/components/features/rest/DevGamesSwitch.tsx',
   'sw/web/src/components/features/user/explore/sections/FollowersSection.tsx',
   'sw/web/src/components/features/user/explore/sections/FollowingSection.tsx',
   'sw/web/src/components/features/user/explore/sections/FriendsSection.tsx',
