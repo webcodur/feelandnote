@@ -61,8 +61,9 @@ export function useCelebServiceItems({
     // 순수 전승(FICTION)에는 평가·참여 작품이 없다
     const hasAnalysis = reality !== "FICTION" && (availability.spectrum || availability.influence);
     const hasFilmography = reality !== "FICTION" && Boolean(availability.filmography);
+    const hasReadingWay = reality !== "FICTION" && availability.readingWay;
     const items = [
-      /* ── 1. 머리말·인물 안내·독서 방식 ── */
+      /* ── 1. 머리말·인물 안내 ── */
       {
         key: "introduction",
         chapter: CELEB_SERVICE_CHAPTERS.introduction,
@@ -79,14 +80,6 @@ export function useCelebServiceItems({
         ready: availability.personGuide,
         target: { sectionId: "person-guide" },
       },
-      {
-        key: "readingWay",
-        chapter: CELEB_SERVICE_CHAPTERS.readingWay,
-        label: t("readingWay"),
-        icon: CELEB_SERVICE_ICONS.readingWay,
-        ready: reality !== "FICTION" && availability.readingWay,
-        target: { sectionId: "reading-way" },
-      },
       /* ── 2. 책장 ── */
       {
         key: "library",
@@ -96,15 +89,23 @@ export function useCelebServiceItems({
         ready: showLibrary && availability.library,
         target: { sectionId: "library" },
       },
-      /* ── 3. 접어 두는 구획(가상독백·평가·참여 작품) ── */
+      /* ── 3. 접어 두는 구획(독서 방식·가상독백·평가·참여 작품) ── */
       {
         key: "extras",
         chapter: CELEB_SERVICE_CHAPTERS.extras,
         label: t("extras.title"),
         icon: CELEB_SERVICE_ICONS.extras,
-        ready: availability.virtualMonologue || hasAnalysis || hasFilmography,
+        ready: hasReadingWay || availability.virtualMonologue || hasAnalysis || hasFilmography,
         target: { sectionId: "extras" },
         children: [
+          {
+            key: "readingWay",
+            chapter: "",
+            label: t("readingWay"),
+            icon: CELEB_SERVICE_ICONS.readingWay,
+            ready: hasReadingWay,
+            target: { sectionId: "reading-way" },
+          },
           {
             key: "virtualMonologue",
             chapter: "",

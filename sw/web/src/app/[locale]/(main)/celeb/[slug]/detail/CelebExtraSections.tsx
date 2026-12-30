@@ -1,5 +1,5 @@
 /* ─────────────────────────────────────────────
- * [celeb 상세] extras — 기본으로 닫아 두는 가상독백·평가·참여 작품을 하나씩 골라 본다
+ * [celeb 상세] extras — 기본으로 닫아 두는 독서 방식·가상독백·평가·참여 작품을 하나씩 골라 본다
  * - 목차 위치: extras (더 살펴보기)
  * - 데이터: extras 목차의 하위 항목, 항목별 본문
  * - 함께 보기: celebServiceItems.ts, detail/CelebRecordSections.tsx

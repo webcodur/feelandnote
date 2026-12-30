@@ -9,21 +9,19 @@ import type { CelebReality } from "@feelandnote/shared/constants/celeb-tiers";
 export const CELEB_SERVICE_CHAPTERS = {
   introduction: "01",
   personGuide: "02",
-  readingWay: "03",
-  library: "04",
-  connections: "05",
-  extras: "06",
-  guestbook: "07",
+  library: "03",
+  connections: "04",
+  extras: "05",
+  guestbook: "06",
 } as const;
 
 /* 책장(library)은 감상 기록과 참고도서를 함께 담는다.
-   extras는 기본으로 접어 두는 가상독백·평가·참여 작품 묶음이며 펼쳐 읽는 본문 뒤, 다른 곳으로 넘어가는 구획 앞에 둔다.
+   extras는 기본으로 접어 두는 독서 방식·가상독백·평가·참여 작품 묶음이며 펼쳐 읽는 본문 뒤, 다른 곳으로 넘어가는 구획 앞에 둔다.
    꼬리는 관련 인물→연결된 세력→방명록 순이고 방명록이 맨 끝이다.
    본문 구획 순서(CelebRecordSections)와 반드시 같게 둔다 */
 const STANDARD_SECTION_ORDER = [
   "introduction",
   "personGuide",
-  "readingWay",
   "library",
   "connections",
   "extras",

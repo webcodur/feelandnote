@@ -1,6 +1,6 @@
 /* ─────────────────────────────────────────────
  * [celeb 상세] 공통 — 목차 순서대로 본문 구획 조립
- * - 목차 위치: 공통 (personGuide/readingWay/library(책장)/connections/extras/guestbook)
+ * - 목차 위치: 공통 (personGuide/library(책장)/connections/extras/guestbook)
  * - 데이터: profile/serviceModel 및 독립적으로 채워지는 librarySlot/booksSlot
  * - 함께 보기: detail/useCelebServiceModel.ts, CelebAtlasRails.tsx, shared/HubSection.tsx
  * ───────────────────────────────────────────── */
@@ -32,7 +32,6 @@ const SECTION_CLASS_NAME = styles.recordSection;
 // 긴 글 구획의 읽기 굵기(globals.css .section-tone)
 const SECTION_TONE_CLASS: Record<string, string> = {
   personGuide: "section-tone",
-  readingWay: "section-tone",
 };
 
 interface CelebRecordSectionsProps {
@@ -108,6 +107,10 @@ export default function CelebRecordSections({
   const analysisItem = extraItems.find((item) => item.key === "analysis");
   const monologue = profile.virtualMonologue?.trim();
   const extraPanels: Record<string, CelebExtraPanel> = {
+    readingWay: {
+      className: "section-tone",
+      render: () => <FigureReadingWaySection text={profile.readingWay} />,
+    },
     virtualMonologue: {
       className: "section-tone",
       // 재생기는 열었을 때만 올린다 — 닫거나 다른 항목을 고르면 낭독도 멈춘다
@@ -176,7 +179,6 @@ export default function CelebRecordSections({
             monologueLocale={locale}
           />
         ))}
-        {renderSection("readingWay", <FigureReadingWaySection text={profile.readingWay} />)}
         {isFiction && connectionsSection}
         {renderSection("library", <CelebShelfCategories key={`${userId}:${locale}`} directCounts={hasReviews ? profile.contentTypeCounts : null}
           librarySlot={hasReviews ? librarySlot : null} booksSlot={booksSlot} />)}
