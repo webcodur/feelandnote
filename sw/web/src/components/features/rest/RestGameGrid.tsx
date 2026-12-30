@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useTranslations } from 'next-intl';
-import Mascot from '@/components/shared/mascots/Mascot';
+import DevGamesSwitch from './DevGamesSwitch';
 import mascotStyles from '@/components/shared/mascots/Mascot.module.css';
 import dynamic from "next/dynamic";
 import HubSection from "@/components/shared/HubSection";
@@ -92,7 +92,7 @@ export default function RestGameGrid({
   return (
     <>
       <div className={mascotStyles.welcome}>
-        <Mascot kind="lion" size={144} />
+        <DevGamesSwitch on={devMode} />
         <div className={mascotStyles.welcomeCopy}>
           <p className={mascotStyles.welcomeTitle}>{tMascot('restTitle')}</p>
           <p className={mascotStyles.welcomeDescription}>{tMascot('restDescription')}</p>

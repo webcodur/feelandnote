@@ -7,7 +7,7 @@
 | 구역 | 게임 | 진입 | 상태 근거 |
 |---|---|---|---|
 | 공개 쉼터 `/rest` | 여명, 미궁, 패권, 기억 | 개별 페이지가 아니라 앵커로 진입 | [`platform-01-architecture.md`](../project/platform/platform-01-architecture.md#14-네비게이션) |
-| 개발자 모드 | 트로이 전쟁, 천도, 시대의 초상, 유랑 | 로컬 개발 서버 또는 `?dev=1`에서만 카드 노출·게임 실행 | [`rest-games.ts`](../../sw/web/src/constants/rest-games.ts) |
+| 개발자 모드 | 트로이 전쟁, 천도, 시대의 초상, 유랑 | 쉼터 사자 그림을 연달아 다섯 번 누르면 카드가 나타나고, 다시 누르면 사라진다. 브라우저마다 기억하며 `?dev=1`로도 열린다 | [`rest-games.ts`](../../sw/web/src/constants/rest-games.ts) |
 | 실험실 `/lab/games` | 교차 격자, 넷씩 넷, 근접도, 경로 잇기, 어느 쪽, 상위 다섯, 가림 해제 | 실험 구역에서만 열고 공개 쉼터에는 등록하지 않음 | [`experimental/README.md`](experimental/README.md#3-공개-경계) |
 
 ## 2. 쉼터·개발자 모드 게임

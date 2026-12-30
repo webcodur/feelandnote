@@ -5,6 +5,7 @@ import hubStyles from "@/components/shared/HubSection.module.css";
   책임: 홈과 같은 번호 구획·목차로 게임을 소개하고 카드에서 전체화면 게임을 연다.
 */ // ------------------------------
 
+import { cookies } from "next/headers";
 import { getTranslations } from "next-intl/server";
 import { getLocalizedAlternates } from "@/lib/seo";
 import AtlasNavSections from "@/components/shared/atlasNav/AtlasNavSections";
@@ -12,7 +13,7 @@ import Lane from "@/components/ui/pending/Lane";
 import { PendingBlock } from "@/components/ui/pending";
 import { hubAtlasNavItems } from "@/components/shared/hubSectionUtils";
 import RestGameGrid from "@/components/features/rest/RestGameGrid";
-import { REST_GAMES, REST_GROUP_ID, type GameId } from "@/constants/rest-games";
+import { DEV_GAMES_SWITCH, REST_GAMES, REST_GROUP_ID, type GameId } from "@/constants/rest-games";
 import { getGameBackgroundImages } from "@/lib/getGameBackgroundImages";
 import { loadWanderPools } from "@/actions/game/wander";
 import { getMemoryFigures } from "@/actions/game/getMemoryFigures";
@@ -32,7 +33,8 @@ async function RestPageBody({ searchParams }: RestPageProps) {
   const tHub = await getTranslations("rest.hub");
 
   const { dev } = await searchParams;
-  const devMode = process.env.NODE_ENV === "development" || dev === "1";
+  const saved = (await cookies()).get(DEV_GAMES_SWITCH.cookie)?.value;
+  const devMode = dev === "1" || (saved ? saved === "1" : process.env.NODE_ENV === "development");
   const visibleSections = REST_GAMES.filter((game) => devMode || !game.dev);
 
   // 배경 이미지는 동기 fs 읽기라 가볍다 — 그대로 기다린다
