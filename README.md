@@ -45,19 +45,19 @@
 ```mermaid
 flowchart LR
   subgraph Workspace["pnpm Monorepo"]
-    Web["sw/web · 사용자 웹 (Next.js 16)"]
-    BO["sw/web-bo · 콘텐츠 관리 백오피스"]
-    Media["sw/remotion · sw/audio-bo · sw/lab"]
-    Pkg["packages/* · 공용 DB·검색·AI 패키지"]
+    Web["sw/web\n사용자 웹 (Next.js 16)"]
+    BO["sw/web-bo\n관리 백오피스"]
+    Media["sw/remotion · audio-bo · lab\n영상·음성·실험 도구"]
+    Pkg["packages/*\n공용 DB·검색·AI"]
   end
 
   Web --> Pkg
   BO --> Pkg
   Media --> Pkg
 
-  Pkg --> DB["Supabase (PostgreSQL / Auth)"]
-  Pkg --> R2["Cloudflare R2 & CDN"]
-  Web --> Hosting["Oracle Cloud (Linux ARM64)"]
+  Pkg --> DB["Supabase\nPostgreSQL / Auth"]
+  Pkg --> R2["Cloudflare\nR2 & CDN"]
+  Web --> Hosting["Oracle Cloud\nLinux ARM64"]
 ```
 
 | 경로 | 역할 |
