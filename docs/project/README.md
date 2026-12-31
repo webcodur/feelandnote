@@ -14,7 +14,7 @@ feelandnote의 현재 앱 구조, 서비스 규격, 데이터 계약, 제작·�
 | [`remotion/`](remotion/README.md) | `remotion-`·`br-`·`voice-`·`discourse-` | 서재 탐방, 책과 사람, 담화, 랭킹, 영상·음성 제작 |
 | [`operations/`](operations/README.md) | `ops-` | 서비스 방향, SEO, 제휴 판매, 광고 |
 | [`production/`](production/README.md) | `prod-` | 이미지 발주, 주요 장면, 합성 음성 배선·정리 |
-| [`blog/`](blog/README.md) | `blog-` | 네이버 블로그 운영 규칙, 글 양식, 원고 생산, 편집 도구, 반복 정비, 편집기 함정 |
+| [`blog/`](blog/README.md) | `blog-` | 네이버(책·경제)와 티스토리(컴퓨터·개발) 블로그 운영 규칙, 글 양식, 원고 생산, 편집 도구, 반복 정비, 편집기 함정 |
 
 AI 에이전트가 이 저장소에서 일하는 방식은 루트 [`AGENTS.md`](../../AGENTS.md#4-운용-원칙)가 쥔다. 외부 CLI 도구의 현재 구성·용도 배정은 [`agent-02-tools.md`](agent-02-tools.md)가 쥔다. 프로젝트와 무관한 에이전트 기법(CLI 상호 호출, 진단-편집 분업 등)은 [`docs/resource/`](../resource/README.md)에 있다.
 

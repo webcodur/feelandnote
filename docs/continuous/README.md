@@ -8,6 +8,7 @@
 |---|---|
 | [`cont-01-blog-naver-book.md`](cont-01-blog-naver-book.md) | 네이버 블로그(책)의 다음 할 일 — 신규 인물 확장·기존 인물 갱신·기관 글 순서와 도달점. 운영 규칙·양식·도구는 [`project/blog/`](../project/blog/README.md) |
 | [`cont-02-blog-naver-econ.md`](cont-02-blog-naver-econ.md) | 네이버 경제연구 블로그(`tlwns5598`, `ego lite` `feelandnote` 프로필) — 거시경제·미국주식·경영/경제 자격증 운영과 도달점 |
+| [`cont-03-blog-tistory-dev.md`](cont-03-blog-tistory-dev.md) | 티스토리 컴퓨터·개발 블로그(`webcodur.tistory.com`, `ego lite` `Web Codur` 프로필) — 보편적 실전 IT 가이드 18편 운영과 도달점 |
 | [`cont-04-google-indexing.md`](cont-04-google-indexing.md) | Google·네이버·Bing의 현재 검색 문제, 마지막 접수·다음 주소·미확정 주소 |
 | [`cont-05-free-posts.md`](cont-05-free-posts.md) | 운영자 아가톤의 자유글 — 유튜브 커뮤니티·자유게시판에 내는 홍보·업데이트·잡소리 초안과 도달점 |
 | [`cont-06-social-four-grid.md`](cont-06-social-four-grid.md) | 필앤노트 웹의 선택 게임과 유튜브 게시물·X를 오가는 시리즈와 다음 편 |

@@ -1,6 +1,6 @@
-# 네이버 블로그 문서
+# 블로그 문서
 
-네이버 블로그 [`blog.naver.com/dmx777`](https://blog.naver.com/dmx777)의 운영 규칙·양식·도구를 모은다. 남은 일과 현재 도달점은 [`continuous/cont-01-blog-naver-book.md`](../../continuous/cont-01-blog-naver-book.md)에 둔다.
+네이버 책 블로그([`blog.naver.com/dmx777`](https://blog.naver.com/dmx777)), 네이버 경제연구 블로그([`blog.naver.com/tlwns5598`](https://blog.naver.com/tlwns5598)), 티스토리 컴퓨터·개발 블로그([`webcodur.tistory.com`](https://webcodur.tistory.com/))의 운영 규칙·양식·도구를 모은다. 채널별 남은 일과 현재 도달점은 [`continuous/README.md`](../../continuous/README.md)(`cont-01`·`cont-02`·`cont-03`)에 둔다.
 
 ## 1. 문서
 
@@ -14,6 +14,7 @@
 | 06 | [`blog-06-naver-maintenance.md`](blog-06-naver-maintenance.md) | DB가 바뀐 뒤 블로그를 다시 맞추는 절차, 기관 글 최신 확인, 공지 글 |
 | 07 | [`blog-07-naver-editor-pitfalls.md`](blog-07-naver-editor-pitfalls.md) | 편집기 자동 조작의 함정 |
 | 08 | [`blog-08-naver-econ.md`](blog-08-naver-econ.md) | 경제연구 블로그 「원론적물음」의 접근 환경, 구성, 문장 규칙, 글 틀, 디자인, 가상화폐 시리즈, 자료 수집, 도구, 편집 함정 |
+| 09 | [`blog-09-tistory-dev.md`](blog-09-tistory-dev.md) | 티스토리 컴퓨터·개발 블로그 「webcodur」의 접근 환경, 카테고리, 비식별화·편집 원칙, 시각·스킨 규격, 도구, 편집 함정, 18편 로드맵 |
 
 ## 2. 하려는 일로 찾기
 
@@ -27,11 +28,14 @@
 | 6 | 기관 선정 목록 글을 내거나 최신으로 맞춘다 | [03 기관 안내서](blog-03-naver-institution-guide.md), [06 「3. 기관 글 최신 확인과 확인 일자」](blog-06-naver-maintenance.md#3-기관-글-최신-확인과-확인-일자) |
 | 7 | 예약 칸·발행 순서를 정한다 | [01 「5. 주기와 순서」](blog-01-naver-operations.md#5-주기와-순서) |
 | 8 | 완료 여부·원장 필드를 확인한다 | [01 「2.1 완료 기록은 원장 필드로 본다」](blog-01-naver-operations.md#21-완료-기록은-원장-필드로-본다) |
-| 9 | 편집기가 이상하게 동작한다 | [07 편집기 함정](blog-07-naver-editor-pitfalls.md) |
+| 9 | 네이버 편집기가 이상하게 동작한다 | [07 편집기 함정](blog-07-naver-editor-pitfalls.md) |
+| 10 | 네이버 경제연구 블로그 글을 쓰거나 정비한다 | [도달점](../../continuous/cont-02-blog-naver-econ.md) → [08 경제 블로그 규격](blog-08-naver-econ.md) |
+| 11 | 티스토리 컴퓨터·개발 블로그 글을 쓰거나 올린다 | [도달점](../../continuous/cont-03-blog-tistory-dev.md) → [09 컴퓨터·개발 블로그 규격](blog-09-tistory-dev.md) |
 
 ## 3. 다른 블로그
 
 | 번호 | 블로그 | 문서 |
 |---|---|---|
 | 1 | 네이버 경제연구 블로그 | 규칙은 [`blog-08-naver-econ.md`](blog-08-naver-econ.md), 현재 도달점은 [`continuous/cont-02-blog-naver-econ.md`](../../continuous/cont-02-blog-naver-econ.md) |
-| 2 | 티스토리 「필앤노트 시네마」 | 닫았다. 검색 유입이 사실상 없었다. 남은 원고의 운용은 [`todo/todo-09-service-introduction.md`](../../todo/todo-09-service-introduction.md#3-티스토리-영화-원고)가 정한다 |
+| 2 | 티스토리 컴퓨터·개발 블로그 「webcodur」 | 규칙은 [`blog-09-tistory-dev.md`](blog-09-tistory-dev.md), 현재 도달점은 [`continuous/cont-03-blog-tistory-dev.md`](../../continuous/cont-03-blog-tistory-dev.md) |
+| 3 | 티스토리 「필앤노트 시네마」 | 닫았다. 검색 유입이 사실상 없었다. 남은 원고의 운용은 [`todo/todo-09-service-introduction.md`](../../todo/todo-09-service-introduction.md#3-티스토리-영화-원고)가 정한다 |
