@@ -1,6 +1,7 @@
 // 인물별 기록을 전부 싣는다. 한 번의 조회 응답 최대 행 수에 맞춘다.
 export const HOME_GRAPH_FETCH_LIMIT = 1000
 export const HOME_PERSON_ROTATION_STORAGE_PREFIX = 'feelandnote:home-rotation:v2'
+export const HOME_PERSON_SEEN_STORAGE_KEY = 'feelandnote:home-seen:v1'
 import { SHELF_DIRECT_TYPES } from '@/components/shared/ShelfCategoryTabs/shelfCategories'
 
 // 「인물과 책」의 두 줄 분류. 직접 감상은 매체, 인물 탐색은 인물과 책의 관계다.

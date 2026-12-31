@@ -74,17 +74,30 @@ export async function getHomeGraphData(locale: string, slug: string): Promise<Ho
     { revalidate: STATIC_REVALIDATE, extraTags: [CACHE_TAGS.CONTENTS, CACHE_TAGS.FIGURE_BOOKS, CACHE_TAGS.FACTIONS] })
 }
 
-export async function getHomeGraphDeck(locale: string): Promise<HomeGraphData[]> {
-  const candidates = (await getHomeShowcasePeople()).slice(0, HOME_PEOPLE_GRAPH_ATTEMPTS).map(person => person.slug)
+const MAX_EXCLUDED_SLUGS = 500
+
+function hasDirectAppreciation(data: HomeGraphData): boolean {
+  return data.branches.some(branch => (HOME_GRAPH_MEDIA as readonly string[]).includes(branch.key) && branch.items.length > 0)
+}
+
+export async function getHomeGraphDeck(locale: string, excludeSlugs: readonly string[] = []): Promise<HomeGraphData[]> {
+  const safeLocale = locale === 'en' ? 'en' : 'ko'
+  const safeExcluded = Array.isArray(excludeSlugs)
+    ? excludeSlugs.filter((slug): slug is string => typeof slug === 'string' && slug.length > 0 && slug.length <= 128).slice(0, MAX_EXCLUDED_SLUGS)
+    : []
+  const candidates = (await getHomeShowcasePeople(safeExcluded)).slice(0, HOME_PEOPLE_GRAPH_ATTEMPTS).map(person => person.slug)
   const available: HomeGraphData[] = []
+  const fallback: HomeGraphData[] = []
   for (let at = 0; at < candidates.length && available.length < HOME_PEOPLE_COUNT;) {
     const slugs = candidates.slice(at, at + HOME_PEOPLE_COUNT - available.length)
     at += slugs.length
-    const results = await Promise.allSettled(slugs.map(slug => getHomeGraphData(locale, slug)))
+    const results = await Promise.allSettled(slugs.map(slug => getHomeGraphData(safeLocale, slug)))
     results.forEach((result, index) => {
       if (result.status === 'rejected') console.error('[home] 순환 인물 조회 실패', slugs[index], result.reason)
-      else if (result.value?.person.avatarUrl && result.value.branches.some(branch => branch.items.length)) available.push(result.value)
+      else if (!result.value?.person.avatarUrl) return
+      else if (hasDirectAppreciation(result.value)) available.push(result.value)
+      else if (result.value.branches.some(branch => branch.items.length)) fallback.push(result.value)
     })
   }
-  return available
+  return [...available, ...fallback].slice(0, HOME_PEOPLE_COUNT)
 }

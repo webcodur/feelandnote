@@ -389,7 +389,11 @@
         "reviewShort": "Review",
         "workNavigation": "Browse works",
         "previousBook": "Previous book",
-        "previousWork": "Previous work"
+        "previousWork": "Previous work",
+        "shufflePeople": "Shuffle people",
+        "shufflingPeople": "Picking new people...",
+        "shuffleFailed": "Could not load new people. Please try again.",
+        "personPosition": "{current} / {total}"
       },
       "navAbout": "About",
       "navSearch": "Search",

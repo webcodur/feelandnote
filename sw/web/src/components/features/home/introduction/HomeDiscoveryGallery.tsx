@@ -8,11 +8,11 @@ import { NAV_ITEMS } from '@/constants/navigation'
 import { Link } from '@/i18n/navigation'
 import { getCelebProfileUrl } from '@/lib/url'
 import { getVisitorCountry } from '@/lib/visitorCountryServer'
-import { HOME_PEOPLE_COUNT } from '@/lib/homePeople'
+import { HOME_DISCOVERY_COUNT } from '@/lib/homePeople'
 import { HOME_GRAPH_MEDIA } from './config'
 import styles from './HomeDiscoveryGallery.module.css'
 
-const GALLERY_IMAGE_COUNT = HOME_PEOPLE_COUNT
+const GALLERY_IMAGE_COUNT = HOME_DISCOVERY_COUNT
 
 export default async function HomeDiscoveryGallery() {
   const [locale, t, country] = await Promise.all([getLocale(), getTranslations('nav'), getVisitorCountry()])

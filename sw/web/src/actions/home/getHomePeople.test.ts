@@ -5,10 +5,37 @@ import test from 'node:test'
 import ts from 'typescript'
 
 const require = createRequire(import.meta.url)
-const person = (id: string, nationality: string, birth_date = '1970-01-01') => ({ id, slug: id, nickname: id, avatar_url: 'avatar', nationality, total_score: nationality === 'US' ? 45 : 30, content_count: 5, birth_date, death_date: null as string | null })
-const rows = [person('kr1', 'KR'), person('kr2', 'KR'), person('kr3', 'KR'), person('jp1', 'JP'), person('us1', 'US'), person('us2', 'US'), { ...person('kr-empty', 'KR'), content_count: 0 }, person('kr-ancient', 'KR', '1397-05-15')]
+const person = (id: string, nationality: string, overrides: Partial<{ birth_date: string | null; death_date: string | null; profession: string; total_score: number; content_count: number }> = {}) => ({
+  id,
+  slug: id,
+  nickname: id,
+  avatar_url: 'avatar',
+  nationality,
+  profession: overrides.profession ?? 'entrepreneur',
+  total_score: overrides.total_score ?? (nationality === 'US' ? 45 : 30),
+  content_count: overrides.content_count ?? 5,
+  birth_date: overrides.birth_date === undefined ? '1970-01-01' : overrides.birth_date,
+  death_date: overrides.death_date === undefined ? null : overrides.death_date,
+})
 
-test('discovery prioritizes local people while showcases ignore nationality and lead with influential contemporaries', async () => {
+const rows = [
+  person('kr1', 'KR', { total_score: 32 }),
+  person('kr2', 'KR', { total_score: 25 }),
+  person('kr3', 'KR', { total_score: 22 }),
+  person('jp1', 'JP', { total_score: 35 }),
+  person('us1', 'US', { total_score: 45 }),
+  person('us2', 'US', { total_score: 42 }),
+  person('kr-empty', 'KR', { content_count: 0 }),
+  person('sejong-the-great', 'KR', { birth_date: '1397-05-15', death_date: '1450-03-30', profession: 'politician', total_score: 70 }),
+  person('kr-minor-ancient', 'KR', { birth_date: '1500-01-01', death_date: '1560-01-01', profession: 'author', total_score: 45 }),
+  person('xi-jinping', 'CN', { profession: 'politician', total_score: 48 }),
+  person('barack-obama', 'US', { profession: 'politician', total_score: 40 }),
+  person('dalai-lama', 'IN', { profession: 'leader', total_score: 47 }),
+  person('adolf-hitler', 'DE', { birth_date: '1889-04-20', death_date: '1945-04-30', profession: 'politician', total_score: 68 }),
+  person('ross-ulbricht', 'US', { profession: 'entrepreneur', total_score: 35 }),
+]
+
+test('home people exclude blocked groups, qualify contemporary 30+ and historical 60+, and localize discovery', async () => {
   const queries: Record<string, unknown>[] = []
   const cache = new Map<string, unknown>()
   const mocks: Record<string, unknown> = {
@@ -26,33 +53,46 @@ test('discovery prioritizes local people while showcases ignore nationality and 
         assert.equal(field, 'id')
         return { range: async () => ({ data: args.p_content_type
           ? (args.p_content_type === 'BOOK' ? rows : []).map(row => ({ id: row.id }))
-          : [...rows.filter(row => row.content_count >= Number(args.p_min_content_count)), { ...person('unrated', 'US'), total_score: 0 }], error: null }) }
+          : [...rows.filter(row => row.content_count >= Number(args.p_min_content_count)), person('unrated', 'US', { total_score: 0 })], error: null }) }
       } }) }
     } }) },
   }
   const source = ts.transpileModule(readFileSync(new URL('./getHomePeople.ts', import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText
+  type ResultRow = (typeof rows)[number] & { contemporary: boolean; category_count: number }
   const loaded = { exports: {} as {
-    getHomeShowcasePeople: (day: string) => Promise<typeof rows>
-    getHomeDiscoveryPeople: (country: string | null, day: string) => Promise<typeof rows>
+    getHomeShowcasePeople: (excludeSlugs?: readonly string[]) => Promise<ResultRow[]>
+    getHomeDiscoveryPeople: (country: string | null) => Promise<ResultRow[]>
   } }
   new Function('require', 'module', 'exports', source)((id: string) => mocks[id] ?? require(id), loaded, loaded.exports)
   const { getHomeShowcasePeople: showcase, getHomeDiscoveryPeople: discovery } = loaded.exports
-  const korean = await discovery('kr', '2026-11-02')
+
+  const korean = await discovery('kr')
   assert.deepEqual(korean.slice(0, 3).map(row => row.nationality), ['KR', 'KR', 'KR'])
-  assert.equal(korean.some(row => row.id === 'kr-empty'), false, 'The portrait-only discovery card still requires owned content')
-  assert.deepEqual(await discovery('KR', '2026-11-02'), korean)
+  assert.equal(korean.some(row => row.id === 'kr-empty'), false, 'Discovery card still requires owned content')
   assert.equal(korean.some(row => row.id === 'unrated'), false)
-  assert.equal(korean.at(-1)?.id, 'kr-ancient', 'Historical people stay behind every contemporary candidate')
+  for (const blocked of ['xi-jinping', 'barack-obama', 'dalai-lama', 'adolf-hitler', 'ross-ulbricht']) {
+    assert.equal(korean.some(row => row.slug === blocked), false, `Discovery must exclude ${blocked}`)
+  }
+  assert.ok(korean.slice(-2).every(row => !row.contemporary), 'Historical people stay behind every contemporary candidate')
   assert.ok(korean.every(row => !('birth_date' in row)))
-  assert.deepEqual((await discovery('JP', '2026-11-03')).slice(0, 3).map(row => row.nationality), ['JP', 'US', 'US'], 'Other countries only fill missing local slots')
-  assert.deepEqual((await discovery('US', '2026-11-03')).slice(0, 2).map(row => row.nationality), ['US', 'US'])
-  const books = await showcase('2026-11-02')
-  assert.deepEqual(books.slice(0, 2).map(row => row.id).sort(), ['us1', 'us2'], 'Only contemporary people clearing the influence bar lead, whatever their nationality')
-  assert.ok(books.findIndex(row => row.id === 'kr-ancient') >= 2)
-  assert.ok(books.findIndex(row => row.id === 'kr1') >= 2)
-  assert.equal(books.some(row => row.id === 'kr-empty'), false)
-  assert.equal(queries.length, 5, 'Discovery and showcases share the same qualified candidates across countries and days')
-  assert.deepEqual(queries.map(query => query.p_content_type), [undefined, 'BOOK', 'VIDEO', 'MUSIC', 'GAME'], 'Categories only count coverage and do not select a different person directory')
+  assert.deepEqual((await discovery('JP')).slice(0, 3).map(row => row.nationality), ['JP', 'US', 'US'], 'Other countries only fill missing local slots')
+  assert.deepEqual((await discovery('US')).slice(0, 2).map(row => row.nationality), ['US', 'US'])
+
+  const books = await showcase()
+  const primaryIds = new Set(['kr1', 'jp1', 'us1', 'us2', 'sejong-the-great'])
+  assert.deepEqual(new Set(books.slice(0, 5).map(row => row.id)), primaryIds, 'Showcase leads with contemporary 30+ and historical 60+')
+  assert.ok(books.findIndex(row => row.id === 'kr2') >= 5)
+  assert.ok(books.findIndex(row => row.id === 'kr-minor-ancient') >= 5)
+  for (const blocked of ['xi-jinping', 'barack-obama', 'dalai-lama', 'adolf-hitler', 'ross-ulbricht', 'kr-empty']) {
+    assert.equal(books.some(row => row.slug === blocked), false, `Showcase must exclude ${blocked}`)
+  }
+
+  const nextDraw = await showcase(['us1', 'us2'])
+  assert.deepEqual(new Set(nextDraw.slice(0, 3).map(row => row.id)), new Set(['kr1', 'jp1', 'sejong-the-great']), 'Unseen primary candidates precede already-seen slugs')
+  assert.deepEqual(new Set(nextDraw.slice(3, 5).map(row => row.id)), new Set(['us1', 'us2']), 'Seen primary candidates still precede fallback candidates')
+
+  assert.equal(queries.length, 5, 'Discovery and showcases share the same qualified candidates')
+  assert.deepEqual(queries.map(query => query.p_content_type), [undefined, 'BOOK', 'VIDEO', 'MUSIC', 'GAME'])
   assert.ok(queries.every(query => query.p_limit === null && query.p_sort_by === 'influence'))
   assert.ok(queries.every(query => query.p_include_inactive === false))
   assert.equal(queries[0].p_min_content_count, 5)

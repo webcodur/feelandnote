@@ -6,7 +6,7 @@ const require = createRequire(import.meta.url)
 const { build } = createRequire(require.resolve('tsx'))('esbuild')
 export const appDir = fileURLToPath(new URL('../../../../../', import.meta.url))
 
-export async function fixture(locale: 'ko' | 'en', personName = 'Stephen Fry', referenceIntro: string | null = 'Book introduction', options: { review?: string | null; intro?: string | null; introDelay?: number; failIntro?: boolean; personFirst?: boolean; sparseRelations?: boolean; sparseMedia?: boolean } = {}) {
+export async function fixture(locale: 'ko' | 'en', personName = 'Stephen Fry', referenceIntro: string | null = 'Book introduction', options: { review?: string | null; intro?: string | null; introDelay?: number; failIntro?: boolean; personFirst?: boolean; sparseRelations?: boolean; sparseMedia?: boolean; withShuffle?: boolean; failShuffle?: boolean } = {}) {
   const review = options.review === undefined ? 'Review' : options.review
   const output = await build({
     absWorkingDir: appDir, tsconfig: path.join(appDir, 'tsconfig.json'), outdir: 'fixture', write: false,
@@ -25,9 +25,12 @@ export async function fixture(locale: 'ko' | 'en', personName = 'Stephen Fry', r
       const data={person,branches:[...['BOOK','VIDEO','MUSIC','GAME'].map(type=>({key:type,count:2,items:[item(type,1),item(type,2)]})),...['appearance','authored','affiliation','profession'].map(key=>({key,count:2,items:[relationItem(key,1),relationItem(key,2)]}))]};
       if(${!!options.sparseRelations}) data.branches=data.branches.map(branch=>['BOOK','authored'].includes(branch.key)?branch:{...branch,items:[]});
       if(${!!options.sparseMedia}) data.branches=data.branches.map(branch=>branch.key==='BOOK'?branch:{...branch,items:[]});
-      const people=[1,2,3].map(index=>({person:{...person,id:'person'+index,slug:'person'+index,name:'Person '+index},branches:data.branches}));
+      const makePeople = offset => [1,2,3].map(index=>({person:{...person,id:'person'+(offset+index),slug:'person'+(offset+index),name:'Person '+(offset+index)},branches:data.branches}));
+      const people=makePeople(0);
+      let shuffleCount=0;
+      const loadMoreDeck = ${options.withShuffle ? `async (loc, exclude) => { window.shuffleCalls = [...(window.shuffleCalls || []), { loc, exclude }]; shuffleCount++; if (${!!options.failShuffle} && shuffleCount >= 2) throw new Error('Shuffle failed'); return makePeople(shuffleCount * 3); }` : 'undefined'};
       function RotationProbe(){const {ref,index,move}=useHomePersonRotation(3);return <div ref={ref}><span data-rotation-index>{index}</span><button data-rotation-next onClick={()=>move(1)}>Next person</button></div>}
-      createRoot(document.getElementById('root')).render(<>${options.personFirst ? '<div className={introStyles.showcaseEditorial}><HomePersonRotation people={people}/></div>' : '<AnimatedHeight><HomeGraph data={data} onNavigate={()=>{}}/></AnimatedHeight>'}<section id="following">Following section</section><RotationProbe/></>);
+      createRoot(document.getElementById('root')).render(<>${options.personFirst ? '<div className={introStyles.showcaseEditorial}><HomePersonRotation people={people} loadMoreDeck={loadMoreDeck}/></div>' : '<AnimatedHeight><HomeGraph data={data} onNavigate={()=>{}}/></AnimatedHeight>'}<section id="following">Following section</section><RotationProbe/></>);
     ` },
     plugins: [{ name: 'home-media-fixture', setup(builder: {
       onResolve: (options: { filter: RegExp }, callback: (args: { path: string }) => unknown) => void

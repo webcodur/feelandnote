@@ -389,7 +389,11 @@
         "reviewShort": "감상",
         "workNavigation": "작품 넘기기",
         "previousBook": "이전 책",
-        "previousWork": "이전 작품"
+        "previousWork": "이전 작품",
+        "shufflePeople": "다른 인물 뽑기",
+        "shufflingPeople": "새 인물을 뽑는 중...",
+        "shuffleFailed": "새 인물을 불러오지 못했습니다. 다시 시도해 주세요.",
+        "personPosition": "{current} / {total}"
       },
       "navAbout": "서비스 소개",
       "navSearch": "검색",
